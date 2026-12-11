@@ -8,20 +8,52 @@ const FOLDER_UID = 'plugin::upload.folder';
 
 /**
  * Folder lookups per uploaded file. The router hands every route's test the same frozen file
- * object, so `inFolder('private')` and `not(inFolder('private'))` on one upload share one lookup.
+ * object, so `inFolder('/private')` and `not(inFolder('/private'))` on one upload share one lookup.
  */
 const folderLookups = new WeakMap<object, Map<string, Promise<string | null>>>();
 
+/**
+ * Parses `inFolder()`'s path: the shape of Strapi's `folderPath` (`'/3/7'`) with folder names in
+ * place of path ids (`'/clients/acme'`), each a name Strapi would accept for a folder. Anything else throws at
+ * startup instead of silently matching nothing.
+ */
 function parseFolderPath(path: string): readonly string[] {
+  const fail = (problem: string): never => {
+    throw routerError(`inFolder(${JSON.stringify(path)}): ${problem}`);
+  };
   if (typeof path !== 'string') {
     throw routerError(
-      `inFolder(): the folder must be a string such as 'private' or 'docs/private'.`,
+      `inFolder(): the folder must be a string such as '/private' or '/clients/acme'.`,
     );
   }
-  const names = path.replace(/^\/+|\/+$/g, '').split('/');
-  if (names.some((name) => name.trim() === '')) {
-    throw routerError(
-      `inFolder(${JSON.stringify(path)}): give folder names from the top of the Media Library, such as 'private' or 'docs/private'.`,
+  if (path === '/' || path === '') {
+    fail(
+      `name a folder, such as '/private'. The root of the Media Library can't be routed by folder.`,
+    );
+  }
+  if (!path.startsWith('/')) {
+    fail(`start the path with "/" (the top of the Media Library): inFolder('/${path}').`);
+  }
+  if (path.endsWith('/')) {
+    fail(`remove the trailing "/": inFolder('${path.replace(/\/+$/, '')}').`);
+  }
+  const names = path.slice(1).split('/');
+  if (names.includes('')) {
+    fail(`empty folder name between slashes ("//").`);
+  }
+  // Strapi allows `*` in folder names, but here it's almost always a glob attempt that would
+  // otherwise look for a folder literally named "*" and silently match nothing.
+  if (names.some((name) => name.includes('*'))) {
+    const parent = names.filter((name) => !name.includes('*'));
+    fail(
+      `wildcards aren't supported. ${parent.length === 0 ? `inFolder('/private')` : `inFolder('/${parent.join('/')}')`} already includes subfolders; add { subfolders: false } for the folder alone.`,
+    );
+  }
+  // Strapi's own folder-name rule: no spaces at the start or end.
+  const spaced = names.find((name) => name.trim() !== name);
+  if (spaced !== undefined) {
+    fail(
+      `folder ${JSON.stringify(spaced)} starts or ends with a space, which Strapi doesn't allow in folder names.`,
     );
   }
   return names;
@@ -104,7 +136,7 @@ export type InFolderOptions = {
 
 /**
  * Matches files uploaded into a Media Library folder, named from the top of the library:
- * `'private'` is the top-level folder "private", `'docs/private'` the folder "private" inside
+ * `'/private'` is the top-level folder "private", `'/docs/private'` the folder "private" inside
  * "docs". Includes its subfolders unless `subfolders: false`.
  *
  * The folder is looked up when a file is uploaded (or at most every `cacheMs`), so renaming or

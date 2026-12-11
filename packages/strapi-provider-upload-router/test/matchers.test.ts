@@ -76,53 +76,82 @@ const run = (test: RouteTest, file: RouterFile): Promise<boolean> =>
 
 describe('inFolder', () => {
   test('matches the top-level folder and, by default, everything inside it', async () => {
-    const test = inFolder('private');
+    const test = inFolder('/private');
     expect(await run(test, fileIn(1))).toBe(true);
     expect(await run(test, fileIn(2))).toBe(true);
     expect(await run(test, fileIn(3))).toBe(true);
   });
 
   test('does not match the root, other folders, or a same-named folder deeper down', async () => {
-    const test = inFolder('private');
+    const test = inFolder('/private');
     expect(await run(test, fileIn(null))).toBe(false);
     expect(await run(test, fileIn(4))).toBe(false);
     expect(await run(test, fileIn(5))).toBe(false);
   });
 
   test('subfolders: false matches only the folder itself', async () => {
-    const test = inFolder('private', { subfolders: false });
+    const test = inFolder('/private', { subfolders: false });
     expect(await run(test, fileIn(1))).toBe(true);
     expect(await run(test, fileIn(2))).toBe(false);
   });
 
-  test('a path of names reaches nested folders; surrounding slashes are ignored', async () => {
-    expect(await run(inFolder('docs/private'), fileIn(5))).toBe(true);
-    expect(await run(inFolder('/private/reports/'), fileIn(3))).toBe(true);
-    expect(await run(inFolder('private/reports'), fileIn(1))).toBe(false);
+  test('a path of names reaches nested folders', async () => {
+    expect(await run(inFolder('/docs/private'), fileIn(5))).toBe(true);
+    expect(await run(inFolder('/private/reports'), fileIn(3))).toBe(true);
+    expect(await run(inFolder('/private/reports'), fileIn(1))).toBe(false);
   });
 
   test('does not confuse a path id prefix with a parent folder', async () => {
     // '/11' is "private"; a folder whose path is '/111' is not inside it.
-    expect(await run(inFolder('private'), original({ folderPath: '/111' }))).toBe(false);
+    expect(await run(inFolder('/private'), original({ folderPath: '/111' }))).toBe(false);
   });
 
   test('a folder that does not exist matches nothing', async () => {
-    expect(await run(inFolder('missing'), fileIn(1))).toBe(false);
-    expect(await run(inFolder('private/missing'), fileIn(2))).toBe(false);
+    expect(await run(inFolder('/missing'), fileIn(1))).toBe(false);
+    expect(await run(inFolder('/private/missing'), fileIn(2))).toBe(false);
   });
 
   test('files without a folderPath (plugins, data transfer) do not match and skip the lookup', async () => {
     const before = library.queries.length;
     const { folderPath: _omit, ...file } = fileIn(1);
-    expect(await run(inFolder('private'), file as RouterFile)).toBe(false);
+    expect(await run(inFolder('/private'), file as RouterFile)).toBe(false);
     expect(library.queries.length).toBe(before);
   });
 
-  test('rejects an empty folder or empty segments at config time', () => {
-    expect(() => inFolder('')).toThrow(/inFolder\(""\)/);
-    expect(() => inFolder('/')).toThrow(/top of the Media Library/);
-    expect(() => inFolder('docs//private')).toThrow(/top of the Media Library/);
+  test('accepts only "/name/name…": anything else fails at config time, with the fix', () => {
+    const message = (path: string): string => {
+      try {
+        inFolder(path);
+      } catch (error) {
+        return (error as Error).message.replace(
+          `Upload router: inFolder(${JSON.stringify(path)}): `,
+          '',
+        );
+      }
+      throw new Error(`inFolder(${JSON.stringify(path)}) did not throw`);
+    };
+    expect(message('private')).toBe(
+      `start the path with "/" (the top of the Media Library): inFolder('/private').`,
+    );
+    expect(message('/private/')).toBe(`remove the trailing "/": inFolder('/private').`);
+    expect(message('/private//')).toBe(`remove the trailing "/": inFolder('/private').`);
+    expect(message('/')).toMatch(/^name a folder, such as '\/private'/);
+    expect(message('')).toMatch(/^name a folder/);
+    expect(message('//private')).toBe('empty folder name between slashes ("//").');
+    expect(message('/docs//private')).toBe('empty folder name between slashes ("//").');
+    expect(message('/ private')).toBe(
+      `folder " private" starts or ends with a space, which Strapi doesn't allow in folder names.`,
+    );
     expect(() => inFolder(7 as unknown as string)).toThrow(/must be a string/);
+  });
+
+  test('rejects wildcards, pointing at the subfolder default', () => {
+    expect(() => inFolder('/private/*')).toThrow(
+      `Upload router: inFolder("/private/*"): wildcards aren't supported. inFolder('/private') already includes subfolders; add { subfolders: false } for the folder alone.`,
+    );
+    expect(() => inFolder('/docs/private/**')).toThrow(/inFolder\('\/docs\/private'\)/);
+    expect(() => inFolder('/priv*')).toThrow(/wildcards aren't supported/);
+    expect(() => inFolder('/*')).toThrow(/inFolder\('\/private'\)/);
   });
 });
 
@@ -148,7 +177,7 @@ describe('inFolder cacheMs', () => {
 
   test('without cacheMs every upload queries again', async () => {
     const { state, context: ctx } = liveLibrary();
-    const test = inFolder('private');
+    const test = inFolder('/private');
     await upload(test, ctx);
     await upload(test, ctx);
     expect(state.queries).toBe(2);
@@ -157,7 +186,7 @@ describe('inFolder cacheMs', () => {
   test('reuses the lookup across uploads until it expires', async () => {
     vi.useFakeTimers({ now: 0, toFake: ['Date'] });
     const { state, context: ctx } = liveLibrary();
-    const test = inFolder('private', { cacheMs: 60_000 });
+    const test = inFolder('/private', { cacheMs: 60_000 });
 
     expect(await upload(test, ctx)).toBe(true);
     state.name = 'renamed';
@@ -176,7 +205,7 @@ describe('inFolder cacheMs', () => {
 
   test('concurrent uploads share one query', async () => {
     const { state, context: ctx } = liveLibrary();
-    const test = inFolder('private', { cacheMs: 1000 });
+    const test = inFolder('/private', { cacheMs: 1000 });
     expect(await Promise.all([upload(test, ctx), upload(test, ctx), upload(test, ctx)])).toEqual([
       true,
       true,
@@ -187,7 +216,7 @@ describe('inFolder cacheMs', () => {
 
   test('a failed lookup is not cached', async () => {
     const { state, context: ctx } = liveLibrary();
-    const test = inFolder('private', { cacheMs: 60_000 });
+    const test = inFolder('/private', { cacheMs: 60_000 });
     state.fail = true;
     await expect(upload(test, ctx)).rejects.toThrow('database down');
     state.fail = false;
@@ -197,7 +226,7 @@ describe('inFolder cacheMs', () => {
 
   test('a cache hit does not need the Strapi instance', async () => {
     const { context: ctx } = liveLibrary();
-    const test = inFolder('private', { cacheMs: 60_000 });
+    const test = inFolder('/private', { cacheMs: 60_000 });
     await upload(test, ctx);
     const noStrapi = {
       get strapi(): Core.Strapi {
@@ -208,11 +237,11 @@ describe('inFolder cacheMs', () => {
   });
 
   test('rejects a negative or non-numeric cacheMs', () => {
-    expect(() => inFolder('private', { cacheMs: -1 })).toThrow(/"cacheMs" must be/);
-    expect(() => inFolder('private', { cacheMs: Number.POSITIVE_INFINITY })).toThrow(
+    expect(() => inFolder('/private', { cacheMs: -1 })).toThrow(/"cacheMs" must be/);
+    expect(() => inFolder('/private', { cacheMs: Number.POSITIVE_INFINITY })).toThrow(
       /"cacheMs" must be/,
     );
-    expect(() => inFolder('private', { cacheMs: '5' as unknown as number })).toThrow(
+    expect(() => inFolder('/private', { cacheMs: '5' as unknown as number })).toThrow(
       /"cacheMs" must be/,
     );
   });
@@ -235,8 +264,8 @@ describe('route tests get the Strapi instance through their context', () => {
     const strapi = fakeStrapi([{ id: 1, name: 'private', parent: null }]);
     vi.stubGlobal('strapi', strapi.strapi);
     const { router, privateCalls, publicCalls } = folderRouter(
-      inFolder('private'),
-      not(inFolder('private')),
+      inFolder('/private'),
+      not(inFolder('/private')),
     );
 
     await strapiUpload(router, original({ folder: 1, folderPath: strapi.pathOf(1) }));
@@ -265,7 +294,7 @@ describe('route tests get the Strapi instance through their context', () => {
 
   test('reading strapi outside a running Strapi fails the upload with a clear message', async () => {
     vi.stubGlobal('strapi', undefined);
-    const { router } = folderRouter(inFolder('private'), () => false);
+    const { router } = folderRouter(inFolder('/private'), () => false);
     await expect(strapiUpload(router, original({ folderPath: '/1' }))).rejects.toThrow(
       /route "private": test\(\) threw for ".*": Upload router: the Strapi instance is not available/,
     );

@@ -14,7 +14,7 @@ import * as fsProvider from 'test-provider-fs';
  * Files uploaded into the Media Library's top-level "private" folder, or any folder inside it, go
  * to the private route; everything else is public.
  */
-const inPrivateFolder = inFolder('private');
+const inPrivateFolder = inFolder('/private');
 
 const uploadRouter = {
   routes: [
