@@ -8,6 +8,8 @@ export type Call = {
   readonly hash: string;
   /** The second argument: action options, or the old file for replace. */
   readonly arg: unknown;
+  /** The third argument: the action options of replace and replaceStream. */
+  readonly options?: unknown;
   readonly providerMetadata: unknown;
   readonly hadStream: boolean;
   readonly hadBuffer: boolean;
@@ -55,7 +57,12 @@ export function fakeModule(): {
       instances.push({ id: options.id, calls, options });
       const methods = new Set(options.methods ?? DEFAULT_METHODS);
 
-      const record = async (method: string, file: RouterFile, arg: unknown): Promise<void> => {
+      const record = async (
+        method: string,
+        file: RouterFile,
+        arg: unknown,
+        ...rest: readonly unknown[]
+      ): Promise<void> => {
         let content: string | undefined;
         if (file.stream !== undefined) content = (await readStream(file.stream)).toString();
         else if (file.buffer !== undefined) content = Buffer.from(file.buffer).toString();
@@ -63,6 +70,7 @@ export function fakeModule(): {
           method,
           hash: file.hash,
           arg,
+          ...(rest.length === 0 ? {} : { options: rest[0] }),
           providerMetadata: file.provider_metadata,
           hadStream: file.stream !== undefined,
           hadBuffer: file.buffer !== undefined,
@@ -93,14 +101,18 @@ export function fakeModule(): {
         };
       }
       if (methods.has('replace')) {
-        instance['replace'] = async (file: RouterFile, oldFile: RouterFile) => {
-          await record('replace', file, oldFile);
+        instance['replace'] = async (file: RouterFile, oldFile: RouterFile, options?: unknown) => {
+          await record('replace', file, oldFile, options);
           store(file);
         };
       }
       if (methods.has('replaceStream')) {
-        instance['replaceStream'] = async (file: RouterFile, oldFile: RouterFile) => {
-          await record('replaceStream', file, oldFile);
+        instance['replaceStream'] = async (
+          file: RouterFile,
+          oldFile: RouterFile,
+          options?: unknown,
+        ) => {
+          await record('replaceStream', file, oldFile, options);
           store(file);
         };
       }

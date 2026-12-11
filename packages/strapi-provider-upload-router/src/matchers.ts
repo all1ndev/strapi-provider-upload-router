@@ -408,7 +408,7 @@ export type Uploader = {
 };
 
 /** The uploader of the request in progress, or undefined outside an admin/Content API request. */
-function uploaderOf(strapi: Core.Strapi): Uploader | undefined {
+export function uploaderOf(strapi: Core.Strapi): Uploader | undefined {
   const request: unknown = strapi.requestContext.get();
   if (!isRecord(request) || !isRecord(request['state'])) return undefined;
   const state = request['state'];
@@ -454,39 +454,80 @@ export function fromContentApi(...args: readonly never[]): RouteTest {
   return (_file, { strapi }) => uploaderOf(strapi)?.api === 'content-api';
 }
 
-/** A signed-in user's role identifiers: an admin's role codes and names, a U&P role's type and name. */
-function roleNamesOf(user: Readonly<Record<string, unknown>>): string[] {
-  const adminRoles: unknown = user['roles'];
-  const roles: unknown[] = [
-    ...(Array.isArray(adminRoles) ? (adminRoles as unknown[]) : []),
-    user['role'],
-  ];
+/** The roles `byRole()` matches, per kind of user. */
+export type ByRoleOptions = {
+  /**
+   * Admin panel users' roles, by code (`'strapi-super-admin'`, `'strapi-editor'`,
+   * `'strapi-author'`) or name (`'Editor'`). Only uploads signed in through the admin panel match.
+   */
+  readonly admin?: readonly string[];
+  /**
+   * Users & Permissions roles, by type (`'authenticated'`) or name. Only uploads by a signed-in
+   * Users & Permissions user match.
+   */
+  readonly usersPermissions?: readonly string[];
+};
+
+/** A role's identifiers: `fields` of each role object, as strings. */
+function roleIds(roles: readonly unknown[], fields: readonly string[]): string[] {
   return roles.flatMap((role: unknown) =>
     isRecord(role)
-      ? [role['code'], role['type'], role['name']].filter(
-          (value): value is string => typeof value === 'string',
-        )
+      ? fields
+          .map((field) => role[field])
+          .filter((value): value is string => typeof value === 'string')
       : [],
   );
 }
 
+function readRoleList(key: keyof ByRoleOptions, value: unknown): ReadonlySet<string> {
+  if (value === undefined) return new Set();
+  if (
+    !Array.isArray(value) ||
+    value.some((role: unknown) => typeof role !== 'string' || role.trim() === '')
+  ) {
+    throw routerError(`byRole(): "${key}" must be an array of role names such as ['Editor'].`);
+  }
+  return new Set(value as readonly string[]);
+}
+
 /**
- * Matches files uploaded by a signed-in user with one of these roles. Admin roles match by code
- * (`'strapi-super-admin'`, `'strapi-editor'`, `'strapi-author'`) or name (`'Editor'`); Users &
- * Permissions roles by type (`'authenticated'`) or name. Uploads without a signed-in user (API
- * tokens, the Public role, no request) don't match.
+ * Matches files uploaded by a signed-in user with one of these roles. Admin roles and Users &
+ * Permissions roles are listed apart, so a Users & Permissions role can never pass for an admin
+ * role of the same name. Uploads without a signed-in user (API tokens, the Public role, no
+ * request) don't match.
+ *
+ * @example byRole({ admin: ['strapi-editor'], usersPermissions: ['authenticated'] })
  */
-export function byRole(...roles: readonly string[]): RouteTest {
-  if (roles.length === 0) throw routerError('byRole() needs at least one role.');
-  if (roles.some((role) => typeof role !== 'string' || role.trim() === '')) {
+export function byRole(roles: ByRoleOptions): RouteTest {
+  if (!isRecord(roles) || Array.isArray(roles)) {
     throw routerError(
-      `byRole(): every role must be a role code, type or name such as 'strapi-editor'.`,
+      `byRole(): pass { admin: [...], usersPermissions: [...] }, such as byRole({ admin: ['strapi-editor'] }); got ${describeValue(roles)}.`,
     );
   }
-  const wanted = new Set(roles);
+  const unknown = Object.keys(roles).find((key) => key !== 'admin' && key !== 'usersPermissions');
+  if (unknown !== undefined) {
+    throw routerError(`byRole(): unknown key "${unknown}"; expected admin, usersPermissions.`);
+  }
+  const admin = readRoleList('admin', roles.admin);
+  const usersPermissions = readRoleList('usersPermissions', roles.usersPermissions);
+  if (admin.size === 0 && usersPermissions.size === 0) {
+    throw routerError('byRole() needs at least one role.');
+  }
   return (_file, { strapi }) => {
-    const user = uploaderOf(strapi)?.user;
-    return user !== undefined && roleNamesOf(user).some((role) => wanted.has(role));
+    const uploader = uploaderOf(strapi);
+    const user = uploader?.user;
+    if (user === undefined) return false;
+    if (uploader?.strategy === 'admin') {
+      const userRoles: unknown = user['roles'];
+      return roleIds(Array.isArray(userRoles) ? (userRoles as unknown[]) : [], [
+        'code',
+        'name',
+      ]).some((role) => admin.has(role));
+    }
+    if (uploader?.strategy === 'users-permissions') {
+      return roleIds([user['role']], ['type', 'name']).some((role) => usersPermissions.has(role));
+    }
+    return false;
   };
 }
 

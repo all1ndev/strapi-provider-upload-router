@@ -228,6 +228,53 @@ describe('onRoute, onError and debug', () => {
     expect(errors).toMatchObject([{ action: 'upload', route: undefined }]);
   });
 
+  test('Content API clients get a generic message; the log, onError and the admin keep the details', async () => {
+    const log = { info: vi.fn(), error: vi.fn() };
+    let api = 'content-api';
+    const requestContext = { get: () => ({ state: { route: { info: { type: api } } } }) };
+    vi.stubGlobal('strapi', { log, requestContext });
+    try {
+      const errors: RouterErrorEvent[] = [];
+      const router = init(options({ onError: (event) => void errors.push(event) }));
+      const file = original({ ext: '.txt', name: 'a.txt' });
+      const thrown = await strapiUpload(router, file).catch((error: unknown) => error);
+      expect(thrown).toBeInstanceOf(Error);
+      expect((thrown as Error).message).toBe(
+        'Upload router: this file could not be uploaded. The server log has the details.',
+      );
+      expect((thrown as Error).message).not.toMatch(/private|public/);
+      expect(log.error).toHaveBeenCalledWith(
+        expect.stringMatching(/"a.txt" matched no route \(private, public\)/),
+      );
+      expect((errors[0]?.error as Error).message).toMatch(/matched no route \(private, public\)/);
+
+      const unplaced = await router
+        .getSignedUrl(
+          stored({
+            ...file,
+            provider_metadata: { router: { v: 1, primary: 'gone', targets: {} } },
+          }),
+        )
+        .catch((error: unknown) => error);
+      expect((unplaced as Error).message).toBe(
+        'Upload router: this file could not be processed. The server log has the details.',
+      );
+
+      // A child's own error is meant for the client and passes through.
+      const big = original({ ext: '.png', size: 2000 });
+      await expect(router.checkFileSize(big, { sizeLimit: 1000 })).rejects.toThrow(
+        /exceeds size limit/,
+      );
+
+      api = 'admin';
+      await expect(strapiUpload(router, original({ ext: '.txt' }))).rejects.toThrow(
+        /matched no route \(private, public\)/,
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   test('a hook that throws or rejects is logged and never fails the upload', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const throwing = init(

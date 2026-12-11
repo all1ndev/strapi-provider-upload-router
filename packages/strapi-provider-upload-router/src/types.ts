@@ -80,12 +80,19 @@ export type ProviderOptionsOf<TModule> = TModule extends {
     ? TOptions
     : never;
 
-/** Per-method options for one route's provider, like Strapi's own `actionOptions`. */
+/**
+ * Per-method options for one route's provider, like Strapi's own `actionOptions`. A `null` entry
+ * (from `env.json()`, say) counts as missing, as in Strapi.
+ */
 export type RouteActionOptions = {
-  readonly upload?: ActionOptions;
-  readonly uploadStream?: ActionOptions;
-  readonly delete?: ActionOptions;
-  readonly getSignedUrl?: ActionOptions;
+  readonly upload?: ActionOptions | null;
+  readonly uploadStream?: ActionOptions | null;
+  readonly delete?: ActionOptions | null;
+  readonly getSignedUrl?: ActionOptions | null;
+  /** Third argument of the provider's `replace(newFile, oldFile, options)`. */
+  readonly replace?: ActionOptions | null;
+  /** Third argument of the provider's `replaceStream(newFile, oldFile, options)`. */
+  readonly replaceStream?: ActionOptions | null;
 };
 
 /** The second argument of a route test. */

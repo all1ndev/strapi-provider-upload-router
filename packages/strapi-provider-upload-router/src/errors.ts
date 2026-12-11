@@ -2,12 +2,34 @@ import { strapiUtils } from './strapi.ts';
 
 const { errors } = strapiUtils;
 
+/** Errors the router made itself, whose message may name routes or carry a test's error. */
+const routerErrors = new WeakSet<object>();
+
 /**
  * An error Strapi shows in the admin with its message (status 400). Plain `Error`s become a
  * generic "Internal Server Error".
  */
 export function routerError(message: string): Error {
-  return new errors.ApplicationError(`Upload router: ${message}`);
+  const error = new errors.ApplicationError(`Upload router: ${message}`);
+  routerErrors.add(error);
+  return error;
+}
+
+/** Whether `error` came from {@link routerError}. */
+export function isRouterError(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && routerErrors.has(error);
+}
+
+/**
+ * What a Content API client sees instead of a router error: the details stay in the server log
+ * and `onError`, since they name routes and can carry a route test's own error.
+ */
+export function publicRouterError(uploading: boolean): Error {
+  return new errors.ApplicationError(
+    uploading
+      ? 'Upload router: this file could not be uploaded. The server log has the details.'
+      : 'Upload router: this file could not be processed. The server log has the details.',
+  );
 }
 
 /** The error Strapi's default size check throws (status 413). */

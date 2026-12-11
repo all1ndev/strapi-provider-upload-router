@@ -12,6 +12,7 @@ export {
   byMime,
   byName,
   byRole,
+  type ByRoleOptions,
   byUploader,
   forRelation,
   fromAdmin,

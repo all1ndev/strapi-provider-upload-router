@@ -6,6 +6,7 @@ import {
   callsOf,
   type FakeMethod,
   fakeModule,
+  format,
   original,
   stored,
   strapiReplace,
@@ -46,6 +47,8 @@ function setup(options: Setup = {}) {
           uploadStream: { acl: 'private-stream' },
           delete: { acl: 'private-delete' },
           getSignedUrl: { expires: 60 },
+          replace: { acl: 'private-replace' },
+          replaceStream: { acl: 'private-replace-stream' },
         },
       },
       {
@@ -244,6 +247,57 @@ describe('image formats', () => {
     await strapiUpload(router, second);
     expect(privateCalls).toHaveLength(1);
     expect(readRouterMetadata(second)?.primary).toBe('public');
+  });
+
+  test('a format whose original the router does not know fails instead of running the tests', async () => {
+    const privateTest = vi.fn(() => false);
+    const publicTest = vi.fn(() => true);
+    const { router, privateCalls, publicCalls } = setup({ privateTest, publicTest });
+    const thumb = format('thumbnail', original({ name: 'secret.png', hash: 'secret_0123456789' }));
+    await expect(strapiUpload(router, thumb)).rejects.toThrow(
+      /cannot route the image format "thumbnail_secret.png": the router doesn't know where its original went/,
+    );
+    expect(privateTest).not.toHaveBeenCalled();
+    expect(publicTest).not.toHaveBeenCalled();
+    expect([...privateCalls, ...publicCalls]).toHaveLength(0);
+  });
+
+  test('a format arriving after its original was forgotten fails too', async () => {
+    vi.useFakeTimers();
+    try {
+      const { router, privateCalls } = setup();
+      const file = original({ ext: '.pdf', name: 'a.pdf' });
+      await strapiUpload(router, file);
+      vi.advanceTimersByTime(10 * 60 * 1000 + 1);
+      await expect(strapiUpload(router, format('small', file))).rejects.toThrow(
+        /cannot route the image format "small_a.pdf"/,
+      );
+      expect(privateCalls).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('format keys come from Strapi’s configured breakpoints', async () => {
+    const get = vi.fn(() => ({ xl: 1920 }));
+    vi.stubGlobal('strapi', { config: { get }, log: { error: vi.fn(), info: vi.fn() } });
+    try {
+      const { router } = setup();
+      const base = original({ name: 'b.png', hash: 'b_0123456789' });
+      await expect(strapiUpload(router, format('xl', base))).rejects.toThrow(
+        /cannot route the image format "xl_b.png"/,
+      );
+      // `small` isn't a breakpoint here, so this one is an original a plugin uploaded.
+      await expect(strapiUpload(router, format('small', base))).resolves.toBeUndefined();
+      expect(get).toHaveBeenCalledWith('plugin::upload.breakpoints');
+      // A Strapi whose config can't be read: Strapi's default breakpoints.
+      vi.stubGlobal('strapi', { log: { error: vi.fn(), info: vi.fn() } });
+      await expect(strapiUpload(router, format('medium', base))).rejects.toThrow(
+        /cannot route the image format "medium_b.png"/,
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   test('a file without folderPath that is not a known format is routed by the tests', async () => {
@@ -599,6 +653,7 @@ describe('replace', () => {
       method: 'replaceStream',
       hadStream: true,
       arg: { hash: old.hash, provider_metadata: { store: 'private', key: old.hash } },
+      options: { acl: 'private-replace-stream' },
     });
     expect(readRouterMetadata(next)?.primary).toBe('private');
   });
@@ -611,6 +666,20 @@ describe('replace', () => {
     await strapiReplace(router, next, stored(old));
     expect(publicCalls.at(-1)).toMatchObject({ method: 'replace', hadBuffer: true });
     expect(publicCalls.at(-1)?.content).toMatch(/^content-/);
+    // The public route sets no replace options: the child gets undefined, as from Strapi.
+    expect(publicCalls.at(-1)).toHaveProperty('options', undefined);
+  });
+
+  test('same route with only replace gets that route’s replace options', async () => {
+    const { router, privateCalls } = setup({ privateMethods: ['upload', 'replace'] });
+    const old = original({ ext: '.pdf' });
+    await strapiUpload(router, old);
+    const next = original({ ext: '.pdf', hash: old.hash });
+    await strapiReplace(router, next, stored(old));
+    expect(privateCalls.at(-1)).toMatchObject({
+      method: 'replace',
+      options: { acl: 'private-replace' },
+    });
   });
 
   test('a replaced image’s formats follow the new original', async () => {
@@ -642,6 +711,133 @@ describe('replace', () => {
     expect(privateCalls.at(-1)).toMatchObject({ method: 'delete', arg: { acl: 'private-delete' } });
     expect(publicCalls).toMatchObject([{ method: 'uploadStream' }]);
     expect(readRouterMetadata(next)?.primary).toBe('public');
+  });
+
+  test('a replacement that routes elsewhere uploads before it deletes the old file', async () => {
+    const order: string[] = [];
+    const logging = (name: string) => ({
+      init: () => ({
+        uploadStream: (file: RouterFile) => {
+          order.push(`${name}:upload ${file.hash}`);
+          file.url = name;
+          return Promise.resolve();
+        },
+        replaceStream: () => Promise.resolve(),
+        delete: (file: RouterFile) => {
+          order.push(`${name}:delete ${file.hash}`);
+          return Promise.resolve();
+        },
+      }),
+    });
+    const router = init({
+      routes: [
+        { name: 'a', test: isPdf, provider: logging('a') },
+        { name: 'b', test: notPdf, provider: logging('b') },
+      ],
+    });
+    const old = original({ ext: '.pdf', hash: 'h_1' });
+    await strapiUpload(router, old);
+    await strapiReplace(router, original({ ext: '.png', hash: 'h_1' }), stored(old));
+    expect(order).toEqual(['a:upload h_1', 'b:upload h_1', 'a:delete h_1']);
+  });
+
+  test('same route without replace support deletes first, since the new file takes the old key', async () => {
+    const { router, publicCalls } = setup({
+      privateMethods: ['upload', 'uploadStream', 'replaceStream'],
+    });
+    const old = original({ ext: '.png' });
+    await strapiUpload(router, old);
+    await strapiReplace(router, original({ ext: '.png', hash: old.hash }), stored(old));
+    expect(publicCalls.map((call) => call.method)).toEqual([
+      'uploadStream',
+      'delete',
+      'uploadStream',
+    ]);
+  });
+
+  test('a failed upload to the new route leaves the old file alone', async () => {
+    const module = fakeModule();
+    const failingUpload = {
+      init: () => ({
+        uploadStream: () => Promise.reject(new Error('new store is down')),
+        delete: () => Promise.resolve(),
+      }),
+    };
+    const router = init({
+      routes: [
+        {
+          name: 'old',
+          test: isPdf,
+          provider: module,
+          providerOptions: { id: 'old', methods: ['uploadStream', 'replaceStream'] },
+        },
+        { name: 'new', test: notPdf, provider: failingUpload },
+      ],
+    });
+    const old = original({ ext: '.pdf' });
+    await strapiUpload(router, old);
+    await expect(
+      strapiReplace(router, original({ ext: '.png', hash: old.hash }), stored(old)),
+    ).rejects.toThrow('new store is down');
+    expect(module.instances[0]?.calls.map((call) => call.method)).toEqual(['uploadStream']);
+  });
+
+  test('when deleting the old file fails, the new copy is removed and the replace fails', async () => {
+    const module = fakeModule();
+    const failingDelete = {
+      init: () => ({
+        uploadStream: (file: RouterFile) => {
+          file.url = 'old';
+          file.provider_metadata = { k: 1 };
+          return Promise.resolve();
+        },
+        replaceStream: () => Promise.resolve(),
+        delete: () => Promise.reject(new Error('old store is read-only')),
+      }),
+    };
+    const router = init({
+      routes: [
+        { name: 'old', test: isPdf, provider: failingDelete },
+        { name: 'new', test: notPdf, provider: module, providerOptions: { id: 'new' } },
+      ],
+    });
+    const old = original({ ext: '.pdf' });
+    await strapiUpload(router, old);
+    await expect(
+      strapiReplace(router, original({ ext: '.png', hash: old.hash }), stored(old)),
+    ).rejects.toThrow('old store is read-only');
+    expect(module.instances[0]?.calls.map((call) => call.method)).toEqual([
+      'uploadStream',
+      'delete',
+    ]);
+  });
+
+  test('a cleanup that fails too is logged, and the delete error is what Strapi sees', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const failing = (url: string) => ({
+      init: () => ({
+        uploadStream: (file: RouterFile) => {
+          file.url = url;
+          return Promise.resolve();
+        },
+        replaceStream: () => Promise.resolve(),
+        delete: () => Promise.reject(new Error(`cannot delete from ${url}`)),
+      }),
+    });
+    const router = init({
+      routes: [
+        { name: 'a', test: isPdf, provider: failing('a') },
+        { name: 'b', test: notPdf, provider: failing('b') },
+      ],
+    });
+    const old = original({ ext: '.pdf', name: 'r.pdf' });
+    await strapiUpload(router, old);
+    await expect(
+      strapiReplace(router, original({ ext: '.png', hash: old.hash, name: 'r.png' }), stored(old)),
+    ).rejects.toThrow('cannot delete from a');
+    expect(logged).toHaveBeenCalledWith(
+      'Upload router: could not remove the new copy of "r.png" from route "b" after the replace failed: cannot delete from b',
+    );
   });
 
   test('replacing a legacy file uses legacyRoute for the old file', async () => {
