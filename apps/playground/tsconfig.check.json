@@ -4,5 +4,7 @@
   "compilerOptions": {
     "noEmit": true,
     "tsBuildInfoFile": "../../.cache/tsc/playground.check.tsbuildinfo"
-  }
+  },
+  // Build the router's dist/*.d.ts before checking config/plugins.ts, which imports it.
+  "references": [{ "path": "../../packages/strapi-provider-upload-router" }]
 }
