@@ -127,6 +127,7 @@ export async function migrateLegacyFiles(
 
   let lastId = 0;
   for (;;) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Strapi types query results loosely; FileRow is the selected columns
     const rows = (await files.findMany({
       select: ['id', 'provider', 'provider_metadata', 'formats'],
       where: { provider: { $in: [...routeOf.keys()] }, id: { $gt: lastId } },
@@ -156,6 +157,7 @@ export async function migrateLegacyFiles(
   const unmapped: Record<string, number> = {};
   lastId = 0;
   for (;;) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Strapi types query results loosely; FileRow is the selected columns
     const rows = (await files.findMany({
       select: ['id', 'provider'],
       where: { provider: { $notIn: [router, ...routeOf.keys()] }, id: { $gt: lastId } },

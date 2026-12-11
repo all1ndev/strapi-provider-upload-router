@@ -10,6 +10,7 @@ const require = createRequire(import.meta.url);
  * Strapi's runtime code is loaded through its CommonJS entry points; this is also the copy Strapi
  * itself runs, so `instanceof` checks on its error classes line up.
  */
+// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- require() returns any; the type-only import describes it
 export const strapiUtils: typeof StrapiUtils = require('@strapi/utils') as typeof StrapiUtils;
 
 /**

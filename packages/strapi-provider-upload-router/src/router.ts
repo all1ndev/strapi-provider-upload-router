@@ -33,6 +33,7 @@ function logger(debug: RouterHooks['debug']): ((message: string) => void) | unde
   if (debug !== true) return undefined;
   return (message) => {
     const strapi = currentStrapi();
+    // eslint-disable-next-line no-console -- outside Strapi (tests, scripts) there is no logger
     if (strapi === undefined) console.info(message);
     else strapi.log.info(message);
   };
@@ -40,6 +41,7 @@ function logger(debug: RouterHooks['debug']): ((message: string) => void) | unde
 
 function logError(message: string): void {
   const strapi = currentStrapi();
+  // eslint-disable-next-line no-console -- outside Strapi (tests, scripts) there is no logger
   if (strapi === undefined) console.error(message);
   else strapi.log.error(message);
 }
@@ -492,7 +494,9 @@ export function createRouter(options: unknown): RouterProvider {
     },
   };
 
-  if (routes.some((route) => route.methods.replace ?? route.methods.replaceStream)) {
+  if (
+    routes.some((route) => (route.methods.replace ?? route.methods.replaceStream) !== undefined)
+  ) {
     provider.replaceStream = replaceStream;
   }
 

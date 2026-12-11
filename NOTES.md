@@ -6,7 +6,8 @@ versions this was built and tested against, the workarounds the strict tooling n
 ## Versions built and tested against
 
 Checked with `pnpm view <pkg> version` on 2026-12-04; Strapi bumped to 5.66.0 (released 2026-12-09) on
-2026-12-12.
+2026-12-12. On 2026-12-12 TypeScript moved from 7.0.2 to 6.0.3 so one version serves build and lint;
+ESLint stays on 10.16.0 because 10.17.0 was still inside `minimumReleaseAge`.
 
 | Tool                                                                          | Version                    | Note                                                                                                               |
 | ----------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -14,21 +15,20 @@ Checked with `pnpm view <pkg> version` on 2026-12-04; Strapi bumped to 5.66.0 (r
 | Node                                                                          | 24.23.0 (mise), CI also 26 | our minimum is 24                                                                                                  |
 | pnpm                                                                          | 12.26.0                    | pinned in `mise.toml` and `packageManager`                                                                         |
 | mise                                                                          | 2026.12.2                  | 2026.11.10 could not verify pnpm 12.26.0's GitHub release attestation (new signer identity); upgraded via Homebrew |
-| TypeScript                                                                    | 7.0.2                      | build + type-check (`tsc -b`)                                                                                      |
-| TypeScript 6                                                                  | 6.0.3                      | typescript-eslint only (catalog `ts6`)                                                                             |
+| TypeScript                                                                    | 6.0.3                      | build, type-check and lint: the newest typescript-eslint supports (peer `<6.1.0`)                                  |
 | TypeScript (Strapi's own)                                                     | 5.9.3                      | `@strapi/typescript-utils` compiles the playground with it                                                         |
 | Vitest / `@vitest/coverage-v8`                                                | 5.1.2                      | needs `vite` (8.4.1) as an explicit peer                                                                           |
 | ESLint                                                                        | 10.16.0                    | `.ts` config loaded natively with `--flag unstable_native_nodejs_ts_config` (no jiti)                              |
-| typescript-eslint                                                             | 8.74.0                     | peer `typescript >=4.8.4 <6.1.0`                                                                                   |
+| typescript-eslint                                                             | 8.75.0                     | peer `typescript >=4.8.4 <6.1.0`                                                                                   |
 | `@eslint/js`                                                                  | 10.0.1                     |                                                                                                                    |
 | Prettier                                                                      | 3.10.2                     |                                                                                                                    |
-| eslint-config-prettier                                                        | 10.1.9                     |                                                                                                                    |
+| eslint-config-prettier                                                        | 10.2.0                     |                                                                                                                    |
 | np                                                                            | 12.1.1                     |                                                                                                                    |
-| `@tsconfig/strictest` / `@tsconfig/node24`                                    | 2.0.9 / 24.0.6             | both work with TS 7 and 6                                                                                          |
+| `@tsconfig/strictest` / `@tsconfig/node24`                                    | 2.0.9 / 24.0.6             |                                                                                                                    |
 | `@types/node`                                                                 | 24.19.4                    | matches the Node 24 minimum                                                                                        |
 
 `module` is **`node20`** (with `moduleResolution: nodenext`), at the maintainer's request instead of
-`NodeNext`. It is valid in TS 7.0.2, 6.0.3 and Strapi's 5.9.3, and lets CommonJS files import ESM-only
+`NodeNext`. It is valid in TS 6.0.3 and Strapi's 5.9.3, and lets CommonJS files import ESM-only
 packages (`require(esm)`), which the playground relies on.
 
 ## Strapi internals (source of truth for the design)
@@ -305,7 +305,7 @@ Every fix below is scoped to one package; no global setting was loosened.
 | `packageExtensions` `@lazy-node/types-path@1` + `ts-toolbelt`                                                                           | `@strapi/utils` → … → `ts-type` has a required peer on `ts-toolbelt` that nobody provides.                                                                                                                                                                                                                                                                                                                                                                                            |
 | `packageExtensions` `@strapi/utils@5` + `@types/lodash`, `@types/http-errors`                                                           | Its `.d.ts` files import them without the `@types` deps, so `skipLibCheck: false` fails (TS7016).                                                                                                                                                                                                                                                                                                                                                                                     |
 | `packageExtensions` `@strapi/permissions@5` + `@types/lodash`; `@strapi/logger@5` + `logform`; `@strapi/types@5` + `@types/koa__router` | Same problem in the declarations `@strapi/types` pulls in.                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `packageExtensions` `@typescript-eslint/types@8` peer `typescript`                                                                      | Its `.d.ts` files import `typescript` without declaring it; as a peer it resolves to the lint TS 6.                                                                                                                                                                                                                                                                                                                                                                                   |
+| `packageExtensions` `@typescript-eslint/types@8` peer `typescript`                                                                      | Its `.d.ts` files import `typescript` without declaring it; as a peer it resolves to the workspace's TypeScript.                                                                                                                                                                                                                                                                                                                                                                      |
 | `packageExtensions` `@strapi/upload@5` optional peer on the router                                                                      | Strapi `require()`s the provider from `@strapi/upload`'s location (`register.ts:80-95`); in the global virtual store that is outside the app. The README documents this for users.                                                                                                                                                                                                                                                                                                    |
 | `packageExtensions` `@strapi/admin@5` + `@radix-ui/react-tooltip` 1.1.7, `prismjs` 1.30.0                                               | `strapi build` aliases a fixed module list resolved from `@strapi/admin` (`@strapi/strapi` `dist/src/node/core/admin-vite-alias-modules.js`), which doesn't declare these two. Versions = the ones `@strapi/design-system` / `@strapi/content-manager` use.                                                                                                                                                                                                                           |
 | `packageExtensions` `@strapi/strapi@5` + `@strapi/design-system` 2.3.1                                                                  | The same alias code resolves the CodeMirror singletons from `@strapi/design-system`, looked up from `@strapi/strapi`, which doesn't declare it; the aliases are skipped but the modules stay in `resolve.dedupe`, so the admin build fails.                                                                                                                                                                                                                                           |
@@ -320,19 +320,38 @@ Every fix below is scoped to one package; no global setting was loosened.
 | `allowBuilds`: `better-sqlite3`, `sharp`, `@swc/core`, `esbuild` (`core-js-pure: false`)                                                | What the Strapi generator allowed; `core-js-pure`'s postinstall is only a banner.                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `minimumReleaseAge: 1440`, no excludes                                                                                                  | Strapi 5.66.0 (2026-12-09) is old enough. Use a scoped `minimumReleaseAgeExclude` (e.g. `'@strapi/*'`) for a day-0 Strapi, never a lower global value.                                                                                                                                                                                                                                                                                                                                |
 
-## TypeScript 7 / ESLint (TS 6) split
+## TypeScript, ESM-only and lint
 
-- **typescript-eslint 8.74.0 doesn't support TS 7** (`peerDependencies.typescript: >=4.8.4 <6.1.0`,
-  checked 2026-12-04 on `latest`). `tooling/eslint-config` owns ESLint, typescript-eslint,
-  eslint-config-prettier and its own `typescript@6.0.3` (catalog `ts6`); pnpm resolves
-  typescript-eslint's peer from there. `tooling/eslint-config/test/typescript-version.test.ts` proves the
-  parser loads 6.x. **Remove when typescript-eslint supports TS 7**: drop the `ts6` typescript from
-  the tooling package and use one version everywhere.
-- The tsconfigs are valid in TS 7.0.2, 6.0.3 and 5.9.3, so no TS-7-only layer was needed.
-- **TS 7 doesn't rewrite `.ts` specifiers in `.d.ts` output** (`rewriteRelativeImportExtensions` only
-  affects `.js`). `dist/*.js` contains only `.js` specifiers (checked by `pnpm pack:check`); the `.d.ts`
-  files keep `./types.ts`. TypeScript resolves those to the `.d.ts` files: the pack check type-checks a
-  consumer with TS 7 and TS 6 under `nodenext`, `node20` and `bundler`.
+- **One TypeScript, 6.0.3**: the newest typescript-eslint 8.75.0 supports
+  (`peerDependencies.typescript: >=4.8.4 <6.1.0`, checked 2026-12-12). It builds, type-checks and
+  lints. TypeScript 7 (7.0.2 was used before) waits until typescript-eslint supports it.
+- **`.ts` specifiers stay in `.d.ts` output** (`rewriteRelativeImportExtensions` only affects `.js`).
+  `dist/*.js` contains only `.js` specifiers (checked by `pnpm pack:check`); the `.d.ts` files keep
+  `./types.ts`, which TypeScript resolves to the `.d.ts` files: the pack check type-checks a consumer
+  under `nodenext`, `node20` and `bundler`.
+- **ESM-only** (`"type": "module"`, `exports` with `types` + `default` only). Strapi `require()`s the
+  provider, which works through `require(esm)` on Node 24. Lint rules guard what would break it
+  (tested in `tooling/eslint-config/test/esm-rules.test.ts`):
+  - `@typescript-eslint/no-restricted-imports` with `allowTypeImports`: no runtime import from
+    `@strapi/*`. Its `import` condition loads Strapi's broken ESM builds, a second copy beside the
+    CommonJS one Strapi runs; runtime code goes through `createRequire` in `src/strapi.ts`.
+    `no-import-type-side-effects` stops `import { type X }` from emitting `import {} from '@strapi/…'`.
+  - `no-restricted-syntax`: no top-level `await` in `packages/*/src` (`require(esm)` throws
+    `ERR_REQUIRE_ASYNC_MODULE`).
+  - `pnpm pack:check` also runs a CommonJS host in plain Node (Vitest bundles and would hide these
+    problems): `require()` gives the `__esModule` namespace and the router's errors are built from the
+    host's CommonJS `@strapi/utils`.
+- **Lint is `strictTypeChecked` + `stylisticTypeChecked`** plus type-aware rules outside those
+  presets: `strict-boolean-expressions` (no allowances), `no-unsafe-type-assertion`,
+  `prefer-readonly`, `require-array-sort-compare`, `consistent-type-exports`, `return-await`
+  (`in-try-catch`), `explicit-function-return-type`, `no-shadow`, `naming-convention` and others.
+  Left out on purpose: `method-signature-style` (switching the public provider types to property
+  signatures makes their parameters contravariant and can reject providers that work today),
+  `promise-function-async` (would make `decide()` async, which must stay synchronous up to returning
+  its memoised promise), `prefer-readonly-parameter-types` (Strapi's own types are mutable).
+  Inline disables carry a reason; tests turn off `no-unsafe-type-assertion` and
+  `explicit-function-return-type`, scripts allow `console`.
+- `tsconfig.base.json` adds `libReplacement: false` to `@tsconfig/strictest`.
 - Test projects (`noEmit`) set `allowImportingTsExtensions: true` and
   `rewriteRelativeImportExtensions: false`: tests import `../src/*.ts` from another project, which TS
   refuses to rewrite (TS2878).
@@ -367,8 +386,8 @@ Apple Silicon Mac, Node 24.23.0, after `rm -rf .cache packages/*/dist`:
 | `pnpm vitest run` (99 tests when measured)  | 2.69 s                                     | 2.43 s                 |
 | `pnpm pack:check`                           | about 30 s (first install of the temp app) | —                      |
 
-TS 7 supports `--build` with incremental build info. That build info (in `.cache/tsc/`) records
-the `dist/` files a package emitted, and TS 7's `tsc -b` doesn't notice when they're gone: with the
+`tsc -b` uses incremental build info. That build info (in `.cache/tsc/`) records the `dist/` files a
+package emitted, and `tsc -b` (TS 6.0.3 too) doesn't notice when they're gone: with the
 build info present and `dist/` deleted it reports the packages as up to date and every dependant
 fails with TS6305 ("Output file … has not been built from source"). Delete both together, and CI
 caches both together (`.cache` plus `packages/*/dist`). The ESLint cache is per file, so the release

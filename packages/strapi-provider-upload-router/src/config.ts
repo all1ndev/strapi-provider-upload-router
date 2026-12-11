@@ -101,12 +101,14 @@ function readHooks(options: Record<string, unknown>): RouterHooks {
     const hook = options[key];
     if (hook === undefined) continue;
     if (typeof hook !== 'function') throw routerError(`"${key}" must be a function.`);
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- checked to be a function above; the hook's parameters can't be checked at runtime
     hooks[key] = hook as never;
   }
   const debug = options['debug'];
   if (debug !== undefined && typeof debug !== 'boolean' && typeof debug !== 'function') {
     throw routerError('"debug" must be true, false or a function (message) => void.');
   }
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- checked to be true or a function above
   if (debug !== undefined && debug !== false) hooks.debug = debug as never;
   return hooks;
 }
@@ -144,6 +146,7 @@ export function readRouterOptions(options: unknown): RouterOptions {
     names.add(name);
     routes.push({
       name,
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- checked to be a function above
       test: test as RouteTest,
       provider: raw['provider'],
       providerOptions: raw['providerOptions'],

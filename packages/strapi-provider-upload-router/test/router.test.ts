@@ -26,6 +26,7 @@ type Setup = {
   readonly publicPrivate?: boolean;
 };
 
+const byString = (a: string, b: string): number => a.localeCompare(b);
 const isPdf: RouteTest = (file) => file.ext === '.pdf';
 const notPdf: RouteTest = (file) => file.ext !== '.pdf';
 
@@ -208,8 +209,8 @@ describe('image formats', () => {
     const formats = await strapiUploadImage(router, file, ['thumbnail', 'large', 'x_large']);
 
     expect(publicCalls).toHaveLength(0);
-    expect(privateCalls.map((call) => call.hash).sort()).toEqual(
-      [file.hash, ...formats.map((f) => f.hash)].sort(),
+    expect(privateCalls.map((call) => call.hash).sort(byString)).toEqual(
+      [file.hash, ...formats.map((f) => f.hash)].sort(byString),
     );
     for (const f of formats) {
       expect(readRouterMetadata(f)).toEqual({
@@ -322,7 +323,9 @@ describe('image formats', () => {
     const formatUpload = router.upload(thumb);
     await strapiUpload(router, file);
     await formatUpload;
-    expect(privateCalls.map((call) => call.hash).sort()).toEqual([file.hash, thumb.hash].sort());
+    expect(privateCalls.map((call) => call.hash).sort(byString)).toEqual(
+      [file.hash, thumb.hash].sort(byString),
+    );
     // The source's provider_metadata never reaches the child.
     expect(privateCalls.find((call) => call.hash === thumb.hash)).toMatchObject({
       providerMetadata: undefined,

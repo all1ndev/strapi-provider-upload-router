@@ -8,7 +8,7 @@ The published package and its docs live in
 | [packages/strapi-provider-upload-router](packages/strapi-provider-upload-router) | `@all1ndev/strapi-provider-upload-router`, the published package                  |
 | [packages/test-provider-fs](packages/test-provider-fs)                           | Private: a tiny provider that writes to a directory, for tests and the playground |
 | [apps/playground](apps/playground)                                               | Private: a Strapi 5.66.0 app for the end-to-end check                             |
-| [tooling/eslint-config](tooling/eslint-config)                                   | Private: ESLint + typescript-eslint with its own TypeScript 6                     |
+| [tooling/eslint-config](tooling/eslint-config)                                   | Private: strict type-aware ESLint (typescript-eslint)                             |
 | [NOTES.md](NOTES.md)                                                             | Strapi internals (with sources), versions, workarounds, timings                   |
 
 ## Develop

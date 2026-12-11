@@ -3,8 +3,8 @@
  * - the tarball holds only package.json, README.md, LICENSE and dist/
  * - dist/*.js only uses `.js` relative specifiers (tsc rewrote every `.ts`)
  * - the package loads with `require()` (how Strapi loads providers) and with `import`
- * - its .d.ts files type-check in a consumer, with TypeScript 7 (build) and 6 (lint), for
- *   `nodenext`, `node20` and `bundler` resolution, with `skipLibCheck: false`
+ * - its .d.ts files type-check in a consumer for `nodenext`, `node20` and `bundler` resolution,
+ *   with `skipLibCheck: false`
  *
  * Run with `pnpm pack:check` (after `tsc -b`).
  */
@@ -14,7 +14,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-const root = import.meta.dirname ? path.resolve(import.meta.dirname, '..') : process.cwd();
+const root = path.resolve(import.meta.dirname, '..');
 const packageDir = path.join(root, 'packages/strapi-provider-upload-router');
 const packageName = '@all1ndev/strapi-provider-upload-router';
 const work = mkdtempSync(path.join(tmpdir(), 'router-pack-check-'));
@@ -42,7 +42,7 @@ try {
     files: readonly { path: string }[];
   };
   const tarball = path.isAbsolute(filename) ? filename : path.join(work, path.basename(filename));
-  const paths = files.map((file) => file.path).sort();
+  const paths = files.map((file) => file.path).sort((a, b) => a.localeCompare(b));
   const allowed = (file: string): boolean =>
     file === 'package.json' ||
     file === 'README.md' ||
@@ -137,7 +137,26 @@ try {
   };
   check(imported.init === required.init, 'import gives the same init as require()');
 
-  // 5. Type-check a consumer with both TypeScript versions.
+  // 5. A CommonJS host in plain Node, as Strapi loads providers: the router's errors must be built
+  // from the same CommonJS @strapi/utils copy (not Strapi's ESM build, a second copy).
+  writeFileSync(
+    path.join(app, 'host.cjs'),
+    `const utils = require('@strapi/utils');
+const router = require('${packageName}');
+let error;
+try { router.init({}); } catch (thrown) { error = thrown; }
+const sameCopy = Object.getPrototypeOf(error) === utils.errors.ApplicationError.prototype;
+console.log(JSON.stringify({ esModule: router.__esModule === true, sameCopy }));
+`,
+  );
+  const host = JSON.parse(run(process.execPath, ['host.cjs'], app)) as {
+    esModule: boolean;
+    sameCopy: boolean;
+  };
+  check(host.esModule, 'require() from a CommonJS host gives the ESM namespace (__esModule)');
+  check(host.sameCopy, "the router's errors come from the host's CommonJS @strapi/utils");
+
+  // 6. Type-check a consumer with both TypeScript versions.
   writeFileSync(
     path.join(app, 'consumer.ts'),
     `import { defineRoute, init, type RouterProviderOptions, type ProviderFile } from '${packageName}';
@@ -149,46 +168,41 @@ const options = {
 export const provider = init(options);
 `,
   );
-  const compilers = {
-    '7': path.join(root, 'node_modules/typescript/bin/tsc'),
-    '6': path.join(root, 'tooling/eslint-config/node_modules/typescript/bin/tsc'),
-  };
+  const tsc = path.join(root, 'node_modules/typescript/bin/tsc');
   const modes = [
     ['nodenext', 'nodenext'],
     ['node20', 'nodenext'],
     ['esnext', 'bundler'],
   ] as const;
-  for (const [major, tsc] of Object.entries(compilers)) {
-    for (const [module, resolution] of modes) {
-      let output = '';
-      try {
-        run(
-          process.execPath,
-          [
-            tsc,
-            '--noEmit',
-            '--strict',
-            '--exactOptionalPropertyTypes',
-            '--skipLibCheck',
-            'false',
-            '--module',
-            module,
-            '--moduleResolution',
-            resolution,
-            '--types',
-            'node',
-            'consumer.ts',
-          ],
-          app,
-        );
-      } catch (error) {
-        output = String((error as { stdout?: unknown }).stdout ?? error);
-      }
-      check(
-        output === '',
-        `TypeScript ${major} consumer type-checks (${module}/${resolution})${output === '' ? '' : `\n${output}`}`,
+  for (const [module, resolution] of modes) {
+    let output = '';
+    try {
+      run(
+        process.execPath,
+        [
+          tsc,
+          '--noEmit',
+          '--strict',
+          '--exactOptionalPropertyTypes',
+          '--skipLibCheck',
+          'false',
+          '--module',
+          module,
+          '--moduleResolution',
+          resolution,
+          '--types',
+          'node',
+          'consumer.ts',
+        ],
+        app,
       );
+    } catch (error) {
+      output = String((error as { stdout?: unknown }).stdout ?? error);
     }
+    check(
+      output === '',
+      `consumer type-checks (${module}/${resolution})${output === '' ? '' : `\n${output}`}`,
+    );
   }
 } finally {
   rmSync(work, { recursive: true, force: true });

@@ -2,24 +2,24 @@
   "name": "eslint-config",
   "version": "0.0.0",
   "private": true,
-  "description": "Shared ESLint config. Owns typescript-eslint and its own TypeScript 6 (typescript-eslint 8.74 does not support TS 7 yet).",
+  "description": "Shared ESLint config. Strict type-aware ESLint with typescript-eslint.",
   "license": "MIT",
   "type": "module",
   "exports": {
     ".": "./index.ts"
   },
   "dependencies": {
-    "@eslint/js": "catalog:ts6",
-    "eslint-config-prettier": "catalog:ts6",
-    "typescript": "catalog:ts6",
-    "typescript-eslint": "catalog:ts6"
+    "@eslint/js": "catalog:",
+    "eslint-config-prettier": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:"
   },
   "peerDependencies": {
     "eslint": "^10.0.0"
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "eslint": "catalog:ts6",
+    "eslint": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
   }
