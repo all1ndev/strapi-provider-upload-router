@@ -1,7 +1,7 @@
 import path from 'node:path';
 
 import { ESLint } from 'eslint';
-import { describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 
 import { createConfig } from '../index.ts';
 
@@ -21,6 +21,11 @@ async function ruleIds(code: string): Promise<readonly (string | null)[]> {
 }
 
 describe('ESM-only rules', () => {
+  // The first lint builds the TypeScript program for the whole router (several seconds cold in CI).
+  beforeAll(async () => {
+    await ruleIds('export {};\n');
+  }, 60_000);
+
   test('a runtime import from @strapi/* is an error', async () => {
     expect(
       await ruleIds("import { errors } from '@strapi/utils';\nexport const e = errors;\n"),
