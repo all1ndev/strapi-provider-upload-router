@@ -3,63 +3,56 @@ import { buffer as readStream } from 'node:stream/consumers';
 
 import { type BoundMethod, type ChildRoute, isRecord } from './child.ts';
 import { type RouterConfig, readConfig } from './config.ts';
+import { displayName, evaluateRoutes, routeList, testContext } from './decide.ts';
 import { describeError, payloadTooLargeError, routerError } from './errors.ts';
 import { FormatRoutes } from './format-routes.ts';
+import { childMetadata, readRouterMetadata, routerProviderMetadata } from './metadata.ts';
 import { currentStrapi, strapiUtils } from './strapi.ts';
 import type {
   CheckFileSizeOptions,
+  RouteEvent,
+  RouterErrorEvent,
   RouterFile,
-  RouterMetadata,
+  RouterHooks,
   RouterProvider,
-  RouteTestContext,
 } from './types.ts';
 
 /** Fields of the provider's copy of the file that are never copied back onto Strapi's file. */
 const NOT_COPIED_BACK = new Set(['provider_metadata', 'stream', 'buffer', 'getStream']);
 
-function displayName(file: RouterFile): string {
-  if (typeof file.name === 'string' && file.name !== '') return file.name;
-  return `${file.hash}${file.ext ?? ''}`;
+/** Where log messages go: the `debug` option's function, or Strapi's logger. */
+function logger(debug: RouterHooks['debug']): ((message: string) => void) | undefined {
+  if (typeof debug === 'function') return debug;
+  if (debug !== true) return undefined;
+  return (message) => {
+    const strapi = currentStrapi();
+    if (strapi === undefined) console.info(message);
+    else strapi.log.info(message);
+  };
 }
 
-function routeList(names: readonly string[]): string {
-  return names.join(', ');
+function logError(message: string): void {
+  const strapi = currentStrapi();
+  if (strapi === undefined) console.error(message);
+  else strapi.log.error(message);
 }
 
-/**
- * The context route tests receive. `strapi` is read lazily, so tests that don't use it work
- * outside a running Strapi too.
- */
-function testContext(): RouteTestContext {
-  return Object.freeze({
-    get strapi() {
-      const strapi = currentStrapi();
-      if (strapi === undefined) {
-        throw routerError('the Strapi instance is not available (is Strapi running?).');
-      }
-      return strapi;
-    },
-  });
-}
-
-/** Reads the router's metadata from a stored file (or format), if it has any. */
-export function readRouterMetadata(file: RouterFile): RouterMetadata | undefined {
-  const metadata = file.provider_metadata;
-  if (!isRecord(metadata)) return undefined;
-  const router = metadata['router'];
-  if (!isRecord(router) || router['v'] !== 1) return undefined;
-  const primary = router['primary'];
-  const targets = router['targets'];
-  if (typeof primary !== 'string' || !isRecord(targets)) return undefined;
-  const parsed: Record<string, { provider_metadata: unknown }> = {};
-  for (const [name, target] of Object.entries(targets)) {
-    parsed[name] = { provider_metadata: isRecord(target) ? target['provider_metadata'] : null };
+/** Calls a hook without awaiting it; a hook that throws or rejects is logged, never rethrown. */
+function notify<TEvent>(
+  name: string,
+  hook: ((event: TEvent) => void | Promise<void>) | undefined,
+  event: TEvent,
+): void {
+  if (hook === undefined) return;
+  const report = (error: unknown): void => {
+    logError(`Upload router: the ${name} hook threw: ${describeError(error)}`);
+  };
+  try {
+    const result: unknown = hook(event);
+    if (result instanceof Promise) result.catch(report);
+  } catch (error) {
+    report(error);
   }
-  return { v: 1, primary, targets: parsed };
-}
-
-function childMetadata(value: unknown): Record<string, unknown> | null {
-  return isRecord(value) ? value : null;
 }
 
 async function toBuffer(file: RouterFile): Promise<Buffer> {
@@ -110,12 +103,7 @@ function adoptUpload(file: RouterFile, view: RouterFile, routeName: string): voi
     if (NOT_COPIED_BACK.has(key)) continue;
     if (file[key] !== value) file[key] = value;
   }
-  const metadata: RouterMetadata = {
-    v: 1,
-    primary: routeName,
-    targets: { [routeName]: { provider_metadata: childMetadata(view.provider_metadata) } },
-  };
-  file.provider_metadata = { router: metadata };
+  file.provider_metadata = routerProviderMetadata(routeName, view.provider_metadata);
 }
 
 /** The child's own view of a file being uploaded: a shallow copy without router metadata. */
@@ -149,33 +137,50 @@ export function createRouter(options: unknown): RouterProvider {
     return route;
   }
 
+  const { hooks } = config;
+  const log = logger(hooks.debug);
+
+  function routed(event: RouteEvent): void {
+    log?.(
+      `Upload router: "${displayName(event.file)}" -> route "${event.route}" (${
+        event.reason === 'format'
+          ? 'image format, follows its original'
+          : event.reason === 'restore'
+            ? 'restored format, follows its original'
+            : event.reason === 'fallback'
+              ? 'no test matched, fallback'
+              : 'test matched'
+      })`,
+    );
+    notify('onRoute', hooks.onRoute, event);
+  }
+
+  function failed(
+    action: RouterErrorEvent['action'],
+    file: RouterFile,
+    route: string | undefined,
+    error: unknown,
+  ): void {
+    const snapshot = Object.freeze({ ...file });
+    log?.(
+      `Upload router: ${action} failed for "${displayName(snapshot)}"${
+        route === undefined ? '' : ` (route "${route}")`
+      }: ${describeError(error).replace(/^Upload router: /, '')}`,
+    );
+    notify('onError', hooks.onError, { action, file: snapshot, route, error });
+  }
+
   async function runTests(file: RouterFile): Promise<string> {
     const snapshot: Readonly<RouterFile> = Object.freeze({ ...file });
-    const context = testContext();
-    const results = await Promise.all(
-      routes.map(async (route) => {
-        try {
-          return await route.test(snapshot, context);
-        } catch (error) {
-          throw routerError(
-            `route "${route.name}": test() threw for "${displayName(file)}": ${describeError(error)}`,
-          );
-        }
-      }),
-    );
-    const matches = routes.filter((_, index) => results[index] === true).map((route) => route.name);
-
-    const [only, ...others] = matches;
-    if (only !== undefined && others.length === 0) return only;
-    if (only !== undefined) {
-      throw routerError(
-        `"${displayName(file)}" matched ${String(matches.length)} routes (${routeList(matches)}); exactly one is required.`,
-      );
-    }
-    if (config.fallback !== undefined) return config.fallback;
-    throw routerError(
-      `"${displayName(file)}" matched no route (${routeList(routes.map((route) => route.name))}) and no "fallback" is configured; exactly one is required.`,
-    );
+    const decision = await evaluateRoutes(routes, config.fallback, snapshot, testContext());
+    if (decision.route === undefined) throw routerError(decision.error ?? 'no route.');
+    routed({
+      file: snapshot,
+      route: decision.route,
+      reason: decision.reason === 'fallback' ? 'fallback' : 'match',
+      decision,
+    });
+    return decision.route;
   }
 
   /**
@@ -187,12 +192,25 @@ export function createRouter(options: unknown): RouterProvider {
     if (decided !== undefined) return decided;
 
     let route: Promise<string> | undefined;
+    let reason: 'format' | 'restore' | undefined;
     if (typeof file.mainHash === 'string') {
       // Data-transfer restore of a format: it names its original.
       route = formatRoutes.waitFor(file.mainHash, displayName(file));
+      reason = 'restore';
     } else if (!('folderPath' in file)) {
       // Strapi's original files always carry `folderPath`; its image formats never do.
       route = formatRoutes.findByFormatHash(file.hash);
+      reason = 'format';
+    }
+    if (route !== undefined && reason !== undefined) {
+      const formatReason = reason;
+      const snapshot = Object.freeze({ ...file });
+      route.then(
+        (name) => {
+          routed({ file: snapshot, route: name, reason: formatReason });
+        },
+        () => undefined,
+      );
     }
     route ??= runTests(file);
     decisions.set(file, route);
@@ -251,18 +269,53 @@ export function createRouter(options: unknown): RouterProvider {
     return { url: result['url'] };
   }
 
+  /**
+   * Runs a router action; when it fails, reports it (`onError`, debug log) with the route it had
+   * reached, then rethrows.
+   */
+  async function guard<T>(
+    action: RouterErrorEvent['action'],
+    file: RouterFile,
+    run: (reached: (route: string) => void) => Promise<T>,
+  ): Promise<T> {
+    let route: string | undefined;
+    try {
+      return await run((name) => {
+        route = name;
+      });
+    } catch (error) {
+      failed(action, file, route, error);
+      throw error;
+    }
+  }
+
   async function upload(file: RouterFile): Promise<void> {
-    const routeName = await decideForUpload(file);
-    const view = uploadView(file);
-    await sendUpload(getRoute(routeName), view);
-    adoptUpload(file, view, routeName);
+    await guard('upload', file, async (reached) => {
+      const routeName = await decideForUpload(file);
+      reached(routeName);
+      const view = uploadView(file);
+      await sendUpload(getRoute(routeName), view);
+      adoptUpload(file, view, routeName);
+    });
   }
 
   async function replaceStream(newFile: RouterFile, oldFile: RouterFile): Promise<void> {
-    const decided = decideForUpload(newFile);
-    const old = locate(oldFile, 'replace');
-    const routeName = await decided;
-    const route = getRoute(routeName);
+    await guard('replace', newFile, async (reached) => {
+      const decided = decideForUpload(newFile);
+      const old = locate(oldFile, 'replace');
+      reached(old.route.name);
+      const routeName = await decided;
+      reached(routeName);
+      await replaceIn(getRoute(routeName), newFile, old);
+    });
+  }
+
+  async function replaceIn(
+    route: ChildRoute,
+    newFile: RouterFile,
+    old: StoredLocation,
+  ): Promise<void> {
+    const routeName = route.name;
     const view = uploadView(newFile);
     const { replaceStream: childReplaceStream, replace: childReplace } = route.methods;
 
@@ -298,44 +351,62 @@ export function createRouter(options: unknown): RouterProvider {
     return { url };
   }
 
+  /** The route's own size check, or Strapi's default one. */
+  async function checkSize(
+    route: ChildRoute,
+    file: RouterFile,
+    sizeOptions: CheckFileSizeOptions | undefined,
+  ): Promise<void> {
+    const childCheck = route.methods.checkFileSize;
+    if (childCheck !== undefined) {
+      await childCheck(uploadView(file), sizeOptions ?? {});
+      return;
+    }
+    // Strapi's default check (packages/core/upload/server/src/register.ts:141-148).
+    const sizeLimit = sizeOptions?.sizeLimit;
+    const sizeInKb = file.size ?? 0;
+    if (
+      sizeLimit !== undefined &&
+      sizeLimit > 0 &&
+      strapiUtils.file.kbytesToBytes(sizeInKb) > sizeLimit
+    ) {
+      const name = file.originalFilename ?? displayName(file);
+      throw payloadTooLargeError(
+        `${name} exceeds size limit of ${strapiUtils.file.bytesToHumanReadable(sizeLimit)}.`,
+        { code: 'SizeLimitExceeded', limit: sizeLimit },
+      );
+    }
+  }
+
   const provider: RouterProvider = {
     upload,
     uploadStream: upload,
 
     async delete(file: RouterFile): Promise<void> {
-      const { route, view } = locate(file, 'delete');
-      await route.delete(view, route.actionOptions.delete);
+      await guard('delete', file, async (reached) => {
+        const { route, view } = locate(file, 'delete');
+        reached(route.name);
+        await route.delete(view, route.actionOptions.delete);
+      });
     },
 
     async checkFileSize(file: RouterFile, sizeOptions?: CheckFileSizeOptions): Promise<void> {
-      const route = getRoute(await decide(file));
-      const childCheck = route.methods.checkFileSize;
-      if (childCheck !== undefined) {
-        await childCheck(uploadView(file), sizeOptions ?? {});
-        return;
-      }
-      // Strapi's default check (packages/core/upload/server/src/register.ts:141-148).
-      const sizeLimit = sizeOptions?.sizeLimit;
-      const sizeInKb = file.size ?? 0;
-      if (
-        sizeLimit !== undefined &&
-        sizeLimit > 0 &&
-        strapiUtils.file.kbytesToBytes(sizeInKb) > sizeLimit
-      ) {
-        const name = file.originalFilename ?? displayName(file);
-        throw payloadTooLargeError(
-          `${name} exceeds size limit of ${strapiUtils.file.bytesToHumanReadable(sizeLimit)}.`,
-          { code: 'SizeLimitExceeded', limit: sizeLimit },
-        );
-      }
+      await guard('checkFileSize', file, async (reached) => {
+        const route = getRoute(await decide(file));
+        reached(route.name);
+        await checkSize(route, file, sizeOptions);
+      });
     },
 
     async getSignedUrl(file: RouterFile): Promise<{ url: string }> {
-      if (readRouterMetadata(file) === undefined) return signUnknown(file);
-      const { route, view } = locate(file, 'sign');
-      const method = route.methods.getSignedUrl;
-      if (method === undefined || !(await isRoutePrivate(route))) return { url: file.url ?? '' };
-      return signWith(route, view, method);
+      return guard('getSignedUrl', file, async (reached) => {
+        if (readRouterMetadata(file) === undefined) return signUnknown(file);
+        const { route, view } = locate(file, 'sign');
+        reached(route.name);
+        const method = route.methods.getSignedUrl;
+        if (method === undefined || !(await isRoutePrivate(route))) return { url: file.url ?? '' };
+        return signWith(route, view, method);
+      });
     },
 
     async isPrivate(): Promise<boolean> {

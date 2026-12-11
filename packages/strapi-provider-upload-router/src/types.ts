@@ -159,6 +159,65 @@ export type RouterProviderOptions = {
    * follow it. Default 10 minutes.
    */
   readonly formatRouteTtlMs?: number;
+} & RouterHooks;
+
+/**
+ * How the router decided where a file goes: each route's test result, the matches, and the route
+ * (or why there is none). `explainRoute()` returns it; `onRoute` receives it for originals.
+ */
+export type RouteDecision = {
+  /** The route the file goes to; `undefined` when the upload would fail. */
+  readonly route: string | undefined;
+  /**
+   * `'match'`: exactly one test matched. `'fallback'`: none matched and `fallback` took it.
+   * `'no-match'`, `'several-matches'`, `'test-threw'`: the upload fails with `error`.
+   */
+  readonly reason: 'match' | 'fallback' | 'no-match' | 'several-matches' | 'test-threw';
+  /** Names of the routes whose test returned `true`, in config order. */
+  readonly matched: readonly string[];
+  /** Each route's test outcome: what it returned (only a literal `true` matches), or what it threw. */
+  readonly tests: Readonly<
+    Record<string, { readonly result: unknown } | { readonly threw: string }>
+  >;
+  /** The error message the router throws when `route` is `undefined`. */
+  readonly error: string | undefined;
+};
+
+/** What `onRoute` receives each time the router decides where an uploaded file goes. */
+export type RouteEvent = {
+  /** A frozen copy of the file. */
+  readonly file: Readonly<RouterFile>;
+  readonly route: string;
+  /**
+   * `'match'` / `'fallback'`: an original, routed by the tests. `'format'`: an image format,
+   * following its original. `'restore'`: a format restored by `strapi import`/`transfer`.
+   */
+  readonly reason: 'match' | 'fallback' | 'format' | 'restore';
+  /** For originals: every test's outcome. */
+  readonly decision?: RouteDecision;
+};
+
+/** What `onError` receives when a router action fails (the error is still thrown to Strapi). */
+export type RouterErrorEvent = {
+  readonly action: 'upload' | 'replace' | 'delete' | 'getSignedUrl' | 'checkFileSize';
+  /** A frozen copy of the file. */
+  readonly file: Readonly<RouterFile>;
+  /** The route involved, when the router got that far. */
+  readonly route: string | undefined;
+  readonly error: unknown;
+};
+
+/** Optional callbacks and logging. Hooks run without being awaited and never fail an upload. */
+export type RouterHooks = {
+  /** Called once per uploaded file (original or format) with the route it goes to. */
+  readonly onRoute?: (event: RouteEvent) => void | Promise<void>;
+  /** Called when an upload, replace, delete, signing or size check fails, before it's rethrown. */
+  readonly onError?: (event: RouterErrorEvent) => void | Promise<void>;
+  /**
+   * Log every routing decision and error: `true` uses Strapi's logger (`info` level), a function
+   * receives each message instead.
+   */
+  readonly debug?: boolean | ((message: string) => void);
 };
 
 /** What the router stores in `file.provider_metadata` (originals and each format). */

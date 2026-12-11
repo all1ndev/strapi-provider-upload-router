@@ -26,7 +26,13 @@ export {
   smallerThan,
   type Uploader,
 } from './matchers.ts';
-export { readRouterMetadata } from './router.ts';
+export { explainRoute } from './decide.ts';
+export { readRouterMetadata } from './metadata.ts';
+export {
+  migrateLegacyFiles,
+  type MigrateLegacyFilesOptions,
+  type MigrateLegacyFilesReport,
+} from './migrate.ts';
 export type {
   ActionOptions,
   AnyRoute,
@@ -36,6 +42,10 @@ export type {
   ProviderOptionsOf,
   Route,
   RouteActionOptions,
+  RouteDecision,
+  RouteEvent,
+  RouterErrorEvent,
+  RouterHooks,
   RouteBase,
   RouterMetadata,
   RouterProvider,

@@ -120,8 +120,9 @@ two independent instances.
 | `providerOptions` | depends on the provider | Passed to the provider's `init()`.                                                                                               |
 | `actionOptions`   | no                      | `{ upload, uploadStream, delete, getSignedUrl }`, passed to that route's provider like Strapi's own `actionOptions`.             |
 
-Router options: `routes`, `fallback`, `legacyRoute`, and `formatRouteTtlMs` (default 10 minutes;
-how long the router remembers an original's route so its formats can follow).
+Router options: `routes`, `fallback`, `legacyRoute`, `formatRouteTtlMs` (default 10 minutes;
+how long the router remembers an original's route so its formats can follow), and `onRoute`,
+`onError`, `debug` ([hooks and logging](#hooks-and-logging)).
 
 Config mistakes fail at startup with a message that names the route: an unknown option, a missing
 or duplicate name, a `test` that isn't a function, a provider without `init()`, an async `init()`
@@ -320,6 +321,55 @@ These read the HTTP request that triggered the upload (Strapi's request context)
 cron jobs, and plugins uploading on their own. `not(fromAdmin())` _does_ match them, so check which
 route they should land on.
 
+## Checking a config: `explainRoute()`
+
+`explainRoute(options, file, context?)` tells you where a file would go, and why, without
+uploading anything. It checks the options like the router does but never calls a provider's
+`init()`, so it needs no credentials. Use it in your own tests before deploying a rules change:
+
+```ts
+import { explainRoute } from '@all1ndev/strapi-provider-upload-router';
+
+const decision = await explainRoute(uploadRouter, { name: 'invoice.pdf', ext: '.pdf' });
+// {
+//   route: 'private',            // undefined when the upload would fail
+//   reason: 'match',             // 'match' | 'fallback' | 'no-match' | 'several-matches' | 'test-threw'
+//   matched: ['private'],
+//   tests: { private: { result: true }, public: { result: false } },
+//   error: undefined,            // the router's error message when route is undefined
+// }
+```
+
+`file` needs only the fields your tests read. Tests that use `context.strapi` (`inFolder()`, the
+uploader helpers) need Strapi: pass it as `explainRoute(options, file, { strapi })` from a script that loads
+Strapi (see below), with `folderPath` set to a real folder's `path`. Without it, those tests report
+`{ threw: 'the Strapi instance is not available…' }`.
+
+## Hooks and logging
+
+```ts
+providerOptions: {
+  routes: [/* … */],
+  onRoute: ({ file, route, reason, decision }) => { /* … */ },
+  onError: ({ action, file, route, error }) => { /* … */ },
+  debug: true,
+}
+```
+
+- **`onRoute`** runs once per uploaded file. `reason` is `'match'` or `'fallback'` for originals
+  (with `decision`, the same report `explainRoute()` returns), and `'format'` or `'restore'` for
+  image formats following their original. Use it for audit logs or metrics.
+- **`onError`** runs when an upload, replace, delete, signed URL or size check fails, before the
+  error goes back to Strapi. `action` is `'upload' | 'replace' | 'delete' | 'getSignedUrl' |
+'checkFileSize'`, and `route` is the route the router had reached, if any. Strapi signs a file's
+  URL before deleting it, so a file the router can't place fails as `getSignedUrl` first.
+- **`debug`**: `true` logs every routing decision and error through Strapi's logger at `info`
+  level (`Upload router: "a.png" -> route "public" (test matched)`); a function receives each
+  message instead.
+
+`file` is a frozen copy. Hooks aren't awaited and can't affect the upload: if one throws or
+rejects, the router logs the error and carries on.
+
 ## After upload: delete, signed URLs, replace
 
 The router stores its decision in the file's `provider_metadata`:
@@ -346,20 +396,49 @@ doesn't orphan existing files. Formats carry their own copy.
 
 ## Fallback, legacy files and migrating an existing app
 
-Files uploaded before you installed the router have no router metadata. Strapi also only calls the
-current provider for rows whose `provider` column equals the configured `provider` string, so
-existing rows still say e.g. `aws-s3` and are skipped by delete/sign.
+Files uploaded before you installed the router have no router metadata, and their `provider`
+column still says e.g. `aws-s3`. Strapi only calls the configured provider for rows whose
+`provider` matches it, so the router never sees those files: deleting or signing them does nothing
+until they're handed over.
 
-To migrate a single-provider app:
+To migrate:
 
-1. Add a route for your old provider (same bucket, same options) and set `legacyRoute` to it.
-2. Point Strapi's existing rows at the router:
-   ```sql
-   UPDATE files SET provider = '@all1ndev/strapi-provider-upload-router' WHERE provider = 'aws-s3';
+1. Add a route for each old provider, with the **same storage** (same bucket, folder, options), so
+   that route's provider finds the old files where they are.
+2. Hand the old rows to the router with `migrateLegacyFiles()`, once. It changes only database
+   rows: `provider` becomes the router, and each file's (and each format's) `provider_metadata` is
+   wrapped in router metadata for the mapped route, keeping the old provider's own metadata inside.
+   Stored files aren't touched. It's a **dry run by default**:
+
+   ```js
+   // scripts/migrate-files.mjs, run from the app folder with the server stopped, after `strapi build`
+   import { createRequire } from 'node:module';
+   import path from 'node:path';
+
+   const require = createRequire(path.join(process.cwd(), 'package.json'));
+   const { createStrapi } = require('@strapi/strapi');
+   const { migrateLegacyFiles } = await import('@all1ndev/strapi-provider-upload-router');
+
+   const strapi = await createStrapi({ distDir: path.join(process.cwd(), 'dist') }).load();
+   const mapping = { 'aws-s3': 'archive', local: 'public' };
+   console.log(await migrateLegacyFiles(strapi, mapping)); // dry run
+   // { dryRun: true, migrated: { 'aws-s3': { route: 'archive', files: 1200 }, local: { … } },
+   //   unmapped: { cloudinary: 3 } }   <- providers you didn't map
+   if (process.argv.includes('--write'))
+     await migrateLegacyFiles(strapi, mapping, { dryRun: false });
+   await strapi.destroy();
    ```
-   (`files` is the default table name; use your old `provider` value.)
-3. From now on, deleting or signing an old file goes to `legacyRoute`, with the file's original
-   `provider_metadata`. New uploads are routed by the tests.
+
+   It refuses mappings to routes that aren't configured, and running it again finds nothing left
+   to do. Back up the database first, as for any migration.
+
+3. From then on the migrated files are ordinary router files: deleting, replacing and signing go
+   to their route with the old provider's metadata. New uploads are routed by the tests.
+
+**Without the helper**, for a single old provider: rewrite the column yourself
+(`UPDATE files SET provider = '@all1ndev/strapi-provider-upload-router' WHERE provider = 'aws-s3';`,
+where `files` is the default table) and set `legacyRoute` to the route with the old storage. Files
+without router metadata then go to `legacyRoute`.
 
 Set `legacyRoute` (or `fallback`) **before** running `strapi import`/`strapi transfer` into a
 router app: the import deletes every existing asset first, and rows without router metadata need a
@@ -445,8 +524,6 @@ These are **ideas, not commitments**. If one would help you, or you have a bette
   when several routes match.
 - **First match wins (`strategy: 'first'`).** Check routes in order and use the first match instead
   of throwing when more than one matches.
-- **Mapping old providers to routes.** Use the existing `file.provider` value (e.g. `aws-s3`) to
-  pick a route for files uploaded before the router, in addition to the single `legacyRoute`.
 - **Moving files between routes.** A script or admin action that re-runs the tests on existing
   files and copies them to the right route, for example after the rules change or when making a
   folder private.
@@ -455,9 +532,6 @@ These are **ideas, not commitments**. If one would help you, or you have a bette
   entry is saved, after upload.
 - **Admin visibility.** Show which route stored each file in the Media Library, for example a
   badge or a column.
-- **Hooks and logging.** `onRoute` / `onError` callbacks and debug logging of routing decisions.
-- **Dry-run / route checker.** A function or CLI that reports which route a sample file would go
-  to, so you can check a config before deploying.
 
 ## License
 

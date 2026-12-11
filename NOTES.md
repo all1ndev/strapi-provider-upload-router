@@ -325,6 +325,22 @@ caches both together (`.cache` plus `packages/*/dist`). The ESLint cache is per 
   its original and has router metadata, the listing shows signed URLs for the private route and plain
   ones for the public route, and deleting removes the original and all formats from disk. **Passed on
   Strapi 5.65.0.**
+- `apps/playground/scripts/e2e-matchers.mjs` checks all 29 helper variants in
+  `apps/playground/src/e2e/matcher-probe.ts` (wrapped around the private route's test only when
+  Strapi runs with `E2E_MATCHERS_LOG`) on 8 uploads: admin (super admin and Editor), API token with
+  `ref`/`refId`/`field`, and a Users & Permissions user. It uses the playground's `e2e-entry`
+  content type for `forRelation()`, and restores the Authenticated role's upload permission
+  afterwards. **Passed on Strapi 5.65.0**, 27/29 helpers seen both matching and not (the other two
+  are the never-matching controls). Findings: an API token's auth strategy is named
+  `content-api-token` (admin tokens: `admin-token`); Content API uploads still accept `ref`/`refId`/
+  `field` (unknown body keys pass validation) and Strapi sets `related` on the file before the
+  provider runs.
+- Hooks, `explainRoute()` and `migrateLegacyFiles()` were checked against the running playground
+  on 2026-12-12: `debug`/`onRoute` fire once per original and per format; a file whose route isn't
+  configured fails as `getSignedUrl` (Strapi signs before deleting) and reaches `onError`;
+  `explainRoute()` with the real config and Strapi routes a file in `/private` through
+  `inFolder()`'s database lookup; a pre-router `local` row migrated with `migrateLegacyFiles()` was
+  then deleted through the admin, original and all 4 formats removed from disk.
 - Strapi 5.65.0 signs list and single-file responses **twice per file per request**, passing the
   already-signed URL the second time. Real providers re-sign from the URL path, so it's harmless;
   `test-provider-fs` now does the same.

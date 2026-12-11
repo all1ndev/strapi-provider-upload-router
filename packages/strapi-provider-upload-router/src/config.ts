@@ -1,18 +1,41 @@
-import { type ChildRoute, initChild, isRecord } from './child.ts';
+import { type ChildRoute, initChild, isRecord, resolveInit } from './child.ts';
 import { routerError } from './errors.ts';
-import type { RouteActionOptions, RouteTest } from './types.ts';
+import type { RouteActionOptions, RouteTest, RouterHooks } from './types.ts';
 
 export const DEFAULT_FORMAT_ROUTE_TTL_MS: number = 10 * 60 * 1000;
 
-export type RouterConfig = {
-  readonly routes: ReadonlyMap<string, ChildRoute>;
+/** A route as configured, before its provider is initialised. */
+export type RouteDefinition = {
+  readonly name: string;
+  readonly test: RouteTest;
+  readonly provider: unknown;
+  readonly providerOptions: unknown;
+  readonly actionOptions: RouteActionOptions;
+};
+
+/** The validated `providerOptions`, with no provider initialised yet. */
+export type RouterOptions = {
+  readonly routes: readonly RouteDefinition[];
   readonly fallback: string | undefined;
   readonly legacyRoute: string | undefined;
   readonly formatRouteTtlMs: number;
+  readonly hooks: RouterHooks;
+};
+
+export type RouterConfig = Omit<RouterOptions, 'routes'> & {
+  readonly routes: ReadonlyMap<string, ChildRoute>;
 };
 
 const ACTION_OPTION_KEYS = new Set(['upload', 'uploadStream', 'delete', 'getSignedUrl']);
-const OPTION_KEYS = new Set(['routes', 'fallback', 'legacyRoute', 'formatRouteTtlMs']);
+const OPTION_KEYS = new Set([
+  'routes',
+  'fallback',
+  'legacyRoute',
+  'formatRouteTtlMs',
+  'onRoute',
+  'onError',
+  'debug',
+]);
 const ROUTE_KEYS = new Set(['name', 'test', 'provider', 'providerOptions', 'actionOptions']);
 
 function rejectUnknownKeys(
@@ -53,19 +76,38 @@ function readActionOptions(routeName: string, value: unknown): RouteActionOption
 function readRouteRef(
   key: 'fallback' | 'legacyRoute',
   value: unknown,
-  routes: ReadonlyMap<string, ChildRoute>,
+  names: ReadonlySet<string>,
 ): string | undefined {
   if (value === undefined) return undefined;
-  if (typeof value !== 'string' || !routes.has(value)) {
+  if (typeof value !== 'string' || !names.has(value)) {
     throw routerError(
-      `"${key}" must name a configured route (${[...routes.keys()].join(', ')}); got ${JSON.stringify(value)}.`,
+      `"${key}" must name a configured route (${[...names].join(', ')}); got ${JSON.stringify(value)}.`,
     );
   }
   return value;
 }
 
-/** Validates the router's `providerOptions` and initialises every route's provider. */
-export function readConfig(options: unknown): RouterConfig {
+function readHooks(options: Record<string, unknown>): RouterHooks {
+  const hooks: { -readonly [K in keyof RouterHooks]: RouterHooks[K] } = {};
+  for (const key of ['onRoute', 'onError'] as const) {
+    const hook = options[key];
+    if (hook === undefined) continue;
+    if (typeof hook !== 'function') throw routerError(`"${key}" must be a function.`);
+    hooks[key] = hook as never;
+  }
+  const debug = options['debug'];
+  if (debug !== undefined && typeof debug !== 'boolean' && typeof debug !== 'function') {
+    throw routerError('"debug" must be true, false or a function (message) => void.');
+  }
+  if (debug !== undefined && debug !== false) hooks.debug = debug as never;
+  return hooks;
+}
+
+/**
+ * Validates the router's `providerOptions` without initialising any provider (only checking that
+ * each `provider` has an `init()`).
+ */
+export function readRouterOptions(options: unknown): RouterOptions {
   if (!isRecord(options)) {
     throw routerError('"providerOptions" must be an object with a "routes" array.');
   }
@@ -75,7 +117,8 @@ export function readConfig(options: unknown): RouterConfig {
     throw routerError('"providerOptions.routes" must be a non-empty array.');
   }
 
-  const routes = new Map<string, ChildRoute>();
+  const routes: RouteDefinition[] = [];
+  const names = new Set<string>();
   rawRoutes.forEach((raw: unknown, index) => {
     if (!isRecord(raw)) throw routerError(`routes[${String(index)}] must be an object.`);
     const name = raw['name'];
@@ -83,20 +126,25 @@ export function readConfig(options: unknown): RouterConfig {
       throw routerError(`routes[${String(index)}]: "name" must be a non-empty string.`);
     }
     rejectUnknownKeys(`route "${name}"`, raw, ROUTE_KEYS);
-    if (routes.has(name)) throw routerError(`route names must be unique; "${name}" is used twice.`);
+    if (names.has(name)) throw routerError(`route names must be unique; "${name}" is used twice.`);
     const test = raw['test'];
     if (typeof test !== 'function') {
       throw routerError(`route "${name}": "test" must be a function (file) => boolean.`);
     }
     const actionOptions = readActionOptions(name, raw['actionOptions']);
-    routes.set(
+    resolveInit(name, raw['provider']);
+    names.add(name);
+    routes.push({
       name,
-      initChild(name, test as RouteTest, raw['provider'], raw['providerOptions'], actionOptions),
-    );
+      test: test as RouteTest,
+      provider: raw['provider'],
+      providerOptions: raw['providerOptions'],
+      actionOptions,
+    });
   });
 
-  const fallback = readRouteRef('fallback', options['fallback'], routes);
-  const legacyRoute = readRouteRef('legacyRoute', options['legacyRoute'], routes) ?? fallback;
+  const fallback = readRouteRef('fallback', options['fallback'], names);
+  const legacyRoute = readRouteRef('legacyRoute', options['legacyRoute'], names) ?? fallback;
 
   const ttl = options['formatRouteTtlMs'];
   if (ttl !== undefined && (typeof ttl !== 'number' || !Number.isFinite(ttl) || ttl <= 0)) {
@@ -108,5 +156,19 @@ export function readConfig(options: unknown): RouterConfig {
     fallback,
     legacyRoute,
     formatRouteTtlMs: ttl ?? DEFAULT_FORMAT_ROUTE_TTL_MS,
+    hooks: readHooks(options),
   };
+}
+
+/** Validates the router's `providerOptions` and initialises every route's provider. */
+export function readConfig(options: unknown): RouterConfig {
+  const { routes, ...rest } = readRouterOptions(options);
+  const children = new Map<string, ChildRoute>();
+  for (const route of routes) {
+    children.set(
+      route.name,
+      initChild(route.name, route.test, route.provider, route.providerOptions, route.actionOptions),
+    );
+  }
+  return { ...rest, routes: children };
 }
