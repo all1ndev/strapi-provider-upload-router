@@ -135,7 +135,12 @@ Format file objects (`resizeFileTo`, `image-manipulation.ts:115-130`) have only 
 records `originalHash → Promise<routeName>` synchronously when the original arrives, and a format
 finds its original by trying every `_`-split suffix of its hash against that map (handles
 breakpoint keys containing `_`). Originals are recognised by carrying a `folderPath` key, which
-`formatFileInfo` always sets (`upload.ts:228`) and formats never have.
+`formatFileInfo` always sets (`upload.ts:228`) and formats never have. A file without `folderPath`
+whose original isn't known is still routed by the tests (a plugin may call the provider directly),
+unless it has the shape of a format: numeric `width`, and `name` and `hash` both starting with
+`thumbnail_` or a configured breakpoint key (`plugin::upload.breakpoints`, default
+`large`/`medium`/`small`, `image-manipulation.ts:219-226`). Such a file fails instead, since a
+format routed by the tests could leave a private image's thumbnail in a public bucket.
 
 ### 6. Formats' `provider_metadata`
 
@@ -196,10 +201,19 @@ _object_ (WeakMap), not per hash, because the hash changes between `checkFileSiz
 `replace`. A replaced file re-runs the tests (it is new content). If the new route equals the
 stored route and the child has `replace`/`replaceStream`, the router delegates, passing the route's
 own `actionOptions.replaceStream` / `replace` as the third argument (Strapi's convention after
-5.66.0); otherwise it deletes the old object from its stored route and uploads the new one to the
-new route.
+5.66.0). Into another route, it uploads the new object first and then deletes the old one, so a
+failed upload leaves the old object (which the row still points to, since Strapi fails the replace)
+in place; if that delete fails, it removes the new copy and fails. In the same route without
+`replace`, it deletes first, like Strapi, since the new object keeps the old hash and can take its
+key.
 
 ### 10. Errors shown in the admin
+
+The router's own errors (no or several matches, a test that threw, an unknown stored route) name
+the configured routes and can carry a test's error. In a Content API request
+(`ctx.state.route.info.type === 'content-api'`, read through `strapi.requestContext`) the router
+logs the full message and throws a generic `ApplicationError`; admin requests and requests outside
+HTTP keep the full message. Errors from a child provider pass through unchanged.
 
 `packages/core/core/src/middlewares/errors.ts:22-47` and `src/services/errors.ts:4-75`:
 `errors.ApplicationError` (and subclasses) from `@strapi/utils` are returned with their message

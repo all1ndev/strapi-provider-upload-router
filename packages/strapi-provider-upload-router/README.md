@@ -139,6 +139,11 @@ When a file is uploaded, the router runs **every** route's `test` (concurrently;
   similar message.
 
 Errors are Strapi `ApplicationError`s, so the admin shows the message instead of a generic 500.
+Content API clients (`/api/upload`) get only
+`Upload router: this file could not be uploaded. The server log has the details.`, since the full
+message names your routes and can carry a route test's own error; the router logs the full message
+with Strapi's logger, and `onError` receives the original error. Errors from a route's provider
+(such as a size limit) reach the client unchanged.
 
 When one file of a multi-file upload fails, Strapi releases after 5.66.0 remove the files of that
 request that did upload ([strapi/strapi#28616](https://github.com/strapi/strapi/pull/28616)), through
@@ -148,7 +153,9 @@ the router's `delete`; 5.66.0 and earlier keep them. `onRoute` has already run f
 
 Tests run **only for originals, before upload**. Image formats never run them: Strapi uploads
 formats as separate files without folder information, so the router sends each format to the
-route its original went to.
+route its original went to. If the router doesn't know a format's original (it remembers originals
+for `formatRouteTtlMs`, in the process that uploaded them), that format's upload fails rather than
+risk a private image's thumbnail landing in a public bucket.
 
 A test is `(file, context) => boolean | Promise<boolean>`. Start with the
 [helpers](#test-helpers); write your own when they don't fit.
@@ -173,6 +180,12 @@ folder names, so `file.folderPath === '/private'` never matches. Use [`inFolder(
 
 Files that plugins or `strapi import`/`strapi transfer` upload may carry fewer fields, so write
 tests that tolerate a missing `name` or `folderPath`.
+
+**Know who controls each field.** `name`, `ext` and `mime` come from the uploader's request, and so
+do `ref`, `refId` and `field` on Content API uploads ([`forRelation()`](#forrelation)). They're fine
+for sorting files, but someone uploading through the Content API can set them to anything, so they
+shouldn't be what decides whether a file is kept private. Folders, the uploader's API and role, and
+your own database lookups are set by your app, not by the request.
 
 `context.strapi` is the running Strapi instance, for tests that need the database or a service:
 
@@ -204,7 +217,7 @@ combine.
 | `imageLargerThan({ width: 4000 })`     | Images wider than `width` or taller than `height`.                                                              |
 | `forRelation('api::invoice.invoice')`  | Files the upload attaches to an entry of this content type (optionally one field). See below.                   |
 | `fromAdmin()` / `fromContentApi()`     | Files uploaded through the admin panel / the Content API (`/api/upload`). See below.                            |
-| `byRole('strapi-editor')`              | Files uploaded by a signed-in user with one of these roles.                                                     |
+| `byRole({ admin: ['strapi-editor'] })` | Files uploaded by a signed-in user with one of these roles.                                                     |
 | `byUploader(({ strategy }) => …)`      | Files whose uploader (API, auth strategy, user) your function accepts.                                          |
 | `and(a, b, …)`                         | Files every test matches. Stops at the first miss.                                                              |
 | `or(a, b, …)`                          | Files any test matches. Stops at the first match.                                                               |
@@ -249,6 +262,20 @@ level, and optionally a wildcard as the last segment:
 **For a private area, use `/**`.** With `'/private'`, files uploaded into a subfolder someone
 creates later (say `/private/reports`) don't match, and with a `not(…)` public route they go to
 the public bucket.
+
+**`not(inFolder(…))` fails open.** If someone renames or deletes the `private` folder, nothing
+matches it, and every new upload goes to the public route, including the ones meant to be private.
+To fail closed instead, name what is public and let everything else fall to the private route:
+
+```ts
+routes: [
+  defineRoute({ name: 'public', test: inFolder('/public/**'), … }),
+  defineRoute({ name: 'private', test: () => false, … }),
+],
+fallback: 'private', // anything not in /public, including uploads at the root
+```
+
+Which one fits depends on whether a misplaced file should end up readable or unreachable.
 
 - Names start at the top of the Media Library: a folder named `private` inside another folder
   doesn't match `'/private/**'`; write `'/docs/private/**'` for that one.
@@ -317,10 +344,12 @@ These read the HTTP request that triggered the upload (Strapi's request context)
 - `fromContentApi()` matches uploads through `/api/upload`: your frontend's users, API tokens, or
   the Public role. For example, keep end-user uploads out of the bucket your editors use:
   `test: fromContentApi()` on one route, `test: not(fromContentApi())` on the other.
-- `byRole(...)` matches a signed-in user's role: admin role codes (`'strapi-super-admin'`,
-  `'strapi-editor'`, `'strapi-author'`) or names, or Users & Permissions role types
-  (`'authenticated'`) or names. Uploads with an API token or through the Public role have no user and
-  don't match.
+- `byRole({ admin, usersPermissions })` matches a signed-in user's role. `admin` lists admin panel
+  roles by code (`'strapi-super-admin'`, `'strapi-editor'`, `'strapi-author'`) or name;
+  `usersPermissions` lists Users & Permissions roles by type (`'authenticated'`) or name. Each list
+  only matches users of its own kind, so a Users & Permissions role named `Editor` never passes for
+  the admin role `Editor`. Uploads with an API token or through the Public role have no user and
+  don't match: `byRole({ admin: ['strapi-editor'], usersPermissions: ['authenticated'] })`.
 - `byUploader(fn)` calls `fn({ api, strategy, user }, file)`, for anything else. `api` is
   `'admin'` or `'content-api'`; `strategy` is the auth strategy as Strapi names it (`'admin'`,
   `'admin-token'`, `'users-permissions'`, `'content-api-token'`); `user` is the signed-in user, if
@@ -403,8 +432,12 @@ doesn't orphan existing files. Formats carry their own copy.
 - **Replacing** a file runs the tests again on the new file. If it lands in the same route and that
   provider supports `replace`, the router uses it (so the URL stays the same), passing the route's
   `actionOptions.replaceStream` (or `replace`) as the third argument, as Strapi does since
-  [strapi/strapi#28105](https://github.com/strapi/strapi/pull/28105). Otherwise the old file is
-  deleted from its route and the new one is uploaded to the new route.
+  [strapi/strapi#28105](https://github.com/strapi/strapi/pull/28105).
+- If the replacement goes to **another route**, the router uploads it there first and only then
+  deletes the old file, so a failed upload leaves the old file in place. If that delete fails, the
+  router removes the new copy and the replace fails, with the file still on its old route.
+- In the **same route without `replace`**, the old file is deleted first and the new one uploaded,
+  like Strapi's own fallback: the new file keeps the old hash and can take the old file's key.
 - The router reads action options **per route** only. Strapi's own `upload.config.actionOptions`
   reaches the router itself, which ignores it.
 

@@ -4,8 +4,15 @@ import { buffer as readStream } from 'node:stream/consumers';
 import { type BoundMethod, type ChildRoute, isRecord } from './child.ts';
 import { type RouterConfig, readConfig } from './config.ts';
 import { displayName, evaluateRoutes, routeList, testContext } from './decide.ts';
-import { describeError, payloadTooLargeError, routerError } from './errors.ts';
+import {
+  describeError,
+  isRouterError,
+  payloadTooLargeError,
+  publicRouterError,
+  routerError,
+} from './errors.ts';
 import { FormatRoutes } from './format-routes.ts';
+import { uploaderOf } from './matchers.ts';
 import { childMetadata, readRouterMetadata, routerProviderMetadata } from './metadata.ts';
 import { currentStrapi, strapiUtils } from './strapi.ts';
 import type {
@@ -35,6 +42,41 @@ function logError(message: string): void {
   const strapi = currentStrapi();
   if (strapi === undefined) console.error(message);
   else strapi.log.error(message);
+}
+
+/** Whether the request in progress came through the Content API (`/api/upload`, `/api/...`). */
+function inContentApiRequest(): boolean {
+  const strapi = currentStrapi();
+  if (strapi === undefined) return false;
+  try {
+    return uploaderOf(strapi)?.api === 'content-api';
+  } catch {
+    return false;
+  }
+}
+
+/** Strapi's default image breakpoints (`upload/services/image-manipulation.ts:219-226`). */
+const DEFAULT_BREAKPOINTS = ['large', 'medium', 'small'];
+
+/** The format keys Strapi can generate: `thumbnail` plus the configured breakpoints. */
+function formatKeys(): string[] {
+  let breakpoints: unknown;
+  try {
+    breakpoints = currentStrapi()?.config.get('plugin::upload.breakpoints');
+  } catch {
+    breakpoints = undefined;
+  }
+  return ['thumbnail', ...(isRecord(breakpoints) ? Object.keys(breakpoints) : DEFAULT_BREAKPOINTS)];
+}
+
+/**
+ * Whether a file without `folderPath` has the shape of a Strapi image format: dimensions, and a
+ * name and hash both prefixed with a format key (`resizeFileTo`, `image-manipulation.ts:115-130`).
+ */
+function looksLikeFormat(file: RouterFile): boolean {
+  const { name } = file;
+  if (typeof file.width !== 'number' || typeof name !== 'string') return false;
+  return formatKeys().some((key) => file.hash.startsWith(`${key}_`) && name.startsWith(`${key}_`));
 }
 
 /** Calls a hook without awaiting it; a hook that throws or rejects is logged, never rethrown. */
@@ -201,6 +243,15 @@ export function createRouter(options: unknown): RouterProvider {
       // Strapi's original files always carry `folderPath`; its image formats never do.
       route = formatRoutes.findByFormatHash(file.hash);
       reason = 'format';
+      if (route === undefined && looksLikeFormat(file)) {
+        // Never run the tests on a format: without folder information it could match a route its
+        // original didn't (a private image's thumbnail in the public bucket).
+        route = Promise.reject(
+          routerError(
+            `cannot route the image format "${displayName(file)}": the router doesn't know where its original went (it remembers that for "formatRouteTtlMs", ${String(config.formatRouteTtlMs)} ms, in this process).`,
+          ),
+        );
+      }
     }
     if (route !== undefined && reason !== undefined) {
       const formatReason = reason;
@@ -285,6 +336,14 @@ export function createRouter(options: unknown): RouterProvider {
       });
     } catch (error) {
       failed(action, file, route, error);
+      if (isRouterError(error) && inContentApiRequest()) {
+        // Router messages name routes and can carry a route test's own error: log them, and give
+        // the Content API client a generic message. The admin keeps the full message.
+        logError(describeError(error));
+        throw publicRouterError(
+          action === 'upload' || action === 'replace' || action === 'checkFileSize',
+        );
+      }
       throw error;
     }
   }
@@ -328,10 +387,27 @@ export function createRouter(options: unknown): RouterProvider {
       view.buffer = await toBuffer(view);
       delete view.stream;
       await childReplace(view, old.view, route.actionOptions.replace);
-    } else {
-      // Different route (or no replace support): same as Strapi's own fallback.
+    } else if (old.route === route) {
+      // Same route without replace support: Strapi's own fallback. The new file keeps the old
+      // file's hash, so it can take the old file's key: delete first.
       await old.route.delete(old.view, old.route.actionOptions.delete);
       await sendUpload(route, view);
+    } else {
+      // Different route: upload first, so a failed upload leaves the old file in place.
+      await sendUpload(route, view);
+      try {
+        await old.route.delete(old.view, old.route.actionOptions.delete);
+      } catch (error) {
+        // The replace fails and Strapi keeps the row on the old file, so remove the new copy.
+        try {
+          await route.delete(view, route.actionOptions.delete);
+        } catch (cleanupError) {
+          logError(
+            `Upload router: could not remove the new copy of "${displayName(view)}" from route "${routeName}" after the replace failed: ${describeError(cleanupError)}`,
+          );
+        }
+        throw error;
+      }
     }
     adoptUpload(newFile, view, routeName);
   }

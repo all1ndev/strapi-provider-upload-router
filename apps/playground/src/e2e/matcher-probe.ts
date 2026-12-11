@@ -45,9 +45,9 @@ const probes: Readonly<Record<string, RouteTest>> = {
   relationOther: forRelation('api::other.other'),
   admin: fromAdmin(),
   contentApi: fromContentApi(),
-  superAdmin: byRole('strapi-super-admin'),
-  editor: byRole('strapi-editor'),
-  authenticated: byRole('authenticated'),
+  superAdmin: byRole({ admin: ['strapi-super-admin'] }),
+  editor: byRole({ admin: ['strapi-editor'] }),
+  authenticated: byRole({ usersPermissions: ['authenticated'] }),
   apiToken: byUploader(({ strategy }) => strategy === 'content-api-token'),
   endUser: byUploader(
     ({ strategy, user }) => strategy === 'users-permissions' && user !== undefined,

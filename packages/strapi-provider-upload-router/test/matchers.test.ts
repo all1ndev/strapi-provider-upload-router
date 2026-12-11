@@ -599,24 +599,47 @@ describe('uploader helpers', () => {
   test('byRole matches admin role codes and names, and U&P role types and names', async () => {
     const admin = requestTo('admin', 'admin', editor);
     const site = requestTo('content-api', 'users-permissions', member);
-    expect(await check(byRole('strapi-editor'), admin)).toBe(true);
-    expect(await check(byRole('Editor'), admin)).toBe(true);
-    expect(await check(byRole('strapi-super-admin'), admin)).toBe(false);
-    expect(await check(byRole('authenticated'), site)).toBe(true);
-    expect(await check(byRole('Authenticated'), site)).toBe(true);
-    expect(await check(byRole('strapi-editor'), site)).toBe(false);
+    expect(await check(byRole({ admin: ['strapi-editor'] }), admin)).toBe(true);
+    expect(await check(byRole({ admin: ['Editor'] }), admin)).toBe(true);
+    expect(await check(byRole({ admin: ['strapi-super-admin'] }), admin)).toBe(false);
+    expect(await check(byRole({ usersPermissions: ['authenticated'] }), site)).toBe(true);
+    expect(await check(byRole({ usersPermissions: ['Authenticated'] }), site)).toBe(true);
+    expect(await check(byRole({ admin: ['strapi-editor'] }), site)).toBe(false);
+  });
+
+  test('byRole never lets a role of one kind pass for the other', async () => {
+    // A U&P role named like an admin role, and an admin role named like a U&P role.
+    const lookalike = { id: 3, role: { type: 'editor', name: 'Editor' } };
+    const site = requestTo('content-api', 'users-permissions', lookalike);
+    expect(await check(byRole({ admin: ['Editor', 'editor'] }), site)).toBe(false);
+    const adminNamedLikeUp = { id: 4, roles: [{ code: 'authenticated', name: 'Authenticated' }] };
+    const admin = requestTo('admin', 'admin', adminNamedLikeUp);
+    expect(await check(byRole({ usersPermissions: ['authenticated'] }), admin)).toBe(false);
+    // Another strategy with a user object (a custom one) matches neither list.
+    const custom = requestTo('content-api', 'my-sso', { roles: editor.roles, role: member.role });
+    expect(
+      await check(byRole({ admin: ['Editor'], usersPermissions: ['authenticated'] }), custom),
+    ).toBe(false);
   });
 
   test('byRole does not match without a signed-in user', async () => {
-    expect(
-      await check(byRole('authenticated'), requestTo('content-api', 'content-api-token')),
-    ).toBe(false);
-    expect(await check(byRole('authenticated'), during(undefined))).toBe(false);
+    const test = byRole({ usersPermissions: ['authenticated'] });
+    expect(await check(test, requestTo('content-api', 'content-api-token'))).toBe(false);
+    expect(await check(test, during(undefined))).toBe(false);
+    expect(await check(byRole({ admin: ['Editor'] }), requestTo('admin', 'admin', {}))).toBe(false);
   });
 
-  test('byRole rejects no roles or an empty one', () => {
-    expect(() => byRole()).toThrow(/at least one role/);
-    expect(() => byRole('')).toThrow(/every role/);
+  test('byRole rejects strings, unknown keys, no roles or an empty one', () => {
+    const unchecked = byRole as unknown as (...args: unknown[]) => unknown;
+    expect(() => unchecked('strapi-editor')).toThrow(/pass \{ admin: \[\.\.\.\]/);
+    expect(() => unchecked(['Editor'])).toThrow(/pass \{ admin/);
+    expect(() => unchecked({ editors: ['x'] })).toThrow(/unknown key "editors"/);
+    expect(() => byRole({})).toThrow(/at least one role/);
+    expect(() => byRole({ admin: [] })).toThrow(/at least one role/);
+    expect(() => byRole({ admin: [''] })).toThrow(/"admin" must be an array/);
+    expect(() => unchecked({ usersPermissions: 'authenticated' })).toThrow(
+      /"usersPermissions" must be an array/,
+    );
   });
 
   test('byUploader gets the API, strategy and user, and only a literal true matches', async () => {
