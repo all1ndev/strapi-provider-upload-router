@@ -46,6 +46,8 @@ function setup(options: Setup = {}) {
           uploadStream: { acl: 'private-stream' },
           delete: { acl: 'private-delete' },
           getSignedUrl: { expires: 60 },
+          replace: { acl: 'private-replace' },
+          replaceStream: { acl: 'private-replace-stream' },
         },
       },
       {
@@ -599,6 +601,7 @@ describe('replace', () => {
       method: 'replaceStream',
       hadStream: true,
       arg: { hash: old.hash, provider_metadata: { store: 'private', key: old.hash } },
+      options: { acl: 'private-replace-stream' },
     });
     expect(readRouterMetadata(next)?.primary).toBe('private');
   });
@@ -611,6 +614,20 @@ describe('replace', () => {
     await strapiReplace(router, next, stored(old));
     expect(publicCalls.at(-1)).toMatchObject({ method: 'replace', hadBuffer: true });
     expect(publicCalls.at(-1)?.content).toMatch(/^content-/);
+    // The public route sets no replace options: the child gets undefined, as from Strapi.
+    expect(publicCalls.at(-1)).toHaveProperty('options', undefined);
+  });
+
+  test('same route with only replace gets that route’s replace options', async () => {
+    const { router, privateCalls } = setup({ privateMethods: ['upload', 'replace'] });
+    const old = original({ ext: '.pdf' });
+    await strapiUpload(router, old);
+    const next = original({ ext: '.pdf', hash: old.hash });
+    await strapiReplace(router, next, stored(old));
+    expect(privateCalls.at(-1)).toMatchObject({
+      method: 'replace',
+      options: { acl: 'private-replace' },
+    });
   });
 
   test('a replaced image’s formats follow the new original', async () => {

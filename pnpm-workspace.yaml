@@ -67,7 +67,7 @@ trustPolicyExclude:
   - webpack-dev-middleware@7.4.6 # via @strapi/strapi; published by its usual webpack maintainer
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
-# None needed right now: Strapi 5.65.0 is older than 1 day. If a brand-new Strapi is needed, add
+# None needed right now: Strapi 5.66.0 is older than 1 day. If a brand-new Strapi is needed, add
 # a scoped exclude here (e.g. '@strapi/*'), never a lower global minimumReleaseAge.
 minimumReleaseAgeExclude: []
 
@@ -83,14 +83,14 @@ catalog:
   vite: 8.4.1
   vitest: 5.1.2
   np: 12.1.1
-  '@strapi/strapi': 5.65.0
-  '@strapi/utils': 5.65.0
-  '@strapi/types': 5.65.0
-  '@strapi/upload': 5.65.0
-  '@strapi/provider-upload-local': 5.65.0
-  '@strapi/database': 5.65.0
-  '@strapi/plugin-cloud': 5.65.0
-  '@strapi/plugin-users-permissions': 5.65.0
+  '@strapi/strapi': 5.66.0
+  '@strapi/utils': 5.66.0
+  '@strapi/types': 5.66.0
+  '@strapi/upload': 5.66.0
+  '@strapi/provider-upload-local': 5.66.0
+  '@strapi/database': 5.66.0
+  '@strapi/plugin-cloud': 5.66.0
+  '@strapi/plugin-users-permissions': 5.66.0
   better-sqlite3: 12.11.1
   react: 18.3.1
   react-dom: 18.3.1
@@ -169,9 +169,9 @@ packageExtensions:
   # users-permissions and cloud plugins never loaded. Optional peers link the app's copies.
   '@strapi/core@5':
     peerDependencies:
-      '@strapi/strapi': 5.65.0
-      '@strapi/plugin-users-permissions': 5.65.0
-      '@strapi/plugin-cloud': 5.65.0
+      '@strapi/strapi': 5.66.0
+      '@strapi/plugin-users-permissions': 5.66.0
+      '@strapi/plugin-cloud': 5.66.0
     peerDependenciesMeta:
       '@strapi/plugin-users-permissions':
         optional: true

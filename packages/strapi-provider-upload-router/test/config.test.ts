@@ -67,6 +67,22 @@ describe('config validation at init', () => {
       initUnchecked({ routes: [route({ actionOptions: { upload: undefined } })] }),
     ).not.toThrow();
   });
+
+  test('null action options count as missing, as in Strapi (env.json() unset)', async () => {
+    expect(() => initUnchecked({ routes: [route({ actionOptions: null })] })).not.toThrow();
+    const module = fakeModule();
+    const router = initUnchecked({
+      routes: [
+        route({
+          provider: module,
+          providerOptions: { id: 'a' },
+          actionOptions: { uploadStream: null, replace: null, replaceStream: null },
+        }),
+      ],
+    });
+    await strapiUpload(router, original());
+    expect(module.instances[0]?.calls).toMatchObject([{ method: 'uploadStream', arg: undefined }]);
+  });
 });
 
 describe('provider modules', () => {

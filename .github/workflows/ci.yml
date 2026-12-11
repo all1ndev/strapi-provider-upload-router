@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Our minimum, and the newest major Strapi 5.65.0 supports (engines: <=26.x.x).
+        # Our minimum, and the newest major Strapi 5.66.0 supports (engines: <=26.x.x).
         node: ['24', '26']
     env:
       # Overrides `node = "24"` from mise.toml for this job; pnpm still comes from mise.toml.

@@ -5,11 +5,12 @@ versions this was built and tested against, the workarounds the strict tooling n
 
 ## Versions built and tested against
 
-Checked with `pnpm view <pkg> version` on 2026-12-04.
+Checked with `pnpm view <pkg> version` on 2026-12-04; Strapi bumped to 5.66.0 (released 2026-12-09) on
+2026-12-12.
 
 | Tool                                                                          | Version                    | Note                                                                                                               |
 | ----------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Strapi (`@strapi/strapi`, `@strapi/upload`, `@strapi/utils`, `@strapi/types`) | 5.65.0                     | engines: Node `>=22.0.0 <=26.x.x`                                                                                  |
+| Strapi (`@strapi/strapi`, `@strapi/upload`, `@strapi/utils`, `@strapi/types`) | 5.66.0                     | engines: Node `>=22.0.0 <=26.x.x`                                                                                  |
 | Node                                                                          | 24.23.0 (mise), CI also 26 | our minimum is 24                                                                                                  |
 | pnpm                                                                          | 12.26.0                    | pinned in `mise.toml` and `packageManager`                                                                         |
 | mise                                                                          | 2026.12.2                  | 2026.11.10 could not verify pnpm 12.26.0's GitHub release attestation (new signer identity); upgraded via Homebrew |
@@ -38,6 +39,11 @@ fork of `strapi/strapi` read every file with `git show v5.65.0:<path>` (the fork
 changes `routes/content-api.ts`, which is irrelevant here). The fork was not modified. All paths
 below are relative to the Strapi repo root; `upload/` means `packages/core/upload/server/src/`.
 
+**Re-checked for `v5.66.0` on 2026-12-12** with GitHub's compare of the two tags: under
+`packages/core/upload/server` and data-transfer's local providers nothing changes (only upload docs
+and data-transfer's `package.json`), so every reference below holds for 5.66.0. What `develop` has
+merged since is in [Upstream changes after 5.66.0](#upstream-changes-after-5660).
+
 ### 1. Loading and wrapping the provider
 
 `upload/register.ts:68-134`:
@@ -57,7 +63,8 @@ scoped name`@all1ndev/strapi-provider-upload-router`works as`provider`, as long 
   `async (file, options = actionOptions[methodName]) => providerInstance[methodName](file, options)`
   (`:126-132`); non-function members are dropped. The default only applies when the caller passes
   no second argument (`checkFileSize` always gets `{ sizeLimit }`, `replace`/`replaceStream` get
-  the old file).
+  the old file, so through 5.66.0 their `actionOptions` entries are never applied; changed after
+  5.66.0, see below).
 - The wrapper object's prototype is `baseProvider` (`:134`, `:137-155`): `extend`,
   `checkFileSize` (below), `getSignedUrl(file) { return file; }`, `isPrivate() { return false; }`.
 
@@ -168,8 +175,9 @@ paths are built from `pathId`s (`upload/services/folder.ts:32-50`): `pathId` is 
 - `extend`: base provider only.
 
 No other optional hooks. Members must be omitted rather than set to `undefined`
-(`packages/core/types/src/providers/upload.ts:95-96`); the router only defines `uploadStream`,
-`replace` and `replaceStream` when at least one child can serve them.
+(`packages/core/types/src/providers/upload.ts:95-96`). The router always defines `uploadStream`
+(converting to a buffer for a child with only `upload`), never `replace`, and `replaceStream` only
+when at least one child has `replace` or `replaceStream`.
 
 ### 9. Replace flow
 
@@ -186,8 +194,10 @@ the new file is uploaded and the old object is **not** deleted (`:608-613`).
 **Router consequence:** the per-file route decided in `checkFileSize` is memoised per file
 _object_ (WeakMap), not per hash, because the hash changes between `checkFileSize` and
 `replace`. A replaced file re-runs the tests (it is new content). If the new route equals the
-stored route and the child has `replace`/`replaceStream`, the router delegates; otherwise it
-deletes the old object from its stored route and uploads the new one to the new route.
+stored route and the child has `replace`/`replaceStream`, the router delegates, passing the route's
+own `actionOptions.replaceStream` / `replace` as the third argument (Strapi's convention after
+5.66.0); otherwise it deletes the old object from its stored route and uploads the new one to the
+new route.
 
 ### 10. Errors shown in the admin
 
@@ -199,7 +209,7 @@ generic 500. `instanceof` needs the **same** `@strapi/utils` copy as the app, so
 
 ### Data-transfer (`strapi transfer` / `strapi import`)
 
-- Restore (`assets-destination-writable.ts:53-136`) calls the wrapped `uploadStream`/`upload`
+- Restore (`assets-destination-writable.ts:53-136`, through 5.66.0) calls the wrapped `uploadStream`/`upload`
   directly with the **source row** as the file (main files carry `folderPath`, `mime`, the
   source's `provider` and `provider_metadata`; formats carry the stored format object plus
   `type`, `id` and `mainHash`). It writes back **only `url`** (and `provider`), so the
@@ -213,6 +223,38 @@ timeout) for it to be routed. After a transfer, delete/sign use whatever router 
 from the source; rows without it go to `legacyRoute`. A transfer into a router app without
 `legacyRoute` fails in `#deleteAllAssets` if there are pre-router rows; the README says to set
 `legacyRoute` before importing.
+
+### Upstream changes after 5.66.0
+
+Merged on Strapi's `develop` after the v5.66.0 tag and not in a release as of 2026-12-12. Check
+them again against the release that ships them.
+
+- **[strapi/strapi#28105](https://github.com/strapi/strapi/pull/28105)** (merged 2026-12-10, commit
+  `17f91fd465`), the maintainer's PR: the provider wrapper calls `replace`/`replaceStream` as
+  `(newFile, oldFile, options = actionOptions[name])`, a `null` options argument or entry counts as
+  missing, arguments after the options are forwarded, and contract methods are read through the
+  prototype (class-based providers). `@strapi/types` gives `replace`/`replaceStream` an optional
+  third `options?: ActionOptions`. Data-transfer restore no longer passes the source's
+  `provider_metadata` to the destination provider and stores what the destination sets (or `null`)
+  on the row and on each format. **Router consequences:** route `actionOptions` accept `replace` and
+  `replaceStream`, passed third to the child; `null` entries count as missing. The router's own
+  `replaceStream` gets Strapi's top-level `actionOptions.replaceStream` third and ignores it, as it
+  ignores the top-level options of every method (options are per route). The router already read
+  child methods through the prototype (`Reflect.get` in `src/child.ts`). After a transfer, restored
+  rows carry the destination router's metadata, so the README's advice to keep route names equal
+  between router apps only applies through 5.66.0. The PR's known gap (Cloudinary destroys the old
+  asset before the row is updated) is the same shape as the router's own delete-then-upload when a
+  replacement changes route.
+- **[strapi/strapi#28616](https://github.com/strapi/strapi/pull/28616)** (merged 2026-12-09): when
+  one file of a multi-file upload fails, `upload()` removes the files of that request that did
+  persist (`remove()`, so provider `delete` per file and format). A routing error on one file now
+  deletes its siblings through the router; they already have router metadata, so nothing changes in
+  the router. README mentions it.
+- **[strapi/strapi#28509](https://github.com/strapi/strapi/pull/28509)** (merged 2026-12-09): moving
+  a folder rewrote its descendants' paths with SQL `REPLACE` (`/1` into `/11` made `/1/10` into
+  `/11/1/11/10`), and a bulk move of a folder with its parent left inconsistent paths. `inFolder()`
+  compares `folderPath` with the named folder's `path`, so through 5.66.0 a moved subfolder can stop
+  matching `'/x/*'`, or after a bulk move `'/x/**'`. README warns about it.
 
 ### Files whose `provider` column is not the router
 
@@ -262,7 +304,7 @@ Every fix below is scoped to one package; no global setting was loosened.
 | Playground scaffolded **outside** the repo                                                                                              | `create-strapi-app@5.65.0` pins `@vercel/detect-agent@1.2.7`, also flagged by the trust policy. The maintainer chose to run `pnpm dlx create-strapi@5.65.0` in a temp dir (outside our policy, `--no-install`) and move the app in. Only the scaffolder needs that package.                                                                                                                                                                                                           |
 | Playground: `react`, `react-dom`, `react-router-dom`, `styled-components` exact versions instead of `catalog:`                          | `strapi build` validates these with semver and rejects `catalog:`. Same versions as the catalog.                                                                                                                                                                                                                                                                                                                                                                                      |
 | `allowBuilds`: `better-sqlite3`, `sharp`, `@swc/core`, `esbuild` (`core-js-pure: false`)                                                | What the Strapi generator allowed; `core-js-pure`'s postinstall is only a banner.                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `minimumReleaseAge: 1440`, no excludes                                                                                                  | Strapi 5.65.0 (2026-12-02) is old enough. Use a scoped `minimumReleaseAgeExclude` (e.g. `'@strapi/*'`) for a day-0 Strapi, never a lower global value.                                                                                                                                                                                                                                                                                                                                |
+| `minimumReleaseAge: 1440`, no excludes                                                                                                  | Strapi 5.66.0 (2026-12-09) is old enough. Use a scoped `minimumReleaseAgeExclude` (e.g. `'@strapi/*'`) for a day-0 Strapi, never a lower global value.                                                                                                                                                                                                                                                                                                                                |
 
 ## TypeScript 7 / ESLint (TS 6) split
 
@@ -308,7 +350,7 @@ Apple Silicon Mac, Node 24.23.0, after `rm -rf .cache packages/*/dist`:
 | `pnpm typecheck` (`tsc -b`, all 7 projects) | 6.93 s                                     | 0.20 s                 |
 | `pnpm lint`                                 | 6.29 s                                     | 0.85 s                 |
 | `pnpm format:check`                         | 0.71 s                                     | 0.25 s                 |
-| `pnpm vitest run` (99 tests)                | 2.69 s                                     | 2.43 s                 |
+| `pnpm vitest run` (99 tests when measured)  | 2.69 s                                     | 2.43 s                 |
 | `pnpm pack:check`                           | about 30 s (first install of the temp app) | —                      |
 
 TS 7 supports `--build` with incremental build info. That build info (in `.cache/tsc/`) records
@@ -359,7 +401,7 @@ np doesn't support monorepos, so it runs from the package: root `pnpm release` �
 - `packageManager` is set in the package too, so np picks pnpm.
 - `prepack: tsc -b`, so the tarball always contains a fresh `dist`.
 
-`np --preview patch` was run in a committed throwaway clone (this repo has no commits yet). It passed
+`np --preview patch` was run in a committed throwaway clone (before this repo's first commit). It passed
 the git and package checks, proposed 0.0.0 → 0.0.1, listed `LICENSE`, `package.json`, `README.md` (+
 `dist`, which is gitignored and built by `prepack`), and stopped at **"You must be logged in. Use `npm
 login`"**, expected without credentials. In the same clone, `release:check` and the playground's
@@ -371,6 +413,6 @@ package). np opens a prefilled GitHub release draft; use GitHub releases as the 
 
 ### Not verified here
 
-- The GitHub Actions workflow hasn't run yet (no remote). Its steps were run locally: frozen
-  install, format, cached and uncached lint, `tsc -b`, coverage, pack check, playground build, on
-  Node 24 and 26 (via `MISE_NODE_VERSION`).
+- The end-to-end scripts (`e2e.mjs`, `e2e-matchers.mjs`) last passed on Strapi 5.65.0 and are not
+  part of CI; they haven't been run on 5.66.0. CI (GitHub Actions, passing on `main` since
+  2026-12-11) runs everything else, including the playground's `strapi build`.

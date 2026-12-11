@@ -184,26 +184,26 @@ settings:
 catalogs:
   default:
     '@strapi/database':
-      specifier: 5.65.0
-      version: 5.65.0
+      specifier: 5.66.0
+      version: 5.66.0
     '@strapi/plugin-cloud':
-      specifier: 5.65.0
-      version: 5.65.0
+      specifier: 5.66.0
+      version: 5.66.0
     '@strapi/plugin-users-permissions':
-      specifier: 5.65.0
-      version: 5.65.0
+      specifier: 5.66.0
+      version: 5.66.0
     '@strapi/provider-upload-local':
-      specifier: 5.65.0
-      version: 5.65.0
+      specifier: 5.66.0
+      version: 5.66.0
     '@strapi/strapi':
-      specifier: 5.65.0
-      version: 5.65.0
+      specifier: 5.66.0
+      version: 5.66.0
     '@strapi/types':
-      specifier: 5.65.0
-      version: 5.65.0
+      specifier: 5.66.0
+      version: 5.66.0
     '@strapi/utils':
-      specifier: 5.65.0
-      version: 5.65.0
+      specifier: 5.66.0
+      version: 5.66.0
     '@tsconfig/node24':
       specifier: 24.0.6
       version: 24.0.6
@@ -258,7 +258,7 @@ catalogs:
       specifier: 7.0.2
       version: 7.0.2
 
-packageExtensionsChecksum: sha256-Hgh1F++eVDd3JsgIAvFYnfPXkzQTFZcSwtyx23Tz62A=
+packageExtensionsChecksum: sha256-odgQce2fymOzB9XgQuQ8UqeUel20I+1jpDEFwgn1aQ0=
 
 importers:
 
@@ -302,22 +302,22 @@ importers:
         version: link:../../packages/strapi-provider-upload-router
       '@strapi/database':
         specifier: 'catalog:'
-        version: 5.65.0(better-sqlite3@12.11.1)(supports-color@10.2.2)
+        version: 5.66.0(better-sqlite3@12.11.1)(supports-color@10.2.2)
       '@strapi/plugin-cloud':
         specifier: 'catalog:'
-        version: 5.65.0(@strapi/admin@5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@strapi/strapi@5.65.0)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(typescript@5.9.3)
+        version: 5.66.0(@strapi/admin@5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@strapi/strapi@5.66.0)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(typescript@5.9.3)
       '@strapi/plugin-users-permissions':
         specifier: 'catalog:'
-        version: 5.65.0(@strapi/admin@5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@strapi/strapi@5.65.0)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)(typescript@5.9.3)
+        version: 5.66.0(@strapi/admin@5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@strapi/strapi@5.66.0)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)(typescript@5.9.3)
       '@strapi/provider-upload-local':
         specifier: 'catalog:'
-        version: 5.65.0
+        version: 5.66.0
       '@strapi/strapi':
         specifier: 'catalog:'
-        version: 5.65.0(c9d31c6c0000fdf3547f09414ca5036d)
+        version: 5.66.0(68c25867d664f8ad1221c9c86727a309)
       '@strapi/utils':
         specifier: 'catalog:'
-        version: 5.65.0
+        version: 5.66.0
       better-sqlite3:
         specifier: 'catalog:'
         version: 12.11.1
@@ -339,7 +339,7 @@ importers:
     devDependencies:
       '@strapi/types':
         specifier: 'catalog:'
-        version: 5.65.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
+        version: 5.66.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.4
@@ -354,10 +354,10 @@ importers:
     devDependencies:
       '@strapi/types':
         specifier: 'catalog:'
-        version: 5.65.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
+        version: 5.66.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
       '@strapi/utils':
         specifier: 'catalog:'
-        version: 5.65.0
+        version: 5.66.0
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.4
@@ -2935,8 +2935,8 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@strapi/admin@5.65.0':
-    resolution: {integrity: sha512-MlG3zgGaVzccV4Tj0KSDw2f7nUrx9sw5Moww+efAQ6ZdvTy+Vz3QpJCs9YrkoHWSorpewqXzATWMmOtdcXg9tQ==}
+  '@strapi/admin@5.66.0':
+    resolution: {integrity: sha512-NHIOsn0gBvP41h9fLfMFrpfQONv3AkBW5M0e4wLQmGoesQxXPVBiQ4j7XKT55c2LUc2hclQQOwp5/g7GnoMvRQ==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
     peerDependencies:
       '@strapi/data-transfer': ^5.0.0
@@ -2945,13 +2945,13 @@ packages:
       react-router-dom: ^6.30.3
       styled-components: ^6.0.0
 
-  '@strapi/cloud-cli@5.65.0':
-    resolution: {integrity: sha512-fibemovNdAhYbXtpcVkpxXY/tWSjlPMRVtWagtVGlECF69GV5Nir0NTtfd6g0z0xHO/1mr2FbnWL63aYUXn+fw==}
+  '@strapi/cloud-cli@5.66.0':
+    resolution: {integrity: sha512-oe7ut/N15Ji7j+m8l7V3rdFrZPfMHPIvU6nUp6B66m4hXLCLnoDOitxVWKuZd3Hj/Ge6V6t5dQslhNU4uviCOA==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
     hasBin: true
 
-  '@strapi/content-manager@5.65.0':
-    resolution: {integrity: sha512-JNHCZqXrHxgA89YE0o7UDAl6V/LXbqID96Ga3FgL/oZ3GiohRoUh+6AwUue+05OAK1ACHRnqjOKy0EyWtBdZ7A==}
+  '@strapi/content-manager@5.66.0':
+    resolution: {integrity: sha512-brFRwL+xE1vM9MpWk/4bInRGsOjVq0P8vWjfRLPVMN/HZ4h+TpfJElCAb+y3ol7x9a+hJDS9itttqX+QZmNJQw==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
     peerDependencies:
       '@strapi/admin': ^5.0.0
@@ -2960,8 +2960,8 @@ packages:
       react-router-dom: ^6.30.3
       styled-components: ^6.0.0
 
-  '@strapi/content-releases@5.65.0':
-    resolution: {integrity: sha512-271QL6cUhWo/m9S5ve7ckKUZjMFa1UkD6BqX3z/Y22U8gDhILicQYvRxryKsrBYLIDYZ7ka5QUsnuLMsh9R1NQ==}
+  '@strapi/content-releases@5.66.0':
+    resolution: {integrity: sha512-bmsJq2uuftkL7eebXIizWV4vjhn97HyGwLQBw5z8rbCZDLSD7aPIS9ol2Ub3da+3OnUod9GNCkpEujFV3gugBQ==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
     peerDependencies:
       '@strapi/admin': ^5.0.0
@@ -2971,8 +2971,8 @@ packages:
       react-router-dom: ^6.30.3
       styled-components: ^6.0.0
 
-  '@strapi/content-type-builder@5.65.0':
-    resolution: {integrity: sha512-l7y7X91rxiBxcr/Qqq722/HNKlK7Tvv7BTNHkC0wYGYvhPduPuHDzzB0VR5LQOQNNTTHZ8uM6A8ji2G1mvnWNw==}
+  '@strapi/content-type-builder@5.66.0':
+    resolution: {integrity: sha512-pFle+poRDBDfHAnYhmo1A2az3ovg+dA2QJKHIjWMAE/JYY2NoTHdBWHWmyeoejh2eCbg2EK9KIB77Sq/cOJ/3w==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
     peerDependencies:
       '@strapi/admin': ^5.0.0
@@ -2981,25 +2981,25 @@ packages:
       react-router-dom: ^6.30.3
       styled-components: ^6.0.0
 
-  '@strapi/core@5.65.0':
-    resolution: {integrity: sha512-JRC5aFMrhCpPzLTZ4QE7YKAErDoEZrCBU2dsBphW19Jv6IpaLM10RdEsfqI4DZ3Jx5jVLs2A3k1H7S0qzZPTOw==}
+  '@strapi/core@5.66.0':
+    resolution: {integrity: sha512-ta2RR1mACvVI5DTx1wx5r+8hxrDS7+PJxut4H+5i9LdZhSqhh9hwkXQxk3DhRMJtQxs8XspT9z4zMJuqycHsDw==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
     peerDependencies:
-      '@strapi/plugin-cloud': 5.65.0
-      '@strapi/plugin-users-permissions': 5.65.0
-      '@strapi/strapi': 5.65.0
+      '@strapi/plugin-cloud': 5.66.0
+      '@strapi/plugin-users-permissions': 5.66.0
+      '@strapi/strapi': 5.66.0
     peerDependenciesMeta:
       '@strapi/plugin-cloud':
         optional: true
       '@strapi/plugin-users-permissions':
         optional: true
 
-  '@strapi/data-transfer@5.65.0':
-    resolution: {integrity: sha512-c/G7G0VgTk/1k6Z2PiJ9KFZMkIa5GB6VPuo8PHBvxaGvKKUB1x93gp+KKLJeUAxFPepcFgqPdO+9nqdzO3wgDA==}
+  '@strapi/data-transfer@5.66.0':
+    resolution: {integrity: sha512-rtQXWgWc8WDK6ZuWvUCtT0jdL+9b7xvGz3kp15V0XwgZHOQm8sC+bJjuYrOV09GV6OlXV5b1DVisEfZ/oqnk8Q==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
 
-  '@strapi/database@5.65.0':
-    resolution: {integrity: sha512-vs6wqSslyW3ptdgmoAqmMOf7gMCo9NOChCu+u5Vet5yR9c9X/d8bNC80ehCMSDpHBekPq9YUx5XH1ZLUDilbhA==}
+  '@strapi/database@5.66.0':
+    resolution: {integrity: sha512-eDc2whXxxRyYWj1wcs9iaZwF7661rAmnC2ztJiBu/d7cHdhjlibPyjWlhUaL58qwOmJvZt/hLoU/OdmeGnZZ8Q==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
 
   '@strapi/design-system@2.3.1':
@@ -3014,8 +3014,23 @@ packages:
       '@types/react':
         optional: true
 
-  '@strapi/email@5.65.0':
-    resolution: {integrity: sha512-fL13r8mevbs05GnJo7VCoEkQJjh7pkL/Uk1fb96szgv/vu/t6nuHOukTzZmMTGfDiPpxtL7CLbXewkcc6ljB5g==}
+  '@strapi/design-system@2.5.0':
+    resolution: {integrity: sha512-RPKu3IjbBwjIewbrl1egs0DMYn/1Ie6kK+Np/tVggfRzD6uMLEgZTo10QLeCGT3mWhHgp8YtItyNAJZjYBLy6Q==}
+    peerDependencies:
+      '@shadcn/lint': ^0.2.3
+      '@strapi/icons': ^2.0.0 || ^2.0.0-beta || ^2.0.0-alpha || ^2.3.0-alpha
+      '@types/react': ^18.0.0
+      react: ^18.0.0
+      react-dom: ^18.0.0
+      styled-components: ^6.0.0
+    peerDependenciesMeta:
+      '@shadcn/lint':
+        optional: true
+      '@types/react':
+        optional: true
+
+  '@strapi/email@5.66.0':
+    resolution: {integrity: sha512-7+O5Hv4PnQglTa0udVEx9XGgtcVpfKJ6F/l3NzuyYln02hCSwuO0TEvwybNE3ZYnMdG2lqILvUpLnKY43fJwCw==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
     peerDependencies:
       '@strapi/admin': ^5.0.0
@@ -3029,12 +3044,12 @@ packages:
       '@types/koa':
         optional: true
 
-  '@strapi/generators@5.65.0':
-    resolution: {integrity: sha512-PBv43+TDCAcKds4z3p2QdIqj6thZPeK6WVYkipz244FvwqAYjOnFoDg3umBVp5pM21nrUpxzpFxKQClIF6Kw5w==}
+  '@strapi/generators@5.66.0':
+    resolution: {integrity: sha512-4tAcSdnwdv0rMbX85Lyr2wfFPcWw3cd9Bu3k94I4YQpKR/pp/SK2km6h1YVyrdXQezt/ZtW2gzS07CxMgTbnJw==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
 
-  '@strapi/i18n@5.65.0':
-    resolution: {integrity: sha512-ZwNvd9sHZ1VTwt/Gmfuv4h9Gt+F9QqHxW1NKabLQMnTxprP/Khi169spU6Eybc3J7/fB4t/NfRvO/P4u+yxGMQ==}
+  '@strapi/i18n@5.66.0':
+    resolution: {integrity: sha512-APt8laVhP8Tup4KagE5flfsrikz4NPBNT7puduKvEbRVPYPy5GEL0dNpnGQ+1YmQ6vyl4jqCYkpvzI4LTtvbDg==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
     peerDependencies:
       '@strapi/admin': ^5.0.0
@@ -3044,8 +3059,8 @@ packages:
       react-router-dom: ^6.30.3
       styled-components: ^6.0.0
 
-  '@strapi/icons@2.3.1':
-    resolution: {integrity: sha512-eWzWcz2tdQyuZgub9XFq0IKAXmlUvJ/OIPOtNePaKMdkM1K3dOxm0ZbNATkb4bRag0BeCBN9MT8e0rQM5LV0TA==}
+  '@strapi/icons@2.5.0':
+    resolution: {integrity: sha512-k+SAcV5m1hzrSCePt3f5fdAg+70Ug0JzSuHQ2XsgEC/93IHvycE/XFRSkmAwa+9HyDIh/HsrHSbZRvOUzTM+9w==}
     peerDependencies:
       '@types/react': ^18.0.0
       react: ^18.0.0
@@ -3055,31 +3070,20 @@ packages:
       '@types/react':
         optional: true
 
-  '@strapi/logger@5.65.0':
-    resolution: {integrity: sha512-Zk4D7KUIWni6Ndha1BFpK/VNN29+lX7bN90Z6FgrZSP7q6by82XrxOUsMx1DdNQ5E2LHAt2eC+dHA4K4REGHEw==}
+  '@strapi/logger@5.66.0':
+    resolution: {integrity: sha512-h8ZPSr9P4FDJeddKdp7agv4oGHtWkI1IUFabrntdvLQ85L8YV83JhFNrwft0iZ2G/OFpQWcqBOd771+4W+heAQ==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
 
-  '@strapi/openapi@5.65.0':
-    resolution: {integrity: sha512-mWZj9/4cjdbJoYz02zWGuduWyOspKgJSoZck6zw4jTuWHcAmGB5ItYmxCRgsz3HZavZuXs4vlTBkKH0E9Y7eFg==}
+  '@strapi/openapi@5.66.0':
+    resolution: {integrity: sha512-lFdZQiFfZpNa7vy/kTIGC9/F+1G3XzZcAgWmQG84iQyXYcWsX8Qa7Xo65YxwEuM6C1FfkndTKuriUo7n+4hjew==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
 
-  '@strapi/permissions@5.65.0':
-    resolution: {integrity: sha512-dJ9s+Q0lm4oj/+ZuxszwNZ+mOmwMRyTdZX8UL34GsRuOGbdPaaXD/HlypNd28iaNDgrvED7Xriqg6SOwulbMcw==}
+  '@strapi/permissions@5.66.0':
+    resolution: {integrity: sha512-cKx5wlDGmwrTrgyIDz0jqbzqsNlwlxkGSX4yTJmKlKOOQm+D0S6OU9TtKIbXP0Y0zY1yACeHEdLmo7H6IvjYdg==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
 
-  '@strapi/plugin-cloud@5.65.0':
-    resolution: {integrity: sha512-i2dPuvVfmumIuh+SpYfynruPfRE7NJvONmQC0AoshBSfgIvqLA8z4Y749BeP1fhvGCorVtVApu6Ye5RMmsI2dA==}
-    engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
-    peerDependencies:
-      '@strapi/admin': ^5.0.0
-      '@strapi/strapi': ^5.0.0
-      react: ^18.0.0
-      react-dom: ^18.0.0
-      react-router-dom: ^6.30.3
-      styled-components: ^6.0.0
-
-  '@strapi/plugin-users-permissions@5.65.0':
-    resolution: {integrity: sha512-6QbyTBzFlfcZuQew5yk0Heo7abrbGva+KnQl+33bavZdMVBURxHOnDoi8RTOHPNiHiEoNUG8aveJxwFFJdbKvw==}
+  '@strapi/plugin-cloud@5.66.0':
+    resolution: {integrity: sha512-wnD6iiD2aBwcwu/hifiSDoemfMXxE83njxt1dO0tU8cP7zeyq3ynclBKZ8NpSlrfj5MnQq3IoBSpII9H+w4z9Q==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
     peerDependencies:
       '@strapi/admin': ^5.0.0
@@ -3089,16 +3093,27 @@ packages:
       react-router-dom: ^6.30.3
       styled-components: ^6.0.0
 
-  '@strapi/provider-email-sendmail@5.65.0':
-    resolution: {integrity: sha512-EU9fdfaRHpmg4WTPWcyUqMcx51SQY9lFSrzkWLIMVj3QlynO/vcaLfLWNl561WqsAwQU0q3/Fzut79ZJ+1K/Qg==}
+  '@strapi/plugin-users-permissions@5.66.0':
+    resolution: {integrity: sha512-udHWf6A0gjQlFnOQDRyGtoD2/UWCqHFx9fBgd76H3m0mwA3PMhsg+imGaGfvYHpavFBo+PBrCyayGxw4/V4UkQ==}
+    engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
+    peerDependencies:
+      '@strapi/admin': ^5.0.0
+      '@strapi/strapi': ^5.0.0
+      react: ^18.0.0
+      react-dom: ^18.0.0
+      react-router-dom: ^6.30.3
+      styled-components: ^6.0.0
+
+  '@strapi/provider-email-sendmail@5.66.0':
+    resolution: {integrity: sha512-IHXbaPcxAicHwrK8ZaCmj7h3DaGTIqi1Hgcy4Lpgh8K96dRD2kktaCvyM052i03IS6AuCyAhH1FEWZwollk1/Q==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
 
-  '@strapi/provider-upload-local@5.65.0':
-    resolution: {integrity: sha512-1Pmdt4AlU4Uz9ecxZOhbXYQeLbO99QP4bkU5wDGOUORHhpgaJb0dN2af3goZJiBEGO755nc3wpR7kmKiwIvxhA==}
+  '@strapi/provider-upload-local@5.66.0':
+    resolution: {integrity: sha512-56W9DS72I+bsi67x3VDi5WKN/WDI+yHfTYSxIcw815x7bNUU8e309XAKZNXEd9NODny4fhozTOT8LUw9gq6u9A==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
 
-  '@strapi/review-workflows@5.65.0':
-    resolution: {integrity: sha512-v1gEvZWGtA+pC87QeAXsELtIW3HUI+yVZJdJGKS2ZNys0sJQDJz9GckhnR4OdrV0dwYGKM6KmjrutoEBtXL4QA==}
+  '@strapi/review-workflows@5.66.0':
+    resolution: {integrity: sha512-xE3Lj/UkAuJctxljOH8ffWBFp6GKFxFtDsTOlFVhJCbVU7/CdaWPSDjff8/logwiCo6srlEzEYs/CKT0KHVRVg==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
     peerDependencies:
       '@strapi/admin': ^5.0.0
@@ -3109,8 +3124,8 @@ packages:
       react-router-dom: ^6.30.3
       styled-components: ^6.0.0
 
-  '@strapi/strapi@5.65.0':
-    resolution: {integrity: sha512-7ZitsbqhecVvjzs15uFCW3MPhL79YJ6geWW9P25QxWHAwAizc8Sw9ObyU09N/qvN1+3pfs/F1sdjz5SzzOhHXQ==}
+  '@strapi/strapi@5.66.0':
+    resolution: {integrity: sha512-oS9MgKpuTGvpAYk1HDpOvimYwfaGHxntdGINM7lAmv6+UffGvF6+b8gf+Zz4O2jPP/YrLuiw/zVFPgzvaRad/w==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
     hasBin: true
     peerDependencies:
@@ -3119,8 +3134,8 @@ packages:
       react-router-dom: ^6.30.3
       styled-components: ^6.0.0
 
-  '@strapi/types@5.65.0':
-    resolution: {integrity: sha512-YEZsVexpa4z115vRu0VqAcEauA1zw7juWMcMHHeJ45Z9zgVeCFjNrx+vUIq31R50woydy+66z6ViYpfWIl5IGQ==}
+  '@strapi/types@5.66.0':
+    resolution: {integrity: sha512-rQbhKL6DTzJ190hET0JzWskbnqhCwl2h9hWiisq+DPb7K3x3BOgEHiv7B86Z6KbnW7Ghy4+BwCca2KhVJv/HtQ==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
     peerDependencies:
       '@types/koa': ^2.13.5 || ^3
@@ -3128,8 +3143,8 @@ packages:
       '@types/koa':
         optional: true
 
-  '@strapi/typescript-utils@5.65.0':
-    resolution: {integrity: sha512-JPQCXsDjhH35FnrHbnNBmHcV6wb1jSYwscgWGM2DTJDkLEjS0o9GlQXafFSI6km4azHbi3lmknqGQ1eJ/vGxcA==}
+  '@strapi/typescript-utils@5.66.0':
+    resolution: {integrity: sha512-9KxnWz3LqAI8LZvNa1nkcEJMj1jl9lyixg8od0qLd/xAz6MqkrrRK3A/+3NDj8mrZt3F8BbZIpd7nDQUnOyJQw==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
 
   '@strapi/ui-primitives@2.3.1':
@@ -3142,8 +3157,18 @@ packages:
       '@types/react':
         optional: true
 
-  '@strapi/upload@5.65.0':
-    resolution: {integrity: sha512-xzOVQFmWZxqRe6wjCjXaOKQRqLoCZGf31CO7cRqbzOFsOFPGD3q9kkVC1mVg3ivdQjACPCXZ9ElkHhnksw6bSA==}
+  '@strapi/ui-primitives@2.5.0':
+    resolution: {integrity: sha512-VGYxy7YrhMnRBWgdKEvHOEqi+5ZBDe3JvQRTwPLr56D0UxbdnNEAIRwahsduGPXM7A+hLf0qmPR8jqs+9mX8Pw==}
+    peerDependencies:
+      '@types/react': ^18.0.0
+      react: ^18.0.0
+      react-dom: ^18.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@strapi/upload@5.66.0':
+    resolution: {integrity: sha512-7IMkuY5bOHtMVa8X5anfoHlgcrgno5L/cj1iaXgcEv5aJcak1ha1i+UuPi36BXmp62hSun5en3y8dqyWmT3C7w==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
     peerDependencies:
       '@all1ndev/strapi-provider-upload-router': '*'
@@ -3156,8 +3181,8 @@ packages:
       '@all1ndev/strapi-provider-upload-router':
         optional: true
 
-  '@strapi/utils@5.65.0':
-    resolution: {integrity: sha512-ZXIr/DR934rPFa/sRyqs4jfwkI1avOQGwaI85EZWTffhmeAKXcdpV9nbqd0gSrXGRPCMhwN0ssHM817CMwVKjQ==}
+  '@strapi/utils@5.66.0':
+    resolution: {integrity: sha512-ui2KBOeVL6OtaGooYiSyf/a4n/5er/UTuR8uRFExEtNySX7BSsysQyxCvgSO07JMO7LbfafbxGysX3e+f/1tOA==}
     engines: {node: '>=22.0.0 <=26.x.x', npm: '>=6.0.0'}
 
   '@swc/core-darwin-arm64@1.16.22':
@@ -3362,12 +3387,12 @@ packages:
   '@tanstack/virtual-core@3.19.17':
     resolution: {integrity: sha512-oPqgWxdEaEVPdksi76yQ0IuLWA/mPv/ThES3pbTVicrnHOhDAYJMWOrigfPwgTZO0LrebMM/TEW8/VqZWpNCrw==}
 
-  '@testing-library/dom@10.4.1':
-    resolution: {integrity: sha512-o4PXJQidqJl82ckFaXUeoAW+XysPLauYI43Abki5hABd853iMhitooc6znOnczgbTYmEP6U6/y1ZyKAIsvMKGg==}
+  '@testing-library/dom@10.4.2':
+    resolution: {integrity: sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q==}
     engines: {node: '>=18'}
 
-  '@testing-library/react@16.3.2':
-    resolution: {integrity: sha512-XU5/SytQM+ykqMnAnvB2umaJNIOsLF3PVv//1Ew4CTcpz0/BRyy/af40qqrt7SjKpDdT1saBMc42CUok5gaw+g==}
+  '@testing-library/react@16.3.3':
+    resolution: {integrity: sha512-Uo193NgQbPMz6lrrhtRQQFcMC6Re/ELLFbbuVL30WDlZxlpZf9/lMHTAVxPRLw1q1iu9OJmR1c2BLiENRstdBg==}
     engines: {node: '>=18'}
     peerDependencies:
       '@testing-library/dom': ^10.0.0
@@ -3381,8 +3406,8 @@ packages:
       '@types/react-dom':
         optional: true
 
-  '@testing-library/user-event@14.6.1':
-    resolution: {integrity: sha512-vq7fv0rnt+QTXgPxr5Hjc210p6YKq2kmdziLgnsZGgLJ9e6VAShx1pACLuRjd/AS/sr7phAR58OIIpf0LlmQNw==}
+  '@testing-library/user-event@14.6.8':
+    resolution: {integrity: sha512-vgSSqnANMnkcYR/vUNDbwS7aM3OErRLNUG8vCVVlj4oc6cKffUrccX7UAS5AmJQQNZTSibi9z5GvvRZ0aYgUCQ==}
     engines: {node: '>=12', npm: '>=6'}
     peerDependencies:
       '@testing-library/dom': '>=7.21.4'
@@ -4745,8 +4770,8 @@ packages:
     resolution: {integrity: sha512-GrwoxYN+uWlzO8uhUXRl0P+kHE4GtVPfYzVLcUxPL7KNdHKj66vvlhiweIHqYYXWlw+T8iLMp42Lm67ghw4WMQ==}
     engines: {node: '>= 4'}
 
-  dompurify@3.4.17:
-    resolution: {integrity: sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w==}
+  dompurify@3.5.0:
+    resolution: {integrity: sha512-LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw==}
 
   domutils@2.8.0:
     resolution: {integrity: sha512-w96Cjofp72M5IIhpjgobBimYEfoPjx1Vx0BSX9P30WBdZW2WIKU0T1Bd0kz2eNZ9ikjKgHbEyKx8BB6H1L3h3A==}
@@ -5292,6 +5317,7 @@ packages:
   glob@13.0.7:
     resolution: {integrity: sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@7.2.3:
     resolution: {integrity: sha512-nFR0zLpU2YCaRxwoCJvL6UvCH2JFyFVIvwTLsIf21AuHlMskA1hhTdk+LlYJtOlYt9v6dvszD2BGRqBL+iQK9Q==}
@@ -6578,12 +6604,12 @@ packages:
     resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
     engines: {node: 18 || 20 || >=22}
 
-  minimatch@11.0.1:
-    resolution: {integrity: sha512-t+Vn6DX4wPCxS23y03C0uhF7S1jpi1GfqPrnlEipCJaA2ykiNbMkVlDutZtmvLfRcUN6R8AYVlzTsQrT4RZoLQ==}
-    engines: {node: 18 || 20 || >=22}
-
   minimatch@11.0.10:
     resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
+    engines: {node: 20 || >=22}
+
+  minimatch@11.0.8:
+    resolution: {integrity: sha512-nFQuYSTVrGvysVBps5Ih+0BdnYFN/Cj3C816r6+p7yK+FHrVLGE4O4N9AFwykrlNlvM2HYt+Rad1Uiro6h88Ig==}
     engines: {node: 20 || >=22}
 
   minimatch@3.1.5:
@@ -7194,8 +7220,8 @@ packages:
     engines: {node: '>=14'}
     hasBin: true
 
-  prettier@3.9.9:
-    resolution: {integrity: sha512-Z/CJHIkdujO/OtN7nXUii0Rf3VT5SRuhjBA82Xvu2XhBUgX3nhP67T0LHceBdQLex7OOFGTox+Q5Yg8Jk2Qivg==}
+  prettier@3.9.10:
+    resolution: {integrity: sha512-skGHTH1Yb9QvaTC4hWnRTzEYtCpApF0UMBPz+t/0ZPzP8ihefo/btKd+QA7pUE0fEwA1SbS/NmhyEcstdXOIdA==}
     engines: {node: '>=14'}
     hasBin: true
 
@@ -8262,8 +8288,8 @@ packages:
     resolution: {integrity: sha512-EvRlUt/QqAEvXdQeRMYUfwOQsfzpDztykrG2owGEE/rBOBoYv9uF39ZzsNDh4lTFHhTr2XOZjKkYgueD12ZmGA==}
     engines: {node: '>=18.17'}
 
-  undici@8.12.4:
-    resolution: {integrity: sha512-8Mx+uNKKER2bA4AdtedkqRbwUCIJFr2nJckXRe5yrDqzePqwLP7VNcctN8/XdmDSbF7mS+jJKIszlL+vbam1VA==}
+  undici@8.13.0:
+    resolution: {integrity: sha512-mxbeyRlRhHUTWE1zf/FwDOXTKMhE1vMQRz/o2oOir/5fIWsB79TeZrByMkj019EdDuxPg03jprCjFLxLkmxTCQ==}
     engines: {node: '>=22.19.0'}
 
   unicorn-magic@0.3.0:
@@ -8398,8 +8424,8 @@ packages:
   vfile@6.0.3:
     resolution: {integrity: sha512-KzIbH/9tXat2u30jf+smMwFCsno4wHVdNmzFyL+T/L3UGqqk6JKfVqOFOZEpZSHADH1k40ab6NUIXZq422ov3Q==}
 
-  vite@6.4.5:
-    resolution: {integrity: sha512-4enwjFfi4IwtEh0w+jPzpLVOFQiPHmmzPxcHXQOyEur47o6u0jE573DmGpjA+7irXoMLYRZD5ZaFUEneS3abPg==}
+  vite@6.4.6:
+    resolution: {integrity: sha512-RtsraAwEG68idOA6iUOoIpOlcSKROnf815aIq9qHTSrDNpLoBrBa12suyfcEd8qn0xwOVQI1Yhm1GbmTjF600A==}
     engines: {node: ^18.0.0 || ^20.0.0 || >=22.0.0}
     hasBin: true
     peerDependencies:
@@ -8637,8 +8663,8 @@ packages:
     resolution: {integrity: sha512-+QU2zd6OTD8XWIJCbffaiQeH9U73qIqafo1x6V1snCWYGJf6cVE0cDR4D8xRzcEnfI21IFrUPzPGtcPf8AC+Rw==}
     engines: {node: ^14.17.0 || ^16.13.0 || >=18.0.0}
 
-  ws@8.21.2:
-    resolution: {integrity: sha512-54dMVAo4WIe6SKy3vBgN+9bJZqqQ8IMRevAkOLQALhi49qkkQDQfWdAZ8KQlXiEabw88ARXXdUrlvtbKQX+aKw==}
+  ws@8.23.0:
+    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -11001,7 +11027,7 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@strapi/admin@5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.3.4(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)':
+  '@strapi/admin@5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.3.4(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)':
     dependencies:
       '@casl/ability': 6.7.5
       '@internationalized/date': 3.12.1
@@ -11009,16 +11035,16 @@ snapshots:
       '@radix-ui/react-toolbar': 1.1.19(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@radix-ui/react-tooltip': 1.1.7(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@reduxjs/toolkit': 1.9.7(react-redux@8.1.3(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(redux@4.2.1))(react@18.3.1)
-      '@strapi/data-transfer': 5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2)
-      '@strapi/design-system': 2.3.1(@strapi/icons@2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/icons': 2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/permissions': 5.65.0
-      '@strapi/types': 5.65.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
-      '@strapi/typescript-utils': 5.65.0
-      '@strapi/utils': 5.65.0
-      '@testing-library/dom': 10.4.1
-      '@testing-library/react': 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@testing-library/user-event': 14.6.1(@testing-library/dom@10.4.1)
+      '@strapi/data-transfer': 5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2)
+      '@strapi/design-system': 2.5.0(@strapi/icons@2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/icons': 2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/permissions': 5.66.0
+      '@strapi/types': 5.66.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
+      '@strapi/typescript-utils': 5.66.0
+      '@strapi/utils': 5.66.0
+      '@testing-library/dom': 10.4.2
+      '@testing-library/react': 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@testing-library/user-event': 14.6.8(@testing-library/dom@10.4.2)
       axios: 1.20.0(debug@4.3.4(supports-color@10.2.2))(supports-color@10.2.2)
       bcryptjs: 2.4.3
       boxen: 5.1.2
@@ -11073,6 +11099,7 @@ snapshots:
     transitivePeerDependencies:
       - '@date-fns/tz'
       - '@emotion/is-prop-valid'
+      - '@shadcn/lint'
       - '@types/hoist-non-react-statics'
       - '@types/koa'
       - '@types/node'
@@ -11095,7 +11122,7 @@ snapshots:
       - supports-color
       - tedious
 
-  '@strapi/admin@5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)':
+  '@strapi/admin@5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)':
     dependencies:
       '@casl/ability': 6.7.5
       '@internationalized/date': 3.12.1
@@ -11103,16 +11130,16 @@ snapshots:
       '@radix-ui/react-toolbar': 1.1.19(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@radix-ui/react-tooltip': 1.1.7(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@reduxjs/toolkit': 1.9.7(react-redux@8.1.3(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(redux@4.2.1))(react@18.3.1)
-      '@strapi/data-transfer': 5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2)
-      '@strapi/design-system': 2.3.1(@strapi/icons@2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/icons': 2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/permissions': 5.65.0
-      '@strapi/types': 5.65.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
-      '@strapi/typescript-utils': 5.65.0
-      '@strapi/utils': 5.65.0
-      '@testing-library/dom': 10.4.1
-      '@testing-library/react': 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@testing-library/user-event': 14.6.1(@testing-library/dom@10.4.1)
+      '@strapi/data-transfer': 5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2)
+      '@strapi/design-system': 2.5.0(@strapi/icons@2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/icons': 2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/permissions': 5.66.0
+      '@strapi/types': 5.66.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
+      '@strapi/typescript-utils': 5.66.0
+      '@strapi/utils': 5.66.0
+      '@testing-library/dom': 10.4.2
+      '@testing-library/react': 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@testing-library/user-event': 14.6.8(@testing-library/dom@10.4.2)
       axios: 1.20.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       bcryptjs: 2.4.3
       boxen: 5.1.2
@@ -11167,6 +11194,7 @@ snapshots:
     transitivePeerDependencies:
       - '@date-fns/tz'
       - '@emotion/is-prop-valid'
+      - '@shadcn/lint'
       - '@types/hoist-non-react-statics'
       - '@types/koa'
       - '@types/node'
@@ -11189,9 +11217,9 @@ snapshots:
       - supports-color
       - tedious
 
-  '@strapi/cloud-cli@5.65.0(@types/node@24.19.4)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)':
+  '@strapi/cloud-cli@5.66.0(@types/node@24.19.4)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)':
     dependencies:
-      '@strapi/utils': 5.65.0
+      '@strapi/utils': 5.66.0
       axios: 1.20.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
       boxen: 5.1.2
       chalk: 4.1.2
@@ -11204,7 +11232,7 @@ snapshots:
       jsonwebtoken: 9.0.3
       jwks-rsa: 3.1.0(supports-color@10.2.2)
       lodash: 4.18.1
-      minimatch: 11.0.1
+      minimatch: 11.0.8
       open: 11.0.4
       ora: 5.4.1
       pkg-up: 3.1.0
@@ -11216,7 +11244,7 @@ snapshots:
       - debug
       - supports-color
 
-  '@strapi/content-manager@5.65.0(9ba24962d0bf150e4aa2388171bbb794)':
+  '@strapi/content-manager@5.66.0(1a19f49b6acf9646f4858ac6e8cd6b9a)':
     dependencies:
       '@casl/ability': 6.7.5
       '@dnd-kit/core': 6.3.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -11225,14 +11253,14 @@ snapshots:
       '@radix-ui/react-toolbar': 1.1.19(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@reduxjs/toolkit': 1.9.7(react-redux@8.1.3(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(redux@4.2.1))(react@18.3.1)
       '@sindresorhus/slugify': 1.1.0
-      '@strapi/admin': 5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
-      '@strapi/design-system': 2.3.1(@strapi/icons@2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/icons': 2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/types': 5.65.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
-      '@strapi/utils': 5.65.0
+      '@strapi/admin': 5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
+      '@strapi/design-system': 2.5.0(@strapi/icons@2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/icons': 2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/types': 5.66.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
+      '@strapi/utils': 5.66.0
       codemirror5: codemirror@5.65.21
       date-fns: 2.30.0
-      dompurify: 3.4.17
+      dompurify: 3.5.0
       fractional-indexing: 3.2.0
       highlight.js: 10.7.3
       immer: 9.0.21
@@ -11268,6 +11296,7 @@ snapshots:
       zod: 4.6.7
     transitivePeerDependencies:
       - '@date-fns/tz'
+      - '@shadcn/lint'
       - '@types/hoist-non-react-statics'
       - '@types/koa'
       - '@types/node'
@@ -11287,16 +11316,16 @@ snapshots:
       - tedious
       - typescript
 
-  '@strapi/content-releases@5.65.0(0f14b61113daf88cebd9152c221b2924)':
+  '@strapi/content-releases@5.66.0(b3e548a43bfe6ca88629170e0795a510)':
     dependencies:
       '@reduxjs/toolkit': 1.9.7(react-redux@8.1.3(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(redux@4.2.1))(react@18.3.1)
-      '@strapi/admin': 5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
-      '@strapi/content-manager': 5.65.0(9ba24962d0bf150e4aa2388171bbb794)
-      '@strapi/database': 5.65.0(better-sqlite3@12.11.1)(supports-color@10.2.2)
-      '@strapi/design-system': 2.3.1(@strapi/icons@2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/icons': 2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/types': 5.65.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
-      '@strapi/utils': 5.65.0
+      '@strapi/admin': 5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
+      '@strapi/content-manager': 5.66.0(1a19f49b6acf9646f4858ac6e8cd6b9a)
+      '@strapi/database': 5.66.0(better-sqlite3@12.11.1)(supports-color@10.2.2)
+      '@strapi/design-system': 2.5.0(@strapi/icons@2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/icons': 2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/types': 5.66.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
+      '@strapi/utils': 5.66.0
       date-fns: 2.30.0
       date-fns-tz: 2.0.1(date-fns@2.30.0)
       formik: 2.4.9(@types/react@18.3.32)(react@18.3.1)
@@ -11311,6 +11340,7 @@ snapshots:
       yup: 0.32.9
     transitivePeerDependencies:
       - '@date-fns/tz'
+      - '@shadcn/lint'
       - '@types/koa'
       - '@types/react'
       - '@types/react-dom'
@@ -11328,7 +11358,7 @@ snapshots:
       - tedious
       - typescript
 
-  '@strapi/content-type-builder@5.65.0(@strapi/admin@5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)(typescript@5.9.3)':
+  '@strapi/content-type-builder@5.66.0(@strapi/admin@5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)(typescript@5.9.3)':
     dependencies:
       '@ai-sdk/react': 3.0.280(react@18.3.1)(zod@4.6.7)
       '@dnd-kit/core': 6.3.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -11337,11 +11367,11 @@ snapshots:
       '@dnd-kit/utilities': 3.2.2(react@18.3.1)
       '@reduxjs/toolkit': 1.9.7(react-redux@8.1.3(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(redux@4.2.1))(react@18.3.1)
       '@sindresorhus/slugify': 1.1.0
-      '@strapi/admin': 5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
-      '@strapi/design-system': 2.3.1(@strapi/icons@2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/generators': 5.65.0(@types/node@24.19.4)(supports-color@10.2.2)
-      '@strapi/icons': 2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/utils': 5.65.0
+      '@strapi/admin': 5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
+      '@strapi/design-system': 2.5.0(@strapi/icons@2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/generators': 5.66.0(@types/node@24.19.4)(supports-color@10.2.2)
+      '@strapi/icons': 2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/utils': 5.66.0
       ai: 6.0.277(zod@4.6.7)
       date-fns: 2.30.0
       fs-extra: 11.3.4
@@ -11364,6 +11394,7 @@ snapshots:
     transitivePeerDependencies:
       - '@babel/preset-env'
       - '@date-fns/tz'
+      - '@shadcn/lint'
       - '@types/node'
       - '@types/react'
       - '@types/react-dom'
@@ -11372,7 +11403,7 @@ snapshots:
       - supports-color
       - typescript
 
-  '@strapi/core@5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@strapi/plugin-cloud@5.65.0)(@strapi/plugin-users-permissions@5.65.0)(@strapi/strapi@5.65.0)(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)':
+  '@strapi/core@5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@strapi/plugin-cloud@5.66.0)(@strapi/plugin-users-permissions@5.66.0)(@strapi/strapi@5.66.0)(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)':
     dependencies:
       '@casl/ability': 6.7.5
       '@koa/cors': 5.0.0
@@ -11380,16 +11411,16 @@ snapshots:
       '@modelcontextprotocol/node': 2.1.1(@modelcontextprotocol/server@2.3.1)
       '@modelcontextprotocol/server': 2.3.1
       '@paralleldrive/cuid2': 2.2.2
-      '@strapi/admin': 5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.3.4(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
-      '@strapi/database': 5.65.0(better-sqlite3@12.11.1)(supports-color@10.2.2)
-      '@strapi/generators': 5.65.0(@types/node@24.19.4)(supports-color@10.2.2)
-      '@strapi/logger': 5.65.0
-      '@strapi/openapi': 5.65.0(supports-color@10.2.2)
-      '@strapi/permissions': 5.65.0
-      '@strapi/strapi': 5.65.0(c9d31c6c0000fdf3547f09414ca5036d)
-      '@strapi/types': 5.65.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
-      '@strapi/typescript-utils': 5.65.0
-      '@strapi/utils': 5.65.0
+      '@strapi/admin': 5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.3.4(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
+      '@strapi/database': 5.66.0(better-sqlite3@12.11.1)(supports-color@10.2.2)
+      '@strapi/generators': 5.66.0(@types/node@24.19.4)(supports-color@10.2.2)
+      '@strapi/logger': 5.66.0
+      '@strapi/openapi': 5.66.0(supports-color@10.2.2)
+      '@strapi/permissions': 5.66.0
+      '@strapi/strapi': 5.66.0(68c25867d664f8ad1221c9c86727a309)
+      '@strapi/types': 5.66.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
+      '@strapi/typescript-utils': 5.66.0
+      '@strapi/utils': 5.66.0
       '@vercel/stega': 0.1.2
       bcryptjs: 2.4.3
       boxen: 5.1.2
@@ -11431,16 +11462,17 @@ snapshots:
       resolve.exports: 2.0.2
       semver: 7.7.4
       typescript: 5.9.3
-      undici: 8.12.4
+      undici: 8.13.0
       yup: 0.32.9
       zod: 4.6.7
     optionalDependencies:
-      '@strapi/plugin-cloud': 5.65.0(@strapi/admin@5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@strapi/strapi@5.65.0)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(typescript@5.9.3)
-      '@strapi/plugin-users-permissions': 5.65.0(@strapi/admin@5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@strapi/strapi@5.65.0)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)(typescript@5.9.3)
+      '@strapi/plugin-cloud': 5.66.0(@strapi/admin@5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@strapi/strapi@5.66.0)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(typescript@5.9.3)
+      '@strapi/plugin-users-permissions': 5.66.0(@strapi/admin@5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@strapi/strapi@5.66.0)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)(typescript@5.9.3)
     transitivePeerDependencies:
       - '@babel/preset-env'
       - '@date-fns/tz'
       - '@emotion/is-prop-valid'
+      - '@shadcn/lint'
       - '@strapi/data-transfer'
       - '@types/hoist-non-react-statics'
       - '@types/koa'
@@ -11467,11 +11499,11 @@ snapshots:
       - supports-color
       - tedious
 
-  '@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2)':
+  '@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2)':
     dependencies:
-      '@strapi/logger': 5.65.0
-      '@strapi/types': 5.65.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
-      '@strapi/utils': 5.65.0
+      '@strapi/logger': 5.66.0
+      '@strapi/types': 5.66.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
+      '@strapi/utils': 5.66.0
       chalk: 4.1.2
       cli-table3: 0.6.5
       commander: 8.3.0
@@ -11485,7 +11517,7 @@ snapshots:
       stream-chain: 4.2.6
       tar: 7.5.22
       tar-stream: 2.2.0
-      ws: 8.21.2
+      ws: 8.23.0
     transitivePeerDependencies:
       - '@types/koa'
       - '@types/node'
@@ -11502,10 +11534,10 @@ snapshots:
       - tedious
       - utf-8-validate
 
-  '@strapi/database@5.65.0(better-sqlite3@12.11.1)(supports-color@10.2.2)':
+  '@strapi/database@5.66.0(better-sqlite3@12.11.1)(supports-color@10.2.2)':
     dependencies:
       '@paralleldrive/cuid2': 2.2.2
-      '@strapi/utils': 5.65.0
+      '@strapi/utils': 5.66.0
       ajv: 8.20.0
       date-fns: 2.30.0
       debug: 4.3.4(supports-color@10.2.2)
@@ -11525,7 +11557,7 @@ snapshots:
       - supports-color
       - tedious
 
-  '@strapi/design-system@2.3.1(@strapi/icons@2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))':
+  '@strapi/design-system@2.3.1(@strapi/icons@2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))':
     dependencies:
       '@base-ui/react': 1.7.0(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@codemirror/commands': 6.11.2
@@ -11555,7 +11587,7 @@ snapshots:
       '@radix-ui/react-tabs': 1.1.2(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@radix-ui/react-tooltip': 1.1.7(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@radix-ui/react-use-callback-ref': 1.1.0(@types/react@18.3.32)(react@18.3.1)
-      '@strapi/icons': 2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/icons': 2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
       '@strapi/ui-primitives': 2.3.1(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@tanstack/react-virtual': 3.14.32(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@uiw/react-codemirror': 4.22.2(@codemirror/language@6.13.1)(@codemirror/lint@6.9.8)(@codemirror/view@6.43.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -11575,14 +11607,64 @@ snapshots:
       - '@types/react-dom'
       - date-fns
 
-  '@strapi/email@5.65.0(@strapi/admin@5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@types/koa@2.15.2)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(koa@2.16.4(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)(typescript@5.9.3)':
+  '@strapi/design-system@2.5.0(@strapi/icons@2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))':
     dependencies:
-      '@strapi/admin': 5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
-      '@strapi/design-system': 2.3.1(@strapi/icons@2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/icons': 2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/provider-email-sendmail': 5.65.0
-      '@strapi/types': 5.65.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
-      '@strapi/utils': 5.65.0
+      '@base-ui/react': 1.7.0(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@codemirror/commands': 6.11.2
+      '@codemirror/lang-json': 6.0.1
+      '@codemirror/language': 6.13.1
+      '@codemirror/lint': 6.9.8
+      '@codemirror/state': 6.7.1
+      '@codemirror/view': 6.43.0
+      '@floating-ui/react-dom': 2.1.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@internationalized/date': 3.5.4
+      '@internationalized/number': 3.5.3
+      '@radix-ui/react-accordion': 1.2.2(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-alert-dialog': 1.1.5(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-avatar': 1.1.2(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-checkbox': 1.1.3(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-context': 1.1.1(@types/react@18.3.32)(react@18.3.1)
+      '@radix-ui/react-dialog': 1.1.5(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-dismissable-layer': 1.1.4(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-dropdown-menu': 2.1.5(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-focus-guards': 1.1.1(@types/react@18.3.32)(react@18.3.1)
+      '@radix-ui/react-focus-scope': 1.1.1(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-popover': 1.1.5(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-progress': 1.1.1(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-radio-group': 1.2.2(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-scroll-area': 1.2.2(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-switch': 1.1.2(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-tabs': 1.1.2(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-tooltip': 1.1.7(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-use-callback-ref': 1.1.0(@types/react@18.3.32)(react@18.3.1)
+      '@strapi/icons': 2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/ui-primitives': 2.5.0(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@tanstack/react-virtual': 3.14.32(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@uiw/react-codemirror': 4.22.2(@codemirror/language@6.13.1)(@codemirror/lint@6.9.8)(@codemirror/view@6.43.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      class-variance-authority: 0.7.1
+      clsx: 2.1.1
+      lodash: 4.18.1
+      react: 18.3.1
+      react-dom: 18.3.1(react@18.3.1)
+      react-remove-scroll: 2.5.10(@types/react@18.3.32)(react@18.3.1)
+      styled-components: 6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      tailwind-merge: 3.6.0
+      tailwindcss: 4.3.3
+    optionalDependencies:
+      '@types/react': 18.3.32
+    transitivePeerDependencies:
+      - '@date-fns/tz'
+      - '@types/react-dom'
+      - date-fns
+
+  '@strapi/email@5.66.0(@strapi/admin@5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@types/koa@2.15.2)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(koa@2.16.4(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)(typescript@5.9.3)':
+    dependencies:
+      '@strapi/admin': 5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
+      '@strapi/design-system': 2.5.0(@strapi/icons@2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/icons': 2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/provider-email-sendmail': 5.66.0
+      '@strapi/types': 5.66.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
+      '@strapi/utils': 5.66.0
       koa: 2.16.4(supports-color@10.2.2)
       koa2-ratelimit: 1.1.3
       lodash: 4.18.1
@@ -11598,6 +11680,7 @@ snapshots:
       '@types/koa': 2.15.2
     transitivePeerDependencies:
       - '@date-fns/tz'
+      - '@shadcn/lint'
       - '@types/react'
       - '@types/react-dom'
       - better-sqlite3
@@ -11617,11 +11700,11 @@ snapshots:
       - tedious
       - typescript
 
-  '@strapi/generators@5.65.0(@types/node@24.19.4)(supports-color@10.2.2)':
+  '@strapi/generators@5.66.0(@types/node@24.19.4)(supports-color@10.2.2)':
     dependencies:
       '@sindresorhus/slugify': 1.1.0
-      '@strapi/typescript-utils': 5.65.0
-      '@strapi/utils': 5.65.0
+      '@strapi/typescript-utils': 5.66.0
+      '@strapi/utils': 5.66.0
       chalk: 4.1.2
       fs-extra: 11.3.4
       handlebars: 4.7.10
@@ -11634,14 +11717,14 @@ snapshots:
       - '@types/node'
       - supports-color
 
-  '@strapi/i18n@5.65.0(@strapi/admin@5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@strapi/content-manager@5.65.0(9ba24962d0bf150e4aa2388171bbb794))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(typescript@5.9.3)':
+  '@strapi/i18n@5.66.0(@strapi/admin@5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@strapi/content-manager@5.66.0(1a19f49b6acf9646f4858ac6e8cd6b9a))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(typescript@5.9.3)':
     dependencies:
       '@reduxjs/toolkit': 1.9.7(react-redux@8.1.3(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(redux@4.2.1))(react@18.3.1)
-      '@strapi/admin': 5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
-      '@strapi/content-manager': 5.65.0(9ba24962d0bf150e4aa2388171bbb794)
-      '@strapi/design-system': 2.3.1(@strapi/icons@2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/icons': 2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/utils': 5.65.0
+      '@strapi/admin': 5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
+      '@strapi/content-manager': 5.66.0(1a19f49b6acf9646f4858ac6e8cd6b9a)
+      '@strapi/design-system': 2.5.0(@strapi/icons@2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/icons': 2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/utils': 5.66.0
       lodash: 4.18.1
       qs: 6.17.0
       react: 18.3.1
@@ -11654,6 +11737,7 @@ snapshots:
       zod: 4.6.7
     transitivePeerDependencies:
       - '@date-fns/tz'
+      - '@shadcn/lint'
       - '@types/react'
       - '@types/react-dom'
       - date-fns
@@ -11661,7 +11745,7 @@ snapshots:
       - redux
       - typescript
 
-  '@strapi/icons@2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))':
+  '@strapi/icons@2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))':
     dependencies:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
@@ -11669,35 +11753,36 @@ snapshots:
     optionalDependencies:
       '@types/react': 18.3.32
 
-  '@strapi/logger@5.65.0':
+  '@strapi/logger@5.66.0':
     dependencies:
       lodash: 4.18.1
       logform: 2.7.0
       winston: 3.10.0
 
-  '@strapi/openapi@5.65.0(supports-color@10.2.2)':
+  '@strapi/openapi@5.66.0(supports-color@10.2.2)':
     dependencies:
+      '@strapi/utils': 5.66.0
       debug: 4.3.4(supports-color@10.2.2)
       openapi-types: 12.1.3
       zod: 4.6.7
     transitivePeerDependencies:
       - supports-color
 
-  '@strapi/permissions@5.65.0':
+  '@strapi/permissions@5.66.0':
     dependencies:
       '@casl/ability': 6.7.5
-      '@strapi/utils': 5.65.0
+      '@strapi/utils': 5.66.0
       '@types/lodash': 4.17.28
       lodash: 4.18.1
       qs: 6.17.0
       sift: 16.0.1
 
-  '@strapi/plugin-cloud@5.65.0(@strapi/admin@5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@strapi/strapi@5.65.0)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(typescript@5.9.3)':
+  '@strapi/plugin-cloud@5.66.0(@strapi/admin@5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@strapi/strapi@5.66.0)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(typescript@5.9.3)':
     dependencies:
-      '@strapi/admin': 5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
-      '@strapi/design-system': 2.3.1(@strapi/icons@2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/icons': 2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/strapi': 5.65.0(c9d31c6c0000fdf3547f09414ca5036d)
+      '@strapi/admin': 5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
+      '@strapi/design-system': 2.5.0(@strapi/icons@2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/icons': 2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/strapi': 5.66.0(68c25867d664f8ad1221c9c86727a309)
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
       react-intl: 6.6.2(react@18.3.1)(typescript@5.9.3)
@@ -11705,18 +11790,19 @@ snapshots:
       styled-components: 6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
     transitivePeerDependencies:
       - '@date-fns/tz'
+      - '@shadcn/lint'
       - '@types/react'
       - '@types/react-dom'
       - date-fns
       - typescript
 
-  '@strapi/plugin-users-permissions@5.65.0(@strapi/admin@5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@strapi/strapi@5.65.0)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)(typescript@5.9.3)':
+  '@strapi/plugin-users-permissions@5.66.0(@strapi/admin@5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@strapi/strapi@5.66.0)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)(typescript@5.9.3)':
     dependencies:
-      '@strapi/admin': 5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
-      '@strapi/design-system': 2.3.1(@strapi/icons@2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/icons': 2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/strapi': 5.65.0(c9d31c6c0000fdf3547f09414ca5036d)
-      '@strapi/utils': 5.65.0
+      '@strapi/admin': 5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
+      '@strapi/design-system': 2.5.0(@strapi/icons@2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/icons': 2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/strapi': 5.66.0(68c25867d664f8ad1221c9c86727a309)
+      '@strapi/utils': 5.66.0
       bcryptjs: 2.4.3
       formik: 2.4.9(@types/react@18.3.32)(react@18.3.1)
       immer: 9.0.21
@@ -11737,6 +11823,7 @@ snapshots:
       zod: 4.6.7
     transitivePeerDependencies:
       - '@date-fns/tz'
+      - '@shadcn/lint'
       - '@types/react'
       - '@types/react-dom'
       - date-fns
@@ -11748,24 +11835,24 @@ snapshots:
       - supports-color
       - typescript
 
-  '@strapi/provider-email-sendmail@5.65.0':
+  '@strapi/provider-email-sendmail@5.66.0':
     dependencies:
       nodemailer: 10.1.4
 
-  '@strapi/provider-upload-local@5.65.0':
+  '@strapi/provider-upload-local@5.66.0':
     dependencies:
-      '@strapi/utils': 5.65.0
+      '@strapi/utils': 5.66.0
       fs-extra: 11.3.4
 
-  '@strapi/review-workflows@5.65.0(c70d0e721fd5e2a7ad9de42ee41724a1)':
+  '@strapi/review-workflows@5.66.0(231830a6db893c9313ac505df02c8e12)':
     dependencies:
       '@reduxjs/toolkit': 1.9.7(react-redux@8.1.3(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(redux@4.2.1))(react@18.3.1)
-      '@strapi/admin': 5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
-      '@strapi/content-manager': 5.65.0(9ba24962d0bf150e4aa2388171bbb794)
-      '@strapi/design-system': 2.3.1(@strapi/icons@2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/icons': 2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/types': 5.65.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
-      '@strapi/utils': 5.65.0
+      '@strapi/admin': 5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
+      '@strapi/content-manager': 5.66.0(1a19f49b6acf9646f4858ac6e8cd6b9a)
+      '@strapi/design-system': 2.5.0(@strapi/icons@2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/icons': 2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/types': 5.66.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
+      '@strapi/utils': 5.66.0
       date-fns: 2.30.0
       fractional-indexing: 3.2.0
       koa: 2.16.4(supports-color@10.2.2)
@@ -11783,6 +11870,7 @@ snapshots:
       yup: 0.32.9
     transitivePeerDependencies:
       - '@date-fns/tz'
+      - '@shadcn/lint'
       - '@types/hoist-non-react-statics'
       - '@types/node'
       - '@types/react'
@@ -11792,32 +11880,32 @@ snapshots:
       - supports-color
       - typescript
 
-  '@strapi/strapi@5.65.0(c9d31c6c0000fdf3547f09414ca5036d)':
+  '@strapi/strapi@5.66.0(68c25867d664f8ad1221c9c86727a309)':
     dependencies:
       '@pmmmwh/react-refresh-webpack-plugin': 0.5.17(react-refresh@0.14.0)(type-fest@4.41.0)(webpack-hot-middleware@2.26.1)(webpack@5.109.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(clean-css@5.3.3)(esbuild@0.28.2)(html-minifier-terser@6.1.0)(lightningcss@1.33.0)(postcss@8.5.32)(sharp@0.35.5(@types/node@24.19.4))(uglify-js@3.19.3))
-      '@strapi/admin': 5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
-      '@strapi/cloud-cli': 5.65.0(@types/node@24.19.4)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
-      '@strapi/content-manager': 5.65.0(9ba24962d0bf150e4aa2388171bbb794)
-      '@strapi/content-releases': 5.65.0(0f14b61113daf88cebd9152c221b2924)
-      '@strapi/content-type-builder': 5.65.0(@strapi/admin@5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)(typescript@5.9.3)
-      '@strapi/core': 5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@strapi/plugin-cloud@5.65.0)(@strapi/plugin-users-permissions@5.65.0)(@strapi/strapi@5.65.0)(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
-      '@strapi/data-transfer': 5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2)
-      '@strapi/database': 5.65.0(better-sqlite3@12.11.1)(supports-color@10.2.2)
-      '@strapi/design-system': 2.3.1(@strapi/icons@2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/email': 5.65.0(@strapi/admin@5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@types/koa@2.15.2)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(koa@2.16.4(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)(typescript@5.9.3)
-      '@strapi/generators': 5.65.0(@types/node@24.19.4)(supports-color@10.2.2)
-      '@strapi/i18n': 5.65.0(@strapi/admin@5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@strapi/content-manager@5.65.0(9ba24962d0bf150e4aa2388171bbb794))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(typescript@5.9.3)
-      '@strapi/logger': 5.65.0
-      '@strapi/openapi': 5.65.0(supports-color@10.2.2)
-      '@strapi/permissions': 5.65.0
-      '@strapi/review-workflows': 5.65.0(c70d0e721fd5e2a7ad9de42ee41724a1)
-      '@strapi/types': 5.65.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
-      '@strapi/typescript-utils': 5.65.0
-      '@strapi/upload': 5.65.0(356ddbcbef1c84401e7704c480ad8208)
-      '@strapi/utils': 5.65.0
+      '@strapi/admin': 5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
+      '@strapi/cloud-cli': 5.66.0(@types/node@24.19.4)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@strapi/content-manager': 5.66.0(1a19f49b6acf9646f4858ac6e8cd6b9a)
+      '@strapi/content-releases': 5.66.0(b3e548a43bfe6ca88629170e0795a510)
+      '@strapi/content-type-builder': 5.66.0(@strapi/admin@5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)(typescript@5.9.3)
+      '@strapi/core': 5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@strapi/plugin-cloud@5.66.0)(@strapi/plugin-users-permissions@5.66.0)(@strapi/strapi@5.66.0)(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
+      '@strapi/data-transfer': 5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2)
+      '@strapi/database': 5.66.0(better-sqlite3@12.11.1)(supports-color@10.2.2)
+      '@strapi/design-system': 2.3.1(@strapi/icons@2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/email': 5.66.0(@strapi/admin@5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@types/koa@2.15.2)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(koa@2.16.4(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)(typescript@5.9.3)
+      '@strapi/generators': 5.66.0(@types/node@24.19.4)(supports-color@10.2.2)
+      '@strapi/i18n': 5.66.0(@strapi/admin@5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2))(@strapi/content-manager@5.66.0(1a19f49b6acf9646f4858ac6e8cd6b9a))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(typescript@5.9.3)
+      '@strapi/logger': 5.66.0
+      '@strapi/openapi': 5.66.0(supports-color@10.2.2)
+      '@strapi/permissions': 5.66.0
+      '@strapi/review-workflows': 5.66.0(231830a6db893c9313ac505df02c8e12)
+      '@strapi/types': 5.66.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
+      '@strapi/typescript-utils': 5.66.0
+      '@strapi/upload': 5.66.0(a072d5609c89274bd3adca3e9a047f7f)
+      '@strapi/utils': 5.66.0
       '@tailwindcss/postcss': 4.3.3
-      '@tailwindcss/vite': 4.3.3(vite@6.4.5(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4))
-      '@vitejs/plugin-react-swc': 3.11.0(@swc/helpers@0.5.24)(vite@6.4.5(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4))
+      '@tailwindcss/vite': 4.3.3(vite@6.4.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4))
+      '@vitejs/plugin-react-swc': 3.11.0(@swc/helpers@0.5.24)(vite@6.4.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4))
       boxen: 5.1.2
       browserslist: 4.29.6
       browserslist-to-esbuild: 2.1.1(browserslist@4.29.6)
@@ -11844,7 +11932,7 @@ snapshots:
       pkg-up: 3.1.0
       postcss: 8.5.32
       postcss-loader: 8.2.1(postcss@8.5.32)(typescript@5.9.3)(webpack@5.109.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(clean-css@5.3.3)(esbuild@0.28.2)(html-minifier-terser@6.1.0)(lightningcss@1.33.0)(postcss@8.5.32)(sharp@0.35.5(@types/node@24.19.4))(uglify-js@3.19.3))
-      prettier: 3.9.9
+      prettier: 3.9.10
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
       react-refresh: 0.14.0
@@ -11858,7 +11946,7 @@ snapshots:
       tailwindcss: 4.3.3
       typescript: 5.9.3
       util: 0.12.5
-      vite: 6.4.5(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)
+      vite: 6.4.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)
       webpack: 5.109.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(clean-css@5.3.3)(esbuild@0.28.2)(html-minifier-terser@6.1.0)(lightningcss@1.33.0)(postcss@8.5.32)(sharp@0.35.5(@types/node@24.19.4))(uglify-js@3.19.3)
       webpack-bundle-analyzer: 5.3.0
       webpack-dev-middleware: 7.4.6(webpack@5.109.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(clean-css@5.3.3)(esbuild@0.28.2)(html-minifier-terser@6.1.0)(lightningcss@1.33.0)(postcss@8.5.32)(sharp@0.35.5(@types/node@24.19.4))(uglify-js@3.19.3))
@@ -11872,6 +11960,7 @@ snapshots:
       - '@minify-html/node'
       - '@napi-rs/image'
       - '@rspack/core'
+      - '@shadcn/lint'
       - '@strapi/icons'
       - '@strapi/plugin-cloud'
       - '@strapi/plugin-users-permissions'
@@ -11930,15 +12019,15 @@ snapshots:
       - webpack-plugin-serve
       - yaml
 
-  '@strapi/types@5.65.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)':
+  '@strapi/types@5.66.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)':
     dependencies:
       '@casl/ability': 6.7.5
       '@koa/cors': 5.0.0
       '@koa/router': 12.0.2(supports-color@10.2.2)
-      '@strapi/database': 5.65.0(better-sqlite3@12.11.1)(supports-color@10.2.2)
-      '@strapi/logger': 5.65.0
-      '@strapi/permissions': 5.65.0
-      '@strapi/utils': 5.65.0
+      '@strapi/database': 5.66.0(better-sqlite3@12.11.1)(supports-color@10.2.2)
+      '@strapi/logger': 5.66.0
+      '@strapi/permissions': 5.66.0
+      '@strapi/utils': 5.66.0
       '@types/json-logic-js': 2.0.8
       '@types/koa__router': 12.0.5
       '@types/lodash': 4.17.28
@@ -11962,13 +12051,13 @@ snapshots:
       - supports-color
       - tedious
 
-  '@strapi/typescript-utils@5.65.0':
+  '@strapi/typescript-utils@5.66.0':
     dependencies:
       chalk: 4.1.2
       cli-table3: 0.6.5
       fs-extra: 11.3.4
       lodash: 4.18.1
-      prettier: 3.9.9
+      prettier: 3.9.10
       typescript: 5.9.3
 
   '@strapi/ui-primitives@2.3.1(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
@@ -12000,7 +12089,36 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react-dom'
 
-  '@strapi/upload@5.65.0(356ddbcbef1c84401e7704c480ad8208)':
+  '@strapi/ui-primitives@2.5.0(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+    dependencies:
+      '@radix-ui/number': 1.1.0
+      '@radix-ui/primitive': 1.1.1
+      '@radix-ui/react-collection': 1.1.1(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-compose-refs': 1.1.1(@types/react@18.3.32)(react@18.3.1)
+      '@radix-ui/react-context': 1.1.1(@types/react@18.3.32)(react@18.3.1)
+      '@radix-ui/react-direction': 1.1.0(@types/react@18.3.32)(react@18.3.1)
+      '@radix-ui/react-dismissable-layer': 1.1.4(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-focus-guards': 1.1.1(@types/react@18.3.32)(react@18.3.1)
+      '@radix-ui/react-focus-scope': 1.1.1(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-popper': 1.2.1(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-portal': 1.1.3(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-primitive': 2.0.1(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@radix-ui/react-slot': 1.1.1(@types/react@18.3.32)(react@18.3.1)
+      '@radix-ui/react-use-controllable-state': 1.1.0(@types/react@18.3.32)(react@18.3.1)
+      '@radix-ui/react-use-layout-effect': 1.1.0(@types/react@18.3.32)(react@18.3.1)
+      '@radix-ui/react-use-previous': 1.1.0(@types/react@18.3.32)(react@18.3.1)
+      '@radix-ui/react-visually-hidden': 1.1.1(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@tanstack/react-virtual': 3.14.32(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      aria-hidden: 1.2.4
+      react: 18.3.1
+      react-dom: 18.3.1(react@18.3.1)
+      react-remove-scroll: 2.5.10(@types/react@18.3.32)(react@18.3.1)
+    optionalDependencies:
+      '@types/react': 18.3.32
+    transitivePeerDependencies:
+      - '@types/react-dom'
+
+  '@strapi/upload@5.66.0(a072d5609c89274bd3adca3e9a047f7f)':
     dependencies:
       '@dnd-kit/core': 6.3.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@dnd-kit/modifiers': 9.0.0(@dnd-kit/core@6.3.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
@@ -12010,12 +12128,12 @@ snapshots:
       '@radix-ui/react-dialog': 1.1.5(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@radix-ui/react-toggle-group': 1.1.11(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@reduxjs/toolkit': 1.9.7(react-redux@8.1.3(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(redux@4.2.1))(react@18.3.1)
-      '@strapi/admin': 5.65.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.65.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
-      '@strapi/database': 5.65.0(better-sqlite3@12.11.1)(supports-color@10.2.2)
-      '@strapi/design-system': 2.3.1(@strapi/icons@2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/icons': 2.3.1(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      '@strapi/provider-upload-local': 5.65.0
-      '@strapi/utils': 5.65.0
+      '@strapi/admin': 5.66.0(@emotion/is-prop-valid@1.4.0)(@strapi/data-transfer@5.66.0(@types/koa@2.15.2)(@types/node@24.19.4)(better-sqlite3@12.11.1)(supports-color@10.2.2))(@types/hoist-non-react-statics@3.3.7(@types/react@18.3.32))(@types/koa@2.15.2)(@types/node@24.19.4)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(better-sqlite3@12.11.1)(debug@4.4.3(supports-color@10.2.2))(react-dom@18.3.1(react@18.3.1))(react-router-dom@6.30.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(redux@4.2.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(supports-color@10.2.2)
+      '@strapi/database': 5.66.0(better-sqlite3@12.11.1)(supports-color@10.2.2)
+      '@strapi/design-system': 2.5.0(@strapi/icons@2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)))(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(date-fns@2.30.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/icons': 2.5.0(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(styled-components@6.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      '@strapi/provider-upload-local': 5.66.0
+      '@strapi/utils': 5.66.0
       byte-size: 8.1.1
       cropperjs: 1.6.2
       date-fns: 2.30.0
@@ -12044,6 +12162,7 @@ snapshots:
       '@all1ndev/strapi-provider-upload-router': link:packages/strapi-provider-upload-router
     transitivePeerDependencies:
       - '@date-fns/tz'
+      - '@shadcn/lint'
       - '@types/hoist-non-react-statics'
       - '@types/node'
       - '@types/react'
@@ -12062,7 +12181,7 @@ snapshots:
       - tedious
       - typescript
 
-  '@strapi/utils@5.65.0':
+  '@strapi/utils@5.66.0':
     dependencies:
       '@sindresorhus/slugify': 1.1.0
       '@types/http-errors': 2.0.5
@@ -12209,12 +12328,12 @@ snapshots:
       postcss: 8.5.32
       tailwindcss: 4.3.3
 
-  '@tailwindcss/vite@4.3.3(vite@6.4.5(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4))':
+  '@tailwindcss/vite@4.3.3(vite@6.4.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4))':
     dependencies:
       '@tailwindcss/node': 4.3.3
       '@tailwindcss/oxide': 4.3.3
       tailwindcss: 4.3.3
-      vite: 6.4.5(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)
+      vite: 6.4.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)
 
   '@tanstack/react-virtual@3.14.32(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
@@ -12224,7 +12343,7 @@ snapshots:
 
   '@tanstack/virtual-core@3.19.17': {}
 
-  '@testing-library/dom@10.4.1':
+  '@testing-library/dom@10.4.2':
     dependencies:
       '@babel/code-frame': 7.29.17
       '@babel/runtime': 7.29.17
@@ -12235,19 +12354,19 @@ snapshots:
       picocolors: 1.1.1
       pretty-format: 27.5.1
 
-  '@testing-library/react@16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@testing-library/react@16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@babel/runtime': 7.29.17
-      '@testing-library/dom': 10.4.1
+      '@testing-library/dom': 10.4.2
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
     optionalDependencies:
       '@types/react': 18.3.32
       '@types/react-dom': 18.3.7(@types/react@18.3.32)
 
-  '@testing-library/user-event@14.6.1(@testing-library/dom@10.4.1)':
+  '@testing-library/user-event@14.6.8(@testing-library/dom@10.4.2)':
     dependencies:
-      '@testing-library/dom': 10.4.1
+      '@testing-library/dom': 10.4.2
 
   '@tokenizer/inflate@0.4.1(supports-color@10.2.2)':
     dependencies:
@@ -12684,11 +12803,11 @@ snapshots:
 
   '@vercel/stega@0.1.2': {}
 
-  '@vitejs/plugin-react-swc@3.11.0(@swc/helpers@0.5.24)(vite@6.4.5(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4))':
+  '@vitejs/plugin-react-swc@3.11.0(@swc/helpers@0.5.24)(vite@6.4.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4))':
     dependencies:
       '@rolldown/pluginutils': 1.0.0-beta.27
       '@swc/core': 1.16.22(@swc/helpers@0.5.24)
-      vite: 6.4.5(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)
+      vite: 6.4.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)
     transitivePeerDependencies:
       - '@swc/helpers'
 
@@ -13350,7 +13469,7 @@ snapshots:
 
   compressible@2.0.18:
     dependencies:
-      mime-db: 1.52.0
+      mime-db: 1.54.0
 
   compute-scroll-into-view@1.0.20: {}
 
@@ -13630,7 +13749,7 @@ snapshots:
     dependencies:
       domelementtype: 2.3.0
 
-  dompurify@3.4.17:
+  dompurify@3.5.0:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
@@ -15682,12 +15801,12 @@ snapshots:
     dependencies:
       brace-expansion: 5.1.2
 
-  minimatch@11.0.1:
+  minimatch@11.0.10:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.1.2
 
-  minimatch@11.0.10:
+  minimatch@11.0.8:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.1.2
@@ -16280,7 +16399,7 @@ snapshots:
 
   prettier@3.10.2: {}
 
-  prettier@3.9.9: {}
+  prettier@3.9.10: {}
 
   pretty-error@4.0.0:
     dependencies:
@@ -17402,7 +17521,7 @@ snapshots:
 
   undici@6.29.1: {}
 
-  undici@8.12.4: {}
+  undici@8.13.0: {}
 
   unicorn-magic@0.3.0: {}
 
@@ -17551,7 +17670,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.4
 
-  vite@6.4.5(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4):
+  vite@6.4.6(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4):
     dependencies:
       esbuild: 0.25.12
       fdir: 6.5.0(picomatch@4.0.7)
@@ -17784,7 +17903,7 @@ snapshots:
       imurmurhash: 0.1.4
       signal-exit: 4.1.0
 
-  ws@8.21.2: {}
+  ws@8.23.0: {}
 
   ws@8.23.1: {}
 

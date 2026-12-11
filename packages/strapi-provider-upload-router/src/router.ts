@@ -319,14 +319,15 @@ export function createRouter(options: unknown): RouterProvider {
     const view = uploadView(newFile);
     const { replaceStream: childReplaceStream, replace: childReplace } = route.methods;
 
+    // Options go third, as Strapi passes them since strapi/strapi#28105.
     if (old.route === route && childReplaceStream !== undefined) {
       view.stream = toStream(view);
       delete view.buffer;
-      await childReplaceStream(view, old.view);
+      await childReplaceStream(view, old.view, route.actionOptions.replaceStream);
     } else if (old.route === route && childReplace !== undefined) {
       view.buffer = await toBuffer(view);
       delete view.stream;
-      await childReplace(view, old.view);
+      await childReplace(view, old.view, route.actionOptions.replace);
     } else {
       // Different route (or no replace support): same as Strapi's own fallback.
       await old.route.delete(old.view, old.route.actionOptions.delete);

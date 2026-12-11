@@ -26,7 +26,14 @@ export type RouterConfig = Omit<RouterOptions, 'routes'> & {
   readonly routes: ReadonlyMap<string, ChildRoute>;
 };
 
-const ACTION_OPTION_KEYS = new Set(['upload', 'uploadStream', 'delete', 'getSignedUrl']);
+const ACTION_OPTION_KEYS = new Set([
+  'upload',
+  'uploadStream',
+  'delete',
+  'getSignedUrl',
+  'replace',
+  'replaceStream',
+]);
 const OPTION_KEYS = new Set([
   'routes',
   'fallback',
@@ -53,7 +60,8 @@ function rejectUnknownKeys(
 }
 
 function readActionOptions(routeName: string, value: unknown): RouteActionOptions {
-  if (value === undefined) return {};
+  // `null` counts as missing, as in Strapi (an `env.json()` that isn't set gives null).
+  if (value === undefined || value === null) return {};
   if (!isRecord(value) || Array.isArray(value)) {
     throw routerError(`route "${routeName}": "actionOptions" must be an object.`);
   }
@@ -64,7 +72,7 @@ function readActionOptions(routeName: string, value: unknown): RouteActionOption
         `route "${routeName}": unknown "actionOptions.${key}"; expected one of ${[...ACTION_OPTION_KEYS].join(', ')}.`,
       );
     }
-    if (options === undefined) continue;
+    if (options === undefined || options === null) continue;
     if (!isRecord(options) || Array.isArray(options)) {
       throw routerError(`route "${routeName}": "actionOptions.${key}" must be an object.`);
     }

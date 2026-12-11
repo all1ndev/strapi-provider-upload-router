@@ -16,7 +16,7 @@ forking any provider.
 
 ## Requirements
 
-- **Strapi 5**, tested with **5.65.0** (exact versions in the repo's
+- **Strapi 5**, tested with **5.66.0** (exact versions in the repo's
   [NOTES.md](https://github.com/all1ndev/strapi-provider-upload-router/blob/main/NOTES.md)).
 - **Node.js 24 or newer.** The package is **ESM only**. Strapi loads upload providers with
   `require()`, which works because Node 24 can `require()` an ES module. Older Node versions are not
@@ -112,13 +112,13 @@ two independent instances.
 
 ### Route options
 
-| Option            | Required                | Description                                                                                                                      |
-| ----------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `name`            | yes                     | Unique, non-empty. Stored with every file, so **don't rename a route that has files**.                                           |
-| `test`            | yes                     | `(file, { strapi }) => boolean`, or a promise of one. Only a literal `true` takes the file. See [Writing tests](#writing-tests). |
-| `provider`        | yes                     | The imported provider module.                                                                                                    |
-| `providerOptions` | depends on the provider | Passed to the provider's `init()`.                                                                                               |
-| `actionOptions`   | no                      | `{ upload, uploadStream, delete, getSignedUrl }`, passed to that route's provider like Strapi's own `actionOptions`.             |
+| Option            | Required                | Description                                                                                                                                                                    |
+| ----------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`            | yes                     | Unique, non-empty. Stored with every file, so **don't rename a route that has files**.                                                                                         |
+| `test`            | yes                     | `(file, { strapi }) => boolean`, or a promise of one. Only a literal `true` takes the file. See [Writing tests](#writing-tests).                                               |
+| `provider`        | yes                     | The imported provider module.                                                                                                                                                  |
+| `providerOptions` | depends on the provider | Passed to the provider's `init()`.                                                                                                                                             |
+| `actionOptions`   | no                      | `{ upload, uploadStream, delete, getSignedUrl, replace, replaceStream }`, passed to that route's provider like Strapi's own `actionOptions`. A `null` entry counts as missing. |
 
 Router options: `routes`, `fallback`, `legacyRoute`, `formatRouteTtlMs` (default 10 minutes;
 how long the router remembers an original's route so its formats can follow), and `onRoute`,
@@ -139,6 +139,10 @@ When a file is uploaded, the router runs **every** route's `test` (concurrently;
   similar message.
 
 Errors are Strapi `ApplicationError`s, so the admin shows the message instead of a generic 500.
+
+When one file of a multi-file upload fails, Strapi releases after 5.66.0 remove the files of that
+request that did upload ([strapi/strapi#28616](https://github.com/strapi/strapi/pull/28616)), through
+the router's `delete`; 5.66.0 and earlier keep them. `onRoute` has already run for those files.
 
 ## Writing tests
 
@@ -257,6 +261,12 @@ the public bucket.
   Renaming or moving folders takes effect without a restart. Every route's test sees the same
   file, so `inFolder('/private/**')` and `not(inFolder('/private/**'))` (or any patterns on the same
   folder) share one lookup per upload.
+- **Moving folders on Strapi 5.66.0 and earlier** can leave the moved folders' subfolders with
+  wrong paths ([strapi/strapi#28509](https://github.com/strapi/strapi/pull/28509), fixed after
+  5.66.0). A file in such a subfolder may then not match `'/private/*'`, or after a bulk move of a
+  folder together with its parent, `'/private/**'`, and goes to the other route. Until you upgrade,
+  don't move folders inside the private area, or check uploads with
+  [`explainRoute()`](#checking-a-config-explainroute) after a move.
 - **Renaming or deleting the folder** turns the rule off: nothing matches until a folder with that
   name exists again. Files already stored stay where they are.
 - **Caching across uploads (`cacheMs`).** By default every upload queries the folders table again
@@ -391,8 +401,12 @@ doesn't orphan existing files. Formats carry their own copy.
   `legacyRoute` first and then to every other private route, and keeps the first signed URL that
   differs from the original (Strapi's own rule for those URLs).
 - **Replacing** a file runs the tests again on the new file. If it lands in the same route and that
-  provider supports `replace`, the router uses it (so the URL stays the same). Otherwise the old
-  file is deleted from its route and the new one is uploaded to the new route.
+  provider supports `replace`, the router uses it (so the URL stays the same), passing the route's
+  `actionOptions.replaceStream` (or `replace`) as the third argument, as Strapi does since
+  [strapi/strapi#28105](https://github.com/strapi/strapi/pull/28105). Otherwise the old file is
+  deleted from its route and the new one is uploaded to the new route.
+- The router reads action options **per route** only. Strapi's own `upload.config.actionOptions`
+  reaches the router itself, which ignores it.
 
 ## Fallback, legacy files and migrating an existing app
 
@@ -443,6 +457,11 @@ without router metadata then go to `legacyRoute`.
 Set `legacyRoute` (or `fallback`) **before** running `strapi import`/`strapi transfer` into a
 router app: the import deletes every existing asset first, and rows without router metadata need a
 route to be deleted from.
+
+Restored rows keep the **source's** `provider_metadata` on Strapi 5.66.0 and earlier, so after a
+transfer between two router apps, delete and signing use the source's route names: keep the same
+route names (and storage) on both sides. Later releases store what the destination router sets
+([strapi/strapi#28105](https://github.com/strapi/strapi/pull/28105)).
 
 ## Security headers (CSP)
 
