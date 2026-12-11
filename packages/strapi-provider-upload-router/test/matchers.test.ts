@@ -75,83 +75,105 @@ const run = (test: RouteTest, file: RouterFile): Promise<boolean> =>
   Promise.resolve(test(Object.freeze({ ...file }), context));
 
 describe('inFolder', () => {
-  test('matches the top-level folder and, by default, everything inside it', async () => {
-    const test = inFolder('/private');
-    expect(await run(test, fileIn(1))).toBe(true);
-    expect(await run(test, fileIn(2))).toBe(true);
-    expect(await run(test, fileIn(3))).toBe(true);
+  // private (1) ─ reports (2) ─ 2026 (3);  docs (4) ─ private (5)
+  const matches = async (pattern: string): Promise<number[]> => {
+    const test = inFolder(pattern);
+    const hits: number[] = [];
+    for (const id of [1, 2, 3, 4, 5]) if (await run(test, fileIn(id))) hits.push(id);
+    if (await run(test, fileIn(null))) hits.push(0);
+    return hits;
+  };
+
+  test("'/private' matches files in that folder only", async () => {
+    expect(await matches('/private')).toEqual([1]);
   });
 
-  test('does not match the root, other folders, or a same-named folder deeper down', async () => {
-    const test = inFolder('/private');
-    expect(await run(test, fileIn(null))).toBe(false);
-    expect(await run(test, fileIn(4))).toBe(false);
-    expect(await run(test, fileIn(5))).toBe(false);
+  test("'/private/*' matches files in the folders directly inside it", async () => {
+    expect(await matches('/private/*')).toEqual([2]);
   });
 
-  test('subfolders: false matches only the folder itself', async () => {
-    const test = inFolder('/private', { subfolders: false });
-    expect(await run(test, fileIn(1))).toBe(true);
-    expect(await run(test, fileIn(2))).toBe(false);
+  test("'/private/**' matches the folder and everything below it", async () => {
+    expect(await matches('/private/**')).toEqual([1, 2, 3]);
   });
 
-  test('a path of names reaches nested folders', async () => {
-    expect(await run(inFolder('/docs/private'), fileIn(5))).toBe(true);
-    expect(await run(inFolder('/private/reports'), fileIn(3))).toBe(true);
-    expect(await run(inFolder('/private/reports'), fileIn(1))).toBe(false);
+  test('a path of names reaches nested folders; a same-named folder deeper down is not top-level', async () => {
+    expect(await matches('/docs/private')).toEqual([5]);
+    expect(await matches('/private/reports/**')).toEqual([2, 3]);
+    expect(await matches('/private/reports/*')).toEqual([3]);
+    expect(await matches('/docs/*')).toEqual([5]);
   });
 
   test('does not confuse a path id prefix with a parent folder', async () => {
     // '/11' is "private"; a folder whose path is '/111' is not inside it.
-    expect(await run(inFolder('/private'), original({ folderPath: '/111' }))).toBe(false);
+    const unrelated = original({ folderPath: '/111' });
+    expect(await run(inFolder('/private/**'), unrelated)).toBe(false);
+    expect(await run(inFolder('/private/*'), unrelated)).toBe(false);
   });
 
   test('a folder that does not exist matches nothing', async () => {
-    expect(await run(inFolder('/missing'), fileIn(1))).toBe(false);
-    expect(await run(inFolder('/private/missing'), fileIn(2))).toBe(false);
+    expect(await matches('/missing/**')).toEqual([]);
+    expect(await matches('/private/missing')).toEqual([]);
   });
 
   test('files without a folderPath (plugins, data transfer) do not match and skip the lookup', async () => {
     const before = library.queries.length;
     const { folderPath: _omit, ...file } = fileIn(1);
-    expect(await run(inFolder('/private'), file as RouterFile)).toBe(false);
+    expect(await run(inFolder('/private/**'), file as RouterFile)).toBe(false);
     expect(library.queries.length).toBe(before);
   });
 
-  test('accepts only "/name/name…": anything else fails at config time, with the fix', () => {
-    const message = (path: string): string => {
-      try {
-        inFolder(path);
-      } catch (error) {
-        return (error as Error).message.replace(
-          `Upload router: inFolder(${JSON.stringify(path)}): `,
-          '',
-        );
-      }
-      throw new Error(`inFolder(${JSON.stringify(path)}) did not throw`);
-    };
+  test('patterns on the same folder share one lookup per upload', async () => {
+    const file = Object.freeze(fileIn(2));
+    const before = library.queries.length;
+    const results = await Promise.all(
+      ['/private', '/private/*', '/private/**'].map((pattern) =>
+        Promise.resolve(inFolder(pattern)(file, context)),
+      ),
+    );
+    expect(results).toEqual([false, true, true]);
+    expect(library.queries.length - before).toBe(1);
+  });
+
+  const message = (pattern: string): string => {
+    try {
+      inFolder(pattern);
+    } catch (error) {
+      return (error as Error).message.replace(
+        `Upload router: inFolder(${JSON.stringify(pattern)}): `,
+        '',
+      );
+    }
+    throw new Error(`inFolder(${JSON.stringify(pattern)}) did not throw`);
+  };
+
+  test('anything but "/name/…[/*|/**]" fails at config time, with the fix', () => {
     expect(message('private')).toBe(
       `start the path with "/" (the top of the Media Library): inFolder('/private').`,
     );
+    expect(message('private/**')).toBe(
+      `start the path with "/" (the top of the Media Library): inFolder('/private/**').`,
+    );
     expect(message('/private/')).toBe(`remove the trailing "/": inFolder('/private').`);
     expect(message('/private//')).toBe(`remove the trailing "/": inFolder('/private').`);
-    expect(message('/')).toMatch(/^name a folder, such as '\/private'/);
-    expect(message('')).toMatch(/^name a folder/);
+    for (const root of ['', '/', '/*', '/**']) {
+      expect(message(root)).toMatch(/^name a folder, such as '\/private\/\*\*'/);
+    }
     expect(message('//private')).toBe('empty folder name between slashes ("//").');
     expect(message('/docs//private')).toBe('empty folder name between slashes ("//").');
-    expect(message('/ private')).toBe(
+    expect(message('/ private/**')).toBe(
       `folder " private" starts or ends with a space, which Strapi doesn't allow in folder names.`,
     );
     expect(() => inFolder(7 as unknown as string)).toThrow(/must be a string/);
   });
 
-  test('rejects wildcards, pointing at the subfolder default', () => {
-    expect(() => inFolder('/private/*')).toThrow(
-      `Upload router: inFolder("/private/*"): wildcards aren't supported. inFolder('/private') already includes subfolders; add { subfolders: false } for the folder alone.`,
+  test('wildcards anywhere but the last segment fail, suggesting both forms', () => {
+    expect(message('/private/*/reports')).toBe(
+      `"*" and "**" are only allowed as the last segment: inFolder('/private/reports/*') for the folders directly inside, inFolder('/private/reports/**') for the folder and everything below.`,
     );
-    expect(() => inFolder('/docs/private/**')).toThrow(/inFolder\('\/docs\/private'\)/);
-    expect(() => inFolder('/priv*')).toThrow(/wildcards aren't supported/);
-    expect(() => inFolder('/*')).toThrow(/inFolder\('\/private'\)/);
+    expect(message('/priv*')).toMatch(/inFolder\('\/private\/\*'\)/);
+    expect(message('/private/**/x')).toMatch(/only allowed as the last segment/);
+    expect(message('/private/***')).toMatch(/only allowed as the last segment/);
+    expect(message('/private/re*')).toMatch(/inFolder\('\/private\/\*\*'\)/);
   });
 });
 
@@ -264,8 +286,8 @@ describe('route tests get the Strapi instance through their context', () => {
     const strapi = fakeStrapi([{ id: 1, name: 'private', parent: null }]);
     vi.stubGlobal('strapi', strapi.strapi);
     const { router, privateCalls, publicCalls } = folderRouter(
-      inFolder('/private'),
-      not(inFolder('/private')),
+      inFolder('/private/**'),
+      not(inFolder('/private/**')),
     );
 
     await strapiUpload(router, original({ folder: 1, folderPath: strapi.pathOf(1) }));

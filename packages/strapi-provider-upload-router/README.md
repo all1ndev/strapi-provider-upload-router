@@ -11,7 +11,7 @@ forking any provider.
 - Image formats (thumbnail, small, medium, large) always go where their original went.
 - Deleting and signing use the route that stored the file, even after you change the rules.
 - Private routes get signed URLs; public routes keep plain URLs.
-- Ready-made tests: `inFolder('/private')`, `byMime()`, `byExt()`, `largerThan()`, and `and` / `or` /
+- Ready-made tests: `inFolder('/private/**')`, `byMime()`, `byExt()`, `largerThan()`, and `and` / `or` /
   `not` to combine them.
 
 ## Requirements
@@ -44,7 +44,7 @@ import {
 
 // Everything uploaded into the Media Library's top-level "private" folder, or any folder inside
 // it, goes to the private bucket; everything else to the public one.
-const inPrivateFolder = inFolder('/private');
+const inPrivateFolder = inFolder('/private/**');
 
 export default ({ env }) => ({
   upload: {
@@ -188,15 +188,15 @@ work anywhere.
 Ready-made tests, all importable from the package. Each returns a test you can pass to `test` or
 combine.
 
-| Helper                                 | Matches                                                                                 |
-| -------------------------------------- | --------------------------------------------------------------------------------------- |
-| `inFolder('/private')`                 | Files uploaded into a Media Library folder, named from the top, and its subfolders.     |
-| `byMime('image/*', 'application/pdf')` | Files whose MIME type is one of these; `type/*` matches a whole type. Case-insensitive. |
-| `byExt('pdf', '.docx')`                | Files with one of these extensions, with or without the dot. Case-insensitive.          |
-| `largerThan(50 * 1024 * 1024)`         | Files larger than this many bytes.                                                      |
-| `and(a, b, …)`                         | Files every test matches. Stops at the first miss.                                      |
-| `or(a, b, …)`                          | Files any test matches. Stops at the first match.                                       |
-| `not(a)`                               | Files the test doesn't match.                                                           |
+| Helper                                 | Matches                                                                                                         |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `inFolder('/private/**')`              | Files in a Media Library folder: `/private` alone, `/private/*` its direct subfolders, `/private/**` all of it. |
+| `byMime('image/*', 'application/pdf')` | Files whose MIME type is one of these; `type/*` matches a whole type. Case-insensitive.                         |
+| `byExt('pdf', '.docx')`                | Files with one of these extensions, with or without the dot. Case-insensitive.                                  |
+| `largerThan(50 * 1024 * 1024)`         | Files larger than this many bytes.                                                                              |
+| `and(a, b, …)`                         | Files every test matches. Stops at the first miss.                                                              |
+| `or(a, b, …)`                          | Files any test matches. Stops at the first match.                                                               |
+| `not(a)`                               | Files the test doesn't match.                                                                                   |
 
 Like the router, the combinators count only a literal `true` as a match. Helpers check their
 arguments when your config loads, so `byMime('pdf')` fails at startup, not on the first upload.
@@ -212,7 +212,7 @@ routes: [
 ];
 
 // Private: the "private" folder, plus every PDF anywhere.
-test: or(inFolder('/private'), byExt('pdf')),
+test: or(inFolder('/private/**'), byExt('pdf')),
 ```
 
 When routes are exact complements like these, `not()` keeps them in step. A `fallback` route is
@@ -220,33 +220,45 @@ the other way to catch everything the specific routes don't take.
 
 ### `inFolder()`
 
-`inFolder('/private')` makes a folder in the admin act as a private area: create a folder named
+`inFolder('/private/**')` makes a folder in the admin act as a private area: create a folder named
 `private` at the top level of the Media Library, and every file uploaded into it, or into any
 folder inside it, matches.
 
-- **Name a nested folder** with its path from the top: `inFolder('/clients/acme')`. A folder named
-  `private` inside another folder doesn't match `inFolder('/private')`.
-- **Only the folder itself:** `inFolder('/private', { subfolders: false })`.
-- **One path form: Strapi's `folderPath`, with names instead of path ids.** Where a file in
-  _clients → acme_ has `folderPath` `'/3/7'`, you write `'/clients/acme'`: a leading `/`, one name
-  per level, separated by `/`. Anything else fails at startup with the corrected call: a missing leading
-  `/`, a trailing `/`, `//`, a name with spaces at either end (Strapi doesn't allow those), or a
-  wildcard such as `'/private/*'` (subfolders are already included, and a folder name containing
-  `*` can't be targeted).
+The pattern is Strapi's `folderPath` with names instead of path ids: where a file in
+_clients → acme_ has `folderPath` `'/3/7'`, you write `'/clients/acme'`. A leading `/`, one name per
+level, and optionally a wildcard as the last segment:
+
+| Pattern         | Matches files in                                            |
+| --------------- | ----------------------------------------------------------- |
+| `'/private'`    | `private` only                                              |
+| `'/private/*'`  | the folders directly inside `private`, not `private` itself |
+| `'/private/**'` | `private` and every folder below it, at any depth           |
+
+**For a private area, use `/**`.** With `'/private'`, files uploaded into a subfolder someone
+creates later (say `/private/reports`) don't match, and with a `not(…)` public route they go to
+the public bucket.
+
+- Names start at the top of the Media Library: a folder named `private` inside another folder
+  doesn't match `'/private/**'`; write `'/docs/private/**'` for that one.
+- Anything else fails at startup with the corrected call: a missing leading `/`, a trailing `/`,
+  `//`, a name with spaces at either end (Strapi doesn't allow those), a wildcard anywhere but the
+  last segment (`'/private/*/reports'`), or the root alone (`'/'`, `'/**'`). A folder whose name
+  contains `*` can't be targeted.
 - **Looked up on each upload.** Strapi's `folderPath` holds path ids, so the helper finds the
   folder by name in the database (Strapi keeps names unique among siblings) and compares paths.
   Renaming or moving folders takes effect without a restart. Every route's test sees the same
-  file, so `inFolder('/private')` and `not(inFolder('/private'))` share one lookup per upload.
+  file, so `inFolder('/private/**')` and `not(inFolder('/private/**'))` (or any patterns on the same
+  folder) share one lookup per upload.
 - **Renaming or deleting the folder** turns the rule off: nothing matches until a folder with that
   name exists again. Files already stored stay where they are.
 - **Caching across uploads (`cacheMs`).** By default every upload queries the folders table again
-  (one small query per name in the path). `inFolder('/private', { cacheMs: 60_000 })` reuses the
+  (one small query per name in the path). `inFolder('/private/**', { cacheMs: 60_000 })` reuses the
   answer for a minute instead. Renaming, moving, deleting or creating the folder then takes up to
   that long to affect routing. Concurrent uploads share one query, and a failed query isn't kept.
   Each `inFolder()` call has its own cache, so build the test once and reuse it:
 
   ```ts
-  const inPrivateFolder = inFolder('/private', { cacheMs: 60_000 });
+  const inPrivateFolder = inFolder('/private/**', { cacheMs: 60_000 });
   // private route: test: inPrivateFolder    public route: test: not(inPrivateFolder)
   ```
 

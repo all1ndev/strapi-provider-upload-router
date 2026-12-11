@@ -8,45 +8,56 @@ const FOLDER_UID = 'plugin::upload.folder';
 
 /**
  * Folder lookups per uploaded file. The router hands every route's test the same frozen file
- * object, so `inFolder('/private')` and `not(inFolder('/private'))` on one upload share one lookup.
+ * object, so `inFolder('/private/**')` and `not(inFolder('/private/**'))` on one upload share one
+ * lookup (patterns on the same folder share it too).
  */
 const folderLookups = new WeakMap<object, Map<string, Promise<string | null>>>();
 
+/** Which files under the named folder match: the folder, its direct subfolders, or everything. */
+type FolderScope = 'folder' | 'children' | 'tree';
+
+type FolderPattern = { readonly names: readonly string[]; readonly scope: FolderScope };
+
 /**
- * Parses `inFolder()`'s path: the shape of Strapi's `folderPath` (`'/3/7'`) with folder names in
- * place of path ids (`'/clients/acme'`), each a name Strapi would accept for a folder. Anything else throws at
- * startup instead of silently matching nothing.
+ * Parses `inFolder()`'s pattern: the shape of Strapi's `folderPath` (`'/3/7'`) with folder names
+ * in place of path ids (`'/clients/acme'`), each a name Strapi would accept for a folder, plus an
+ * optional last segment `*` (folders directly inside) or `**` (the folder and everything below).
+ * Anything else throws at startup instead of silently matching nothing.
  */
-function parseFolderPath(path: string): readonly string[] {
+function parseFolderPattern(pattern: string): FolderPattern {
   const fail = (problem: string): never => {
-    throw routerError(`inFolder(${JSON.stringify(path)}): ${problem}`);
+    throw routerError(`inFolder(${JSON.stringify(pattern)}): ${problem}`);
   };
-  if (typeof path !== 'string') {
+  if (typeof pattern !== 'string') {
     throw routerError(
-      `inFolder(): the folder must be a string such as '/private' or '/clients/acme'.`,
+      `inFolder(): the folder must be a string such as '/private' or '/private/**'.`,
     );
   }
-  if (path === '/' || path === '') {
+  if (pattern === '' || pattern === '/' || pattern === '/*' || pattern === '/**') {
     fail(
-      `name a folder, such as '/private'. The root of the Media Library can't be routed by folder.`,
+      `name a folder, such as '/private/**'. The root of the Media Library can't be routed by folder.`,
     );
   }
-  if (!path.startsWith('/')) {
-    fail(`start the path with "/" (the top of the Media Library): inFolder('/${path}').`);
+  if (!pattern.startsWith('/')) {
+    fail(`start the path with "/" (the top of the Media Library): inFolder('/${pattern}').`);
   }
-  if (path.endsWith('/')) {
-    fail(`remove the trailing "/": inFolder('${path.replace(/\/+$/, '')}').`);
+  if (pattern.endsWith('/')) {
+    fail(`remove the trailing "/": inFolder('${pattern.replace(/\/+$/, '')}').`);
   }
-  const names = path.slice(1).split('/');
-  if (names.includes('')) {
+  const segments = pattern.slice(1).split('/');
+  if (segments.includes('')) {
     fail(`empty folder name between slashes ("//").`);
   }
-  // Strapi allows `*` in folder names, but here it's almost always a glob attempt that would
-  // otherwise look for a folder literally named "*" and silently match nothing.
+  const last = segments.at(-1);
+  const scope: FolderScope = last === '**' ? 'tree' : last === '*' ? 'children' : 'folder';
+  const names = scope === 'folder' ? segments : segments.slice(0, -1);
+  // Strapi allows `*` in folder names, but here it's a glob attempt that would otherwise look for
+  // a folder literally named "*" and silently match nothing.
   if (names.some((name) => name.includes('*'))) {
-    const parent = names.filter((name) => !name.includes('*'));
+    const plain = names.filter((name) => !name.includes('*'));
+    const base = plain.length === 0 ? '/private' : `/${plain.join('/')}`;
     fail(
-      `wildcards aren't supported. ${parent.length === 0 ? `inFolder('/private')` : `inFolder('/${parent.join('/')}')`} already includes subfolders; add { subfolders: false } for the folder alone.`,
+      `"*" and "**" are only allowed as the last segment: inFolder('${base}/*') for the folders directly inside, inFolder('${base}/**') for the folder and everything below.`,
     );
   }
   // Strapi's own folder-name rule: no spaces at the start or end.
@@ -56,7 +67,14 @@ function parseFolderPath(path: string): readonly string[] {
       `folder ${JSON.stringify(spaced)} starts or ends with a space, which Strapi doesn't allow in folder names.`,
     );
   }
-  return names;
+  return { names, scope };
+}
+
+/** Whether a file's `folderPath` falls within the folder at `path`, for the pattern's scope. */
+function inScope(folderPath: string, path: string, scope: FolderScope): boolean {
+  if (folderPath === path) return scope !== 'children';
+  if (scope === 'folder' || !folderPath.startsWith(`${path}/`)) return false;
+  return scope === 'tree' || !folderPath.slice(path.length + 1).includes('/');
 }
 
 /** The Media Library folder's `path` (e.g. '/1/4') for names from the top, or null if missing. */
@@ -124,8 +142,6 @@ function cachedLookup(
 }
 
 export type InFolderOptions = {
-  /** Also match files in folders inside it, at any depth. Default `true`. */
-  readonly subfolders?: boolean;
   /**
    * Reuse the folder lookup for this many milliseconds across uploads, instead of querying the
    * database on every upload. Folder renames, moves, deletions and creations then take up to this
@@ -135,21 +151,25 @@ export type InFolderOptions = {
 };
 
 /**
- * Matches files uploaded into a Media Library folder, named from the top of the library:
- * `'/private'` is the top-level folder "private", `'/docs/private'` the folder "private" inside
- * "docs". Includes its subfolders unless `subfolders: false`.
+ * Matches files uploaded into a Media Library folder. The pattern is Strapi's `folderPath` with
+ * names instead of path ids, optionally ending in a wildcard:
+ *
+ * - `'/private'`: files in the top-level folder "private" only.
+ * - `'/private/*'`: files in the folders directly inside it (not in "private" itself).
+ * - `'/private/**'`: files in "private" and every folder below it. Use this for a private area,
+ *   so files in subfolders created later still match.
  *
  * The folder is looked up when a file is uploaded (or at most every `cacheMs`), so renaming or
- * moving folders takes effect without a restart. If the folder doesn't exist, nothing matches. Moving a stored file into the
- * folder later doesn't move it between providers: routing happens only at upload.
+ * moving folders takes effect without a restart. If the folder doesn't exist, nothing matches.
+ * Moving a stored file into the folder later doesn't move it between providers: routing happens
+ * only at upload.
  */
-export function inFolder(folder: string, options: InFolderOptions = {}): RouteTest {
-  const names = parseFolderPath(folder);
-  const subfolders = options.subfolders ?? true;
+export function inFolder(pattern: string, options: InFolderOptions = {}): RouteTest {
+  const { names, scope } = parseFolderPattern(pattern);
   const cacheMs = options.cacheMs ?? 0;
   if (typeof cacheMs !== 'number' || !Number.isFinite(cacheMs) || cacheMs < 0) {
     throw routerError(
-      `inFolder(${JSON.stringify(folder)}): "cacheMs" must be a non-negative number of milliseconds.`,
+      `inFolder(${JSON.stringify(pattern)}): "cacheMs" must be a non-negative number of milliseconds.`,
     );
   }
   const lookup = cachedLookup(names, cacheMs);
@@ -158,8 +178,7 @@ export function inFolder(folder: string, options: InFolderOptions = {}): RouteTe
     const { folderPath } = file;
     if (typeof folderPath !== 'string' || folderPath === '/') return false;
     const path = await folderPathFor(file, key, () => lookup(context));
-    if (path === null) return false;
-    return folderPath === path || (subfolders && folderPath.startsWith(`${path}/`));
+    return path !== null && inScope(folderPath, path, scope);
   };
 }
 
