@@ -30,6 +30,15 @@ pnpm --filter playground start          # in another terminal
 cd apps/playground && E2E_EMAIL=you@example.com E2E_PASSWORD='…' node scripts/e2e.mjs
 ```
 
+Every route-test helper against real uploads (admin, API token, Users & Permissions user): start
+the playground with `E2E_MATCHERS_LOG` so it logs what each helper returns, then run the script with
+the same path:
+
+```sh
+E2E_MATCHERS_LOG=/tmp/matchers.jsonl pnpm --filter playground start          # in another terminal
+cd apps/playground && E2E_EMAIL=you@example.com E2E_PASSWORD='…' E2E_MATCHERS_LOG=/tmp/matchers.jsonl node scripts/e2e-matchers.mjs
+```
+
 ## Release
 
 From the repo root: `pnpm release` (runs `np` in the router package; see [NOTES.md](NOTES.md#np)).

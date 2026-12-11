@@ -10,6 +10,8 @@ import localProvider from '@strapi/provider-upload-local';
 import type { Core } from '@strapi/strapi';
 import * as fsProvider from 'test-provider-fs';
 
+import { withMatcherProbe } from '../src/e2e/matcher-probe';
+
 /**
  * Files uploaded into the Media Library's top-level "private" folder, or any folder inside it, go
  * to the private route; everything else is public.
@@ -20,7 +22,9 @@ const uploadRouter = {
   routes: [
     defineRoute({
       name: 'private',
-      test: inPrivateFolder,
+      // withMatcherProbe changes nothing unless Strapi runs with E2E_MATCHERS_LOG
+      // (scripts/e2e-matchers.mjs).
+      test: withMatcherProbe(inPrivateFolder),
       // Namespace import with a named init(): one of the module shapes the router accepts.
       provider: fsProvider,
       providerOptions: {

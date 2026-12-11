@@ -1,0 +1,214 @@
+// End-to-end check of every route-test helper against a running playground. Strapi must run with
+// E2E_MATCHERS_LOG set (src/e2e/matcher-probe.ts then logs what every helper returns per upload);
+// this script uploads files through the admin API, an API token and a Users & Permissions user,
+// and compares each logged result with the expected one.
+// Usage: E2E_EMAIL=… E2E_PASSWORD=… E2E_MATCHERS_LOG=<same file> node scripts/e2e-matchers.mjs [baseUrl]
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+
+const base = process.argv[2] ?? 'http://localhost:1337';
+const email = process.env.E2E_EMAIL;
+const password = process.env.E2E_PASSWORD;
+const probeLog = process.env.E2E_MATCHERS_LOG;
+if (!email || !password || !probeLog) throw new Error('Set E2E_EMAIL, E2E_PASSWORD and E2E_MATCHERS_LOG');
+const UID = 'api::e2e-entry.e2e-entry';
+writeFileSync(probeLog, '');
+
+const call = async (what, url, init = {}) => {
+  const response = await fetch(`${base}${url}`, init);
+  const text = await response.text();
+  const body = text === '' ? null : JSON.parse(text);
+  if (!response.ok) throw new Error(`${what}: ${response.status} ${text}`);
+  return body;
+};
+const jsonInit = (method, headers, body) => ({
+  method,
+  headers: { ...headers, 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+const appRequire = createRequire(path.join(process.cwd(), 'package.json'));
+const strapiRequire = createRequire(appRequire.resolve('@strapi/strapi/package.json'));
+const sharp = createRequire(strapiRequire.resolve('@strapi/upload/package.json'))('sharp');
+const solid = (width, height) =>
+  sharp({ create: { width, height, channels: 3, background: '#4a7' } }).png().toBuffer();
+const noise = (width, height) =>
+  sharp({
+    create: { width, height, channels: 3, background: '#000', noise: { type: 'gaussian', mean: 128, sigma: 60 } },
+  })
+    .png()
+    .toBuffer();
+const pdf = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n');
+
+// --- setup -----------------------------------------------------------------------------------
+const { data: login } = await call('admin login', '/admin/login', jsonInit('POST', {}, { email, password }));
+const admin = { authorization: `Bearer ${login.token}` };
+
+const folders = (await call('list folders', '/upload/folders?populate=parent&pageSize=1000', { headers: admin })).data;
+const folderNamed = async (name, parent) => {
+  const existing = folders.find((f) => f.name === name && (f.parent?.id ?? null) === parent);
+  if (existing) return existing.id;
+  return (await call(`create folder ${name}`, '/upload/folders', jsonInit('POST', admin, { name, parent }))).data.id;
+};
+const F = await folderNamed('e2e-matchers', null);
+const A = await folderNamed('a', F);
+const B = await folderNamed('b', A);
+// Leftovers from an earlier, interrupted run.
+const oldEntries = (await call('list entries', `/content-manager/collection-types/${UID}`, { headers: admin })).results;
+for (const old of oldEntries) await call('delete old entry', `/content-manager/collection-types/${UID}/${old.documentId}`, { method: 'DELETE', headers: admin });
+const oldTokens = (await call('list tokens', '/admin/api-tokens', { headers: admin })).data.filter((t) => t.name.startsWith('e2e-matchers-'));
+for (const old of oldTokens) await call('delete old token', `/admin/api-tokens/${old.id}`, { method: 'DELETE', headers: admin });
+if (oldEntries.length + oldTokens.length > 0) console.log(`removed leftovers: ${oldEntries.length} entries, ${oldTokens.length} tokens`);
+
+const entry = (await call('create entry', `/content-manager/collection-types/${UID}`, jsonInit('POST', admin, { title: 'e2e-matchers' }))).data;
+
+const token = (
+  await call('create api token', '/admin/api-tokens', jsonInit('POST', admin, { name: `e2e-matchers-${Date.now()}`, type: 'full-access', lifespan: null }))
+).data;
+const apiToken = { authorization: `Bearer ${token.accessKey}` };
+
+// End user: let the Authenticated role upload (restored afterwards), then register one.
+const roleList = await fetch(`${base}/users-permissions/roles`, { headers: admin });
+if (roleList.status === 404) {
+  throw new Error('the Users & Permissions plugin is not loaded (see NOTES.md, "pnpm workarounds")');
+}
+const authenticatedRole = (await roleList.json()).roles.find((r) => r.type === 'authenticated');
+const { role } = await call('get role', `/users-permissions/roles/${authenticatedRole.id}`, { headers: admin });
+const uploadPermission = role.permissions['plugin::upload'].controllers['content-api'].upload;
+const uploadWasEnabled = uploadPermission.enabled;
+const saveRole = (what) =>
+  call(what, `/users-permissions/roles/${authenticatedRole.id}`, jsonInit('PUT', admin, {
+    name: role.name,
+    description: role.description,
+    permissions: role.permissions,
+  }));
+uploadPermission.enabled = true;
+await saveRole('grant upload');
+const stamp = Date.now();
+const registered = await call('register end user', '/api/auth/local/register', jsonInit('POST', {}, {
+  username: `e2ematchers${stamp}`,
+  email: `e2e-matchers-${stamp}@example.com`,
+  password: 'Matchers-probe-1',
+}));
+const endUser = { authorization: `Bearer ${registered.jwt}` };
+
+// An admin with the Editor role.
+const adminRoles = (await call('list admin roles', '/admin/roles', { headers: admin })).data;
+const editorRole = adminRoles.find((r) => r.code === 'strapi-editor');
+const editorEmail = `e2e-matchers-editor-${Date.now()}@example.com`;
+const invited = (await call('create editor', '/admin/users', jsonInit('POST', admin, { firstname: 'Probe', email: editorEmail, roles: [editorRole.id] }))).data;
+const editorLogin = (await call('register editor', '/admin/register', jsonInit('POST', {}, {
+  registrationToken: invited.registrationToken,
+  userInfo: { firstname: 'Probe', password: 'Matchers-editor-1' },
+}))).data;
+const editor = { authorization: `Bearer ${editorLogin.token}` };
+
+// --- uploads ---------------------------------------------------------------------------------
+const adminUpload = async (name, buffer, type, folder, headers = admin) => {
+  const form = new FormData();
+  form.append('files', new Blob([buffer], { type }), name);
+  form.append('fileInfo', JSON.stringify({ name, folder }));
+  return (await call(`admin upload ${name}`, '/upload', { method: 'POST', headers, body: form }))[0];
+};
+const apiUpload = async (headers, name, buffer, type, relation) => {
+  const form = new FormData();
+  form.append('files', new Blob([buffer], { type }), name);
+  if (relation) {
+    form.append('ref', UID);
+    form.append('refId', entry.documentId);
+    form.append('field', relation);
+  }
+  return (await call(`api upload ${name}`, '/api/upload', { method: 'POST', headers, body: form }))[0];
+};
+
+const cases = [
+  { via: 'admin', folder: 'root', file: await adminUpload('probe-noise.png', await noise(1200, 800), 'image/png', null) },
+  { via: 'admin', folder: 'F', file: await adminUpload('Report.PDF', pdf, 'application/pdf', F) },
+  { via: 'admin', folder: 'a', file: await adminUpload('probe-notes.txt', Buffer.from('notes\n'), 'text/plain', A) },
+  { via: 'admin', folder: 'b', file: await adminUpload('tall.png', await solid(300, 1500), 'image/png', B) },
+  { via: 'admin', role: 'editor', folder: 'root', file: await adminUpload('editor-doc.txt', Buffer.from('ed\n'), 'text/plain', null, editor) },
+  { via: 'token', folder: 'api', relation: 'attachment', file: await apiUpload(apiToken, 'api-note.txt', Buffer.from('hi\n'), 'text/plain', 'attachment') },
+  { via: 'token', folder: 'api', relation: 'gallery', file: await apiUpload(apiToken, 'probe-gallery.png', await solid(1500, 300), 'image/png', 'gallery') },
+  { via: 'user', folder: 'api', file: await apiUpload(endUser, 'user-upload.txt', Buffer.from('mine\n'), 'text/plain') },
+];
+
+// --- expectations ----------------------------------------------------------------------------
+const expected = ({ via, role, folder, relation, file }) => {
+  const bytes = file.size * 1000;
+  const image = file.mime.startsWith('image/');
+  const inTree = ['F', 'a', 'b'].includes(folder);
+  const extPdf = file.ext.toLowerCase() === '.pdf';
+  return {
+    folderOnly: folder === 'F',
+    folderChildren: folder === 'a',
+    folderTree: inTree,
+    folderTreeCached: inTree,
+    folderA: folder === 'a',
+    folderMissing: false,
+    mimeImage: image,
+    mimePdf: file.mime === 'application/pdf',
+    extPdf,
+    extTxt: file.ext.toLowerCase() === '.txt',
+    nameProbe: /^probe-/i.test(file.name),
+    large: bytes > 100_000,
+    small: bytes < 100_000,
+    wide: (file.width ?? 0) > 1000,
+    tall: (file.height ?? 0) > 1000,
+    relation: relation !== undefined,
+    relationAttachment: relation === 'attachment',
+    relationGallery: relation === 'gallery',
+    relationOther: false,
+    admin: via === 'admin',
+    contentApi: via !== 'admin',
+    superAdmin: via === 'admin' && role !== 'editor',
+    editor: role === 'editor',
+    authenticated: via === 'user',
+    apiToken: via === 'token',
+    endUser: via === 'user',
+    bigImage: image && bytes > 100_000,
+    pdfOrTree: extPdf || inTree,
+    notAdmin: via !== 'admin',
+  };
+};
+
+const logged = new Map();
+for (const line of readFileSync(probeLog, 'utf8').split('\n')) {
+  if (line === '') continue;
+  const { name, results } = JSON.parse(line);
+  logged.set(name, results);
+}
+if (logged.size === 0) throw new Error(`${probeLog} is empty: is Strapi running with E2E_MATCHERS_LOG set to it?`);
+
+let failures = 0;
+const coverage = {};
+for (const c of cases) {
+  const actual = logged.get(c.file.name);
+  const want = expected(c);
+  if (actual === undefined) {
+    failures++;
+    console.log(`FAIL ${c.file.name}: no PROBE line`);
+    continue;
+  }
+  const wrong = Object.keys(want).filter((key) => actual[key] !== want[key]);
+  for (const key of Object.keys(want)) (coverage[key] ??= new Set()).add(want[key]);
+  const facts = `${c.via}${c.role ? ` (${c.role})` : ''}, ${c.folder}, ${c.file.mime}, ${Math.round(c.file.size)} KB${c.file.width ? `, ${c.file.width}x${c.file.height}` : ''}${c.relation ? `, ${c.relation}` : ''}`;
+  if (wrong.length === 0) console.log(`  ok  ${c.file.name} (${facts}): all ${Object.keys(want).length} matchers as expected`);
+  else {
+    failures++;
+    console.log(`FAIL ${c.file.name} (${facts}): ${wrong.map((k) => `${k}=${actual[k]} (want ${want[k]})`).join(', ')}`);
+  }
+}
+const oneSided = Object.entries(coverage).filter(([, values]) => values.size < 2).map(([key]) => key);
+console.log(`matchers seen both matching and not: ${Object.keys(coverage).length - oneSided.length}/${Object.keys(coverage).length}${oneSided.length ? ` (only one outcome: ${oneSided.join(', ')})` : ''}`);
+
+// --- cleanup ---------------------------------------------------------------------------------
+await call('delete files', '/upload/actions/bulk-delete', jsonInit('POST', admin, { fileIds: cases.map((c) => c.file.id), folderIds: [F] }));
+await call('delete editor', `/admin/users/${invited.id}`, { method: 'DELETE', headers: admin });
+await call('delete entry', `/content-manager/collection-types/${UID}/${entry.documentId}`, { method: 'DELETE', headers: admin });
+await call('delete token', `/admin/api-tokens/${token.id}`, { method: 'DELETE', headers: admin });
+await call('delete end user', `/content-manager/collection-types/plugin::users-permissions.user/${registered.user.documentId}`, { method: 'DELETE', headers: admin });
+uploadPermission.enabled = uploadWasEnabled;
+await saveRole('restore upload permission');
+console.log(failures === 0 ? '\ne2e-matchers passed' : `\ne2e-matchers failed: ${failures}`);
+process.exitCode = failures === 0 ? 0 : 1;

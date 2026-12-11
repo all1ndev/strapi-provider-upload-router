@@ -1,0 +1,73 @@
+import { appendFileSync } from 'node:fs';
+
+import {
+  and,
+  byExt,
+  byMime,
+  byName,
+  byRole,
+  byUploader,
+  forRelation,
+  fromAdmin,
+  fromContentApi,
+  imageLargerThan,
+  inFolder,
+  largerThan,
+  not,
+  or,
+  type RouteTest,
+  smallerThan,
+} from '@all1ndev/strapi-provider-upload-router';
+
+/**
+ * Every helper, as scripts/e2e-matchers.mjs expects them. The script uploads files whose expected
+ * result for each of these it knows, and compares.
+ */
+const probes: Readonly<Record<string, RouteTest>> = {
+  folderOnly: inFolder('/e2e-matchers'),
+  folderChildren: inFolder('/e2e-matchers/*'),
+  folderTree: inFolder('/e2e-matchers/**'),
+  folderTreeCached: inFolder('/e2e-matchers/**', { cacheMs: 60_000 }),
+  folderA: inFolder('/e2e-matchers/a'),
+  folderMissing: inFolder('/no-such-folder/**'),
+  mimeImage: byMime('image/*'),
+  mimePdf: byMime('APPLICATION/PDF'),
+  extPdf: byExt('pdf'),
+  extTxt: byExt('.TXT'),
+  nameProbe: byName(/^probe-/i),
+  large: largerThan(100_000),
+  small: smallerThan(100_000),
+  wide: imageLargerThan({ width: 1000 }),
+  tall: imageLargerThan({ height: 1000 }),
+  relation: forRelation('api::e2e-entry.e2e-entry'),
+  relationAttachment: forRelation('api::e2e-entry.e2e-entry', 'attachment'),
+  relationGallery: forRelation('api::e2e-entry.e2e-entry', 'gallery'),
+  relationOther: forRelation('api::other.other'),
+  admin: fromAdmin(),
+  contentApi: fromContentApi(),
+  superAdmin: byRole('strapi-super-admin'),
+  editor: byRole('strapi-editor'),
+  authenticated: byRole('authenticated'),
+  apiToken: byUploader(({ strategy }) => strategy === 'content-api-token'),
+  endUser: byUploader(
+    ({ strategy, user }) => strategy === 'users-permissions' && user !== undefined,
+  ),
+  bigImage: and(byMime('image/*'), largerThan(100_000)),
+  pdfOrTree: or(byExt('pdf'), inFolder('/e2e-matchers/**')),
+  notAdmin: not(fromAdmin()),
+};
+
+/**
+ * With `E2E_MATCHERS_LOG` set, wraps a route test so every upload also runs all the helpers above
+ * and appends `{ name, results }` as one JSON line to that file. Without it, returns the test as is.
+ */
+export function withMatcherProbe(test: RouteTest): RouteTest {
+  const log = process.env['E2E_MATCHERS_LOG'];
+  if (log === undefined || log === '') return test;
+  return async (file, context) => {
+    const results: Record<string, boolean> = {};
+    for (const [key, probe] of Object.entries(probes)) results[key] = await probe(file, context);
+    appendFileSync(log, `${JSON.stringify({ name: file.name, results })}\n`);
+    return test(file, context);
+  };
+}
