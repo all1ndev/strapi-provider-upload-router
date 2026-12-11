@@ -310,7 +310,11 @@ Apple Silicon Mac, Node 24.23.0, after `rm -rf .cache packages/*/dist`:
 | `pnpm vitest run` (99 tests)                | 2.69 s                                     | 2.43 s                 |
 | `pnpm pack:check`                           | about 30 s (first install of the temp app) | —                      |
 
-TS 7 supports `--build` with incremental build info. The ESLint cache is per file, so the release
+TS 7 supports `--build` with incremental build info. That build info (in `.cache/tsc/`) records
+the `dist/` files a package emitted, and TS 7's `tsc -b` doesn't notice when they're gone: with the
+build info present and `dist/` deleted it reports the packages as up to date and every dependant
+fails with TS6305 ("Output file … has not been built from source"). Delete both together, and CI
+caches both together (`.cache` plus `packages/*/dist`). The ESLint cache is per file, so the release
 `testScript` (`check:release`) and CI on `main` lint without it.
 
 ### Observations from the end-to-end run

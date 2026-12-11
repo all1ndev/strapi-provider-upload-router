@@ -55,10 +55,14 @@ jobs:
           restore-keys: |
             pnpm-${{ runner.os }}-${{ steps.versions.outputs.pnpm }}-node${{ matrix.node }}-
 
-      - name: Cache tool caches (.cache)
+      # tsc's build info in .cache/ records the dist/ files it emitted. Restoring it without them
+      # makes `tsc -b` treat the packages as built and fail with TS6305, so cache them together.
+      - name: Cache tool caches (.cache) and tsc output (dist)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .cache
+          path: |
+            .cache
+            packages/*/dist
           key: tools-${{ runner.os }}-node${{ matrix.node }}-${{ hashFiles('pnpm-lock.yaml', '**/tsconfig*.json', 'eslint.config.ts', 'tooling/eslint-config/index.ts', 'prettier.config.ts', '.prettierignore') }}-${{ github.sha }}
           restore-keys: |
             tools-${{ runner.os }}-node${{ matrix.node }}-${{ hashFiles('pnpm-lock.yaml', '**/tsconfig*.json', 'eslint.config.ts', 'tooling/eslint-config/index.ts', 'prettier.config.ts', '.prettierignore') }}-
