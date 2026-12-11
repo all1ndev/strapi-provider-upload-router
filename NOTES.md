@@ -1,0 +1,344 @@
+# Notes
+
+Working notes for `@all1ndev/strapi-provider-upload-router`: what Strapi actually does, the
+versions this was built and tested against, the workarounds the strict tooling needed, and timings.
+
+## Versions built and tested against
+
+Checked with `pnpm view <pkg> version` on 2026-12-04.
+
+| Tool                                                                          | Version                    | Note                                                                                                               |
+| ----------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Strapi (`@strapi/strapi`, `@strapi/upload`, `@strapi/utils`, `@strapi/types`) | 5.65.0                     | engines: Node `>=22.0.0 <=26.x.x`                                                                                  |
+| Node                                                                          | 24.23.0 (mise), CI also 26 | our minimum is 24                                                                                                  |
+| pnpm                                                                          | 12.26.0                    | pinned in `mise.toml` and `packageManager`                                                                         |
+| mise                                                                          | 2026.12.2                  | 2026.11.10 could not verify pnpm 12.26.0's GitHub release attestation (new signer identity); upgraded via Homebrew |
+| TypeScript                                                                    | 7.0.2                      | build + type-check (`tsc -b`)                                                                                      |
+| TypeScript 6                                                                  | 6.0.3                      | typescript-eslint only (catalog `ts6`)                                                                             |
+| TypeScript (Strapi's own)                                                     | 5.9.3                      | `@strapi/typescript-utils` compiles the playground with it                                                         |
+| Vitest / `@vitest/coverage-v8`                                                | 5.1.2                      | needs `vite` (8.4.1) as an explicit peer                                                                           |
+| ESLint                                                                        | 10.16.0                    | `.ts` config loaded natively with `--flag unstable_native_nodejs_ts_config` (no jiti)                              |
+| typescript-eslint                                                             | 8.74.0                     | peer `typescript >=4.8.4 <6.1.0`                                                                                   |
+| `@eslint/js`                                                                  | 10.0.1                     |                                                                                                                    |
+| Prettier                                                                      | 3.10.2                     |                                                                                                                    |
+| eslint-config-prettier                                                        | 10.1.9                     |                                                                                                                    |
+| np                                                                            | 12.1.1                     |                                                                                                                    |
+| `@tsconfig/strictest` / `@tsconfig/node24`                                    | 2.0.9 / 24.0.6             | both work with TS 7 and 6                                                                                          |
+| `@types/node`                                                                 | 24.19.4                    | matches the Node 24 minimum                                                                                        |
+
+`module` is **`node20`** (with `moduleResolution: nodenext`), at the maintainer's request instead of
+`NodeNext`. It is valid in TS 7.0.2, 6.0.3 and Strapi's 5.9.3, and lets CommonJS files import ESM-only
+packages (`require(esm)`), which the playground relies on.
+
+## Strapi internals (source of truth for the design)
+
+**Checked against Strapi tag `v5.65.0` (commit `dc647a3b38`).** A peer Claude Code session with a
+fork of `strapi/strapi` read every file with `git show v5.65.0:<path>` (the fork's `develop` was at
+`501f57f242`, 94 commits ahead; between the tag and that commit `packages/core/upload/server` only
+changes `routes/content-api.ts`, which is irrelevant here). The fork was not modified. All paths
+below are relative to the Strapi repo root; `upload/` means `packages/core/upload/server/src/`.
+
+### 1. Loading and wrapping the provider
+
+`upload/register.ts:68-134`:
+
+- `providerName = String(config.provider ?? '').toLowerCase()` (`:71`).
+- `require.resolve(\`@strapi/provider-upload-${providerName}\`)`; on `MODULE_NOT_FOUND` it uses the
+raw (lowercased) name (`:78-92`). **There is no `strapi-provider-upload-<name>`step.** So the full
+scoped name`@all1ndev/strapi-provider-upload-router`works as`provider`, as long as it is
+  lowercase (it is).
+- `provider = require(modulePath)` (`:95`), resolved **from `@strapi/upload`'s own location**. Under
+  pnpm's isolated layout with no hoisting, `@strapi/upload` cannot see the app's dependencies; see
+  "pnpm workarounds" below.
+- `provider.init(providerOptions)` (`:106`), synchronous, not awaited.
+- Throws if the instance has no `delete` (`:108`), or neither `upload` nor `uploadStream` (`:112`);
+  warns if it has no `uploadStream` (`:118`).
+- Every function member is wrapped as
+  `async (file, options = actionOptions[methodName]) => providerInstance[methodName](file, options)`
+  (`:126-132`); non-function members are dropped. The default only applies when the caller passes
+  no second argument (`checkFileSize` always gets `{ sizeLimit }`, `replace`/`replaceStream` get
+  the old file).
+- The wrapper object's prototype is `baseProvider` (`:134`, `:137-155`): `extend`,
+  `checkFileSize` (below), `getSignedUrl(file) { return file; }`, `isPrivate() { return false; }`.
+
+Default `checkFileSize` (`upload/register.ts:141-148`):
+
+```ts
+checkFileSize(file: InputFile, { sizeLimit }: { sizeLimit: number }) {
+  if (sizeLimit && kbytesToBytes(file.size) > sizeLimit) {
+    throw new PayloadTooLargeError(
+      `${file.originalFilename} exceeds size limit of ${bytesToHumanReadable(sizeLimit)}.`,
+      { code: 'SizeLimitExceeded', limit: sizeLimit } satisfies UploadTooLargeDetails
+    );
+  }
+},
+```
+
+`file.size` is in KB, `sizeLimit` in bytes. In v5.65.0 the files passed to `checkFileSize`
+(`upload.ts:496`, `:572`) come from `formatFileInfo` and have **no `originalFilename`**, so the
+default prints `"undefined exceeds size limit of …"`. The router reproduces the check and error
+(class, `code`, `limit`) but names the file with `file.name` when `originalFilename` is missing,
+as `@strapi/provider-upload-local` does (`packages/providers/upload-local/src/index.ts:62-77`).
+
+### 2. `require()` vs `import()`, export shape
+
+`require()` (`register.ts:95`), reading **only `mod.init`** with no `.default` interop. The type
+docs say the same (`packages/core/types/src/providers/upload.ts:120-121`). On Node 24,
+`require()` of an ESM module returns its namespace object, so the named `export function init`
+is what Strapi sees. `export default { init }` is also exported for tools that read `default`.
+No `module.exports` interop export is needed.
+
+### 3. Is `init` async?
+
+No. `register.ts:106` calls it synchronously and immediately reads `.delete` off the result, so
+an async `init` fails with "doesn't implement the delete method". The router's `init` and every
+child's `init` are synchronous; a child `init` that returns a thenable makes the router throw.
+
+### 4. `upload` vs `uploadStream`
+
+`upload/services/provider.ts:12-34`: if the provider has `uploadStream`, Strapi sets
+`file.stream = file.getStream()` and calls it; otherwise it sets
+`file.buffer = await streamToBuffer(file.getStream())` and calls `upload`. Afterwards it deletes
+`stream`/`buffer`/`filepath`. Data-transfer restore (see 8) also calls `uploadStream` if present,
+else `upload`, with `stream` or `buffer` on the object.
+
+### 5. Image formats
+
+`upload/services/upload.ts:368-417` (`uploadImage`):
+
+1. `queueConcurrentOperation(uploadPromises, getService('provider').upload(fileData))` (`:398`).
+   This starts the original's upload **synchronously, before any format exists**. The service's
+   `upload` runs synchronously up to the call into the provider wrapper, which calls the router's
+   `uploadStream`/`upload` synchronously.
+2. `generateThumbnail` then queue its upload (`:401-405`).
+3. `generateResponsiveFormats` (sequential resize), then queue each upload (`:407-413`).
+4. `await Promise.all(uploadPromises)` (`:416`). All uploads run **concurrently**.
+
+Hash patterns (`upload/services/image-manipulation.ts`): thumbnail `thumbnail_${file.hash}`
+(`:140-142`), responsive `${key}_${file.hash}` (`:261-262`), default breakpoints
+`{ large: 1000, medium: 750, small: 500 }` (`:219`, keys are configurable so they may contain
+`_`). Original hashes are `${slug(name)}_${10 random hex chars}` (`:336-341`), so an original can
+itself start with `thumbnail_` / `small_` etc.
+
+Format file objects (`resizeFileTo`, `image-manipulation.ts:115-130`) have only `name`, `hash`,
+`ext`, `mime`, `filepath`, `path`, `getStream`, `width`, `height`, `size`, `sizeInBytes`.
+**No `folder`, no `folderPath`**, no `alternativeText`/`caption`.
+
+**Router consequence:** the original always reaches the router before its formats, so the router
+records `originalHash → Promise<routeName>` synchronously when the original arrives, and a format
+finds its original by trying every `_`-split suffix of its hash against that map (handles
+breakpoint keys containing `_`). Originals are recognised by carrying a `folderPath` key, which
+`formatFileInfo` always sets (`upload.ts:228`) and formats never have.
+
+### 6. Formats' `provider_metadata`
+
+Yes. `setFormat` (`upload.ts:358-360`) stores the very object the provider received, so everything
+the router sets on it (`url`, `provider_metadata`) lands in the `formats` JSON. `remove`
+(`upload.ts:768-784`) calls `provider.delete(file)` and then `provider.delete(format)` for each
+stored format, **only if `file.provider === config.provider`** (`:772`).
+
+### 7. `folder` / `folderPath` at upload time
+
+`formatFileInfo` (`upload.ts:222-234`): `folder: fileInfo.folder` (numeric folder id or undefined),
+`folderPath: await fileService.getFolderPath(fileInfo.folder)`. `getFolderPath`
+(`upload/services/file.ts:272-283`) returns `'/'` for the root or the folder's `path`. Folder
+paths are built from `pathId`s (`upload/services/folder.ts:32-50`): `pathId` is a global
+`max + 1` counter (not the db id), and the path is `/<pathId>/<pathId>…`, e.g. `/1/4`. Folder
+**names never appear**. README documents this.
+
+### 8. Every provider method this version calls
+
+- `checkFileSize(file, { sizeLimit })`: `upload/services/provider.ts:9`, only for originals
+  (`upload.ts:496` upload, `:572` replace). Never for formats, never in data-transfer. It gets the
+  same object later passed to `upload`/`uploadStream` (`upload.ts:496-501`).
+- `uploadStream` / `upload`: `provider.ts:15-26`; data-transfer
+  `packages/core/data-transfer/src/strapi/providers/local-destination/assets-destination-writable.ts:78-95`.
+- `replaceStream(newFile, oldFile)` / `replace(newFile, oldFile)`: `provider.ts:36-66`; preferred
+  order `replaceStream` > `replace` > fallback `delete(old)` then `upload(new)`.
+- `delete`: `upload.ts:478, 603, 773, 780`; data-transfer `local-destination/index.ts:163,166`.
+- `getSignedUrl(file)`: `upload/services/file.ts:296-321` (`signFileUrls`), only when
+  `isPrivate()` and `file.provider === config.provider`; also for each format. Richtext/blocks
+  URLs are signed through the same function with a stub file `{ url, hash, ext, provider }`
+  built from the URL (`upload/services/extensions/utils.ts:148-152`); a URL counts as "ours" only
+  if `getSignedUrl` returns a different URL (`:178`).
+- `isPrivate()`: `file.ts:299`; `services/extensions/index.ts:6` (read **once at bootstrap** to
+  decide whether to register the richtext/blocks signing middleware); `services/metrics.ts:5`;
+  `migrations/unsign-richtext-and-blocks-urls.ts:144`; data-transfer
+  `local-source/assets.ts:77`, `utils/project-settings-logos.ts:92-94`.
+- `extend`: base provider only.
+
+No other optional hooks. Members must be omitted rather than set to `undefined`
+(`packages/core/types/src/providers/upload.ts:95-96`); the router only defines `uploadStream`,
+`replace` and `replaceStream` when at least one child can serve them.
+
+### 9. Replace flow
+
+`upload.ts` `replace()` (`:572-615`): `checkFileSize(fileData)` **before** the hash is reset
+(`:572`), then `hash`/`ext` are set to the old file's (`:575-578`, so URLs and format hashes stay
+the same), `folderPath` kept unless a folder is sent (`:583-585`). If
+`dbFile.provider === config.provider`: images go through `replaceImage` (`:425-484`): the main
+`replace(fileData, oldFile)` starts **synchronously before** the formats are generated (`:449`);
+each new format is `replace(newFormat, oldFormat)` if the old file had that key, else
+`upload(newFormat)`; old keys missing from the new image are `delete`d. Non-images:
+`replace(fileData, dbFile)` then `delete` every old format (`:599-607`). If the provider differs,
+the new file is uploaded and the old object is **not** deleted (`:608-613`).
+
+**Router consequence:** the per-file route decided in `checkFileSize` is memoised per file
+_object_ (WeakMap), not per hash, because the hash changes between `checkFileSize` and
+`replace`. A replaced file re-runs the tests (it is new content). If the new route equals the
+stored route and the child has `replace`/`replaceStream`, the router delegates; otherwise it
+deletes the old object from its stored route and uploads the new one to the new route.
+
+### 10. Errors shown in the admin
+
+`packages/core/core/src/middlewares/errors.ts:22-47` and `src/services/errors.ts:4-75`:
+`errors.ApplicationError` (and subclasses) from `@strapi/utils` are returned with their message
+(status 400, or the mapped status, e.g. `PayloadTooLargeError` → 413). Anything else becomes a
+generic 500. `instanceof` needs the **same** `@strapi/utils` copy as the app, so it is a
+`peerDependency` of the router.
+
+### Data-transfer (`strapi transfer` / `strapi import`)
+
+- Restore (`assets-destination-writable.ts:53-136`) calls the wrapped `uploadStream`/`upload`
+  directly with the **source row** as the file (main files carry `folderPath`, `mime`, the
+  source's `provider` and `provider_metadata`; formats carry the stored format object plus
+  `type`, `id` and `mainHash`). It writes back **only `url`** (and `provider`), so the
+  `provider_metadata` the router sets is lost; the restored row keeps the source's
+  `provider_metadata`. Formats and originals are uploaded in no guaranteed order.
+- `#deleteAllAssets` (`local-destination/index.ts:142-169`) calls `delete` on **every** row and
+  format, whatever its `provider` column says.
+
+**Router consequences:** data-transfer formats find their original by `mainHash` and wait (with a
+timeout) for it to be routed. After a transfer, delete/sign use whatever router metadata came
+from the source; rows without it go to `legacyRoute`. A transfer into a router app without
+`legacyRoute` fails in `#deleteAllAssets` if there are pre-router rows; the README says to set
+`legacyRoute` before importing.
+
+### Files whose `provider` column is not the router
+
+Strapi never calls the current provider for them in the normal flows (`upload.ts:772` delete,
+`file.ts:303` sign, `upload.ts:592`/`608-613` replace). So `legacyRoute` only takes effect for
+rows whose `provider` column has been changed to `@all1ndev/strapi-provider-upload-router`; the
+README's migration section says to update that column.
+
+## pnpm workarounds
+
+Settings checked against the pnpm 12.26.0 docs; spellings that changed: `pmOnFail: error` replaces
+`packageManagerStrict*` / `managePackageManagerVersions`; `allowBuilds` (map) replaces
+`onlyBuiltDependencies`. `pnpm install` prints no unknown-setting warnings; `pnpm config list` shows
+every key; `pnpm doctor` passes (its only warnings are about the machine's global bin dir). With
+`CI=true` pnpm keeps `virtualStoreType: global`; the global virtual store lives in
+`<pnpm store path>/links`, so CI caches the single store path.
+
+Every fix below is scoped to one package; no global setting was loosened.
+
+| Fix                                                                                                                                     | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vite` as an explicit devDependency next to `vitest`                                                                                    | `autoInstallPeers: false`; vite is a required peer of Vitest 5.                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `packageExtensions` `@lazy-node/types-path@1` + `ts-toolbelt`                                                                           | `@strapi/utils` → … → `ts-type` has a required peer on `ts-toolbelt` that nobody provides.                                                                                                                                                                                                                                                                                                                                                                                            |
+| `packageExtensions` `@strapi/utils@5` + `@types/lodash`, `@types/http-errors`                                                           | Its `.d.ts` files import them without the `@types` deps, so `skipLibCheck: false` fails (TS7016).                                                                                                                                                                                                                                                                                                                                                                                     |
+| `packageExtensions` `@strapi/permissions@5` + `@types/lodash`; `@strapi/logger@5` + `logform`; `@strapi/types@5` + `@types/koa__router` | Same problem in the declarations `@strapi/types` pulls in.                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `packageExtensions` `@typescript-eslint/types@8` peer `typescript`                                                                      | Its `.d.ts` files import `typescript` without declaring it; as a peer it resolves to the lint TS 6.                                                                                                                                                                                                                                                                                                                                                                                   |
+| `packageExtensions` `@strapi/upload@5` optional peer on the router                                                                      | Strapi `require()`s the provider from `@strapi/upload`'s location (`register.ts:80-95`); in the global virtual store that is outside the app. The README documents this for users.                                                                                                                                                                                                                                                                                                    |
+| `packageExtensions` `@strapi/admin@5` + `@radix-ui/react-tooltip` 1.1.7, `prismjs` 1.30.0                                               | `strapi build` aliases a fixed module list resolved from `@strapi/admin` (`@strapi/strapi` `dist/src/node/core/admin-vite-alias-modules.js`), which doesn't declare these two. Versions = the ones `@strapi/design-system` / `@strapi/content-manager` use.                                                                                                                                                                                                                           |
+| `packageExtensions` `@strapi/strapi@5` + `@strapi/design-system` 2.3.1                                                                  | The same alias code resolves the CodeMirror singletons from `@strapi/design-system`, looked up from `@strapi/strapi`, which doesn't declare it; the aliases are skipped but the modules stay in `resolve.dedupe`, so the admin build fails.                                                                                                                                                                                                                                           |
+| `packageExtensions` `@strapi/design-system@2` + `@codemirror/language`, `commands`, `lint`                                              | Three of those singletons are only transitive deps of the design system. Versions already in the tree.                                                                                                                                                                                                                                                                                                                                                                                |
+| `packageExtensions` `@strapi/core@5` peer `@strapi/strapi`                                                                              | `get-enabled-plugins.js:64-69` resolves internal plugins via `require.resolve('@strapi/strapi/package.json')` without declaring it. A _dependency_ created a second `@strapi/strapi` copy; a _peer_ links the app's own copy (verified).                                                                                                                                                                                                                                              |
+| `peerDependencyRules.allowedVersions` `'@base-ui/react>date-fns': '2'`                                                                  | `@base-ui/react`'s **optional** `date-fns ^4` peer sees the design system's `date-fns` 2.30.0; that's what stock Strapi runs.                                                                                                                                                                                                                                                                                                                                                         |
+| Playground has no `typescript` devDependency                                                                                            | Its TS 6 broke react-intl's optional `typescript ^4.7 \|\| 5` peer; Strapi builds with its own 5.9.3 anyway.                                                                                                                                                                                                                                                                                                                                                                          |
+| `trustPolicyExclude`: `react-redux@8.1.3`, `webpack-dev-middleware@7.4.6`                                                               | **Approved by the maintainer on 2026-12-04.** `trustPolicy: no-downgrade` flags both as possible takeovers. react-redux 8.1.3 (via `@strapi/plugin-users-permissions`) was published 2023-10-01 by a Redux maintainer without provenance, after 8.1.2 had it; webpack-dev-middleware 7.4.6 (via `@strapi/strapi`) was published 2026-09-03 by its usual maintainer. Found with a scan on a throwaway copy of the workspace; nothing else in the tree is flagged. Exact versions only. |
+| Playground scaffolded **outside** the repo                                                                                              | `create-strapi-app@5.65.0` pins `@vercel/detect-agent@1.2.7`, also flagged by the trust policy. The maintainer chose to run `pnpm dlx create-strapi@5.65.0` in a temp dir (outside our policy, `--no-install`) and move the app in. Only the scaffolder needs that package.                                                                                                                                                                                                           |
+| Playground: `react`, `react-dom`, `react-router-dom`, `styled-components` exact versions instead of `catalog:`                          | `strapi build` validates these with semver and rejects `catalog:`. Same versions as the catalog.                                                                                                                                                                                                                                                                                                                                                                                      |
+| `allowBuilds`: `better-sqlite3`, `sharp`, `@swc/core`, `esbuild` (`core-js-pure: false`)                                                | What the Strapi generator allowed; `core-js-pure`'s postinstall is only a banner.                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `minimumReleaseAge: 1440`, no excludes                                                                                                  | Strapi 5.65.0 (2026-12-02) is old enough. Use a scoped `minimumReleaseAgeExclude` (e.g. `'@strapi/*'`) for a day-0 Strapi, never a lower global value.                                                                                                                                                                                                                                                                                                                                |
+
+## TypeScript 7 / ESLint (TS 6) split
+
+- **typescript-eslint 8.74.0 doesn't support TS 7** (`peerDependencies.typescript: >=4.8.4 <6.1.0`,
+  checked 2026-12-04 on `latest`). `tooling/eslint-config` owns ESLint, typescript-eslint,
+  eslint-config-prettier and its own `typescript@6.0.3` (catalog `ts6`); pnpm resolves
+  typescript-eslint's peer from there. `tooling/eslint-config/test/typescript-version.test.ts` proves the
+  parser loads 6.x. **Remove when typescript-eslint supports TS 7**: drop the `ts6` typescript from
+  the tooling package and use one version everywhere.
+- The tsconfigs are valid in TS 7.0.2, 6.0.3 and 5.9.3, so no TS-7-only layer was needed.
+- **TS 7 doesn't rewrite `.ts` specifiers in `.d.ts` output** (`rewriteRelativeImportExtensions` only
+  affects `.js`). `dist/*.js` contains only `.js` specifiers (checked by `pnpm pack:check`); the `.d.ts`
+  files keep `./types.ts`. TypeScript resolves those to the `.d.ts` files: the pack check type-checks a
+  consumer with TS 7 and TS 6 under `nodenext`, `node20` and `bundler`.
+- Test projects (`noEmit`) set `allowImportingTsExtensions: true` and
+  `rewriteRelativeImportExtensions: false`: tests import `../src/*.ts` from another project, which TS
+  refuses to rewrite (TS2878).
+- Type tests avoid `@ts-expect-error` (not allowed in the router package): negative cases use
+  `expectTypeOf<…>().not.toExtend<…>()`.
+- Router types build on `@strapi/types` `Providers.Upload.*` (maintainer's request). It is an
+  **optional peer** (types only). Strapi's `ActionOptions` is `Record<string, any>`, the only `any` in
+  the public types, and it comes from Strapi. The router's own methods take `RouterFile` (only `hash`
+  required), wider than Strapi's `ProviderFile`, because plugins, data-transfer and rich-text signing
+  pass files with fewer fields; a type test proves it still satisfies `Providers.Upload.Provider`.
+- **Strapi runtime code is loaded with `require()`** (maintainer's note: Strapi's published ESM
+  builds are broken). `src/strapi.ts` does `createRequire(import.meta.url)('@strapi/utils')`, typed with
+  a type-only import. `@strapi/utils`' error classes brand `Symbol.hasInstance`, so `instanceof`
+  also works across copies.
+- **Playground tsconfig** extends the strict base. Overrides, all for Strapi: `verbatimModuleSyntax:
+false` (files emit as CommonJS), `isolatedDeclarations: false` + no declarations (inferred config
+  factories), `skipLibCheck: true` (Strapi's own `.d.ts`), `sourceMap: false` (Strapi loads every
+  file in `dist/config`, including `.js.map`). Strapi's generated `config/database.ts` was trimmed
+  to SQLite only: its mysql/postgres branches fail `exactOptionalPropertyTypes`.
+
+## Caching and timings
+
+All caches live in `.cache/` (`tsc` build info, ESLint `content` cache, Prettier `content` cache,
+Vitest `cacheDir`, Node's compile cache via `NODE_COMPILE_CACHE` in `mise.toml`). Measured on an
+Apple Silicon Mac, Node 24.23.0, after `rm -rf .cache packages/*/dist`:
+
+| Step                                        | Cold                                       | Warm (nothing changed) |
+| ------------------------------------------- | ------------------------------------------ | ---------------------- |
+| `pnpm typecheck` (`tsc -b`, all 7 projects) | 6.93 s                                     | 0.20 s                 |
+| `pnpm lint`                                 | 6.29 s                                     | 0.85 s                 |
+| `pnpm format:check`                         | 0.71 s                                     | 0.25 s                 |
+| `pnpm vitest run` (99 tests)                | 2.69 s                                     | 2.43 s                 |
+| `pnpm pack:check`                           | about 30 s (first install of the temp app) | —                      |
+
+TS 7 supports `--build` with incremental build info. The ESLint cache is per file, so the release
+`testScript` (`check:release`) and CI on `main` lint without it.
+
+### Observations from the end-to-end run
+
+- `apps/playground/scripts/e2e.mjs` runs against `pnpm start` through the admin API the Media
+  Library uses: two 1200×800 PNGs (one per route) plus a text file, checks every format landed with
+  its original and has router metadata, the listing shows signed URLs for the private route and plain
+  ones for the public route, and deleting removes the original and all formats from disk. **Passed on
+  Strapi 5.65.0.**
+- Strapi 5.65.0 signs list and single-file responses **twice per file per request**, passing the
+  already-signed URL the second time. Real providers re-sign from the URL path, so it's harmless;
+  `test-provider-fs` now does the same.
+
+## np
+
+np doesn't support monorepos, so it runs from the package: root `pnpm release` →
+`pnpm --dir packages/strapi-provider-upload-router exec np`. Package config (`"np"` in its
+`package.json`):
+
+- `cleanup: false`: np's cleanup deletes `node_modules` and reinstalls, which is wrong inside a pnpm
+  workspace.
+- `testScript: release:check` → root `check:release` (format:check, **uncached** lint, `tsc -b`,
+  tests with coverage, pack check).
+- `branch: main`: np can't infer the default branch without a remote.
+- `packageManager` is set in the package too, so np picks pnpm.
+- `prepack: tsc -b`, so the tarball always contains a fresh `dist`.
+
+`np --preview patch` was run in a committed throwaway clone (this repo has no commits yet). It passed
+the git and package checks, proposed 0.0.0 → 0.0.1, listed `LICENSE`, `package.json`, `README.md` (+
+`dist`, which is gitignored and built by `prepack`), and stopped at **"You must be logged in. Use `npm
+login`"**, expected without credentials. In the same clone, `release:check` and the playground's
+`strapi build` passed, and the tests and pack check also passed on Node 26.
+
+The first version of a scoped package has to be published interactively (`npm login`, then
+`pnpm release`), which `publishConfig.access: public` covers. Tags are plain `vX.Y.Z` (one published
+package). np opens a prefilled GitHub release draft; use GitHub releases as the changelog.
+
+### Not verified here
+
+- The GitHub Actions workflow hasn't run yet (no remote). Its steps were run locally: frozen
+  install, format, cached and uncached lint, `tsc -b`, coverage, pack check, playground build, on
+  Node 24 and 26 (via `MISE_NODE_VERSION`).

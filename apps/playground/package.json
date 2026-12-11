@@ -1,0 +1,43 @@
+{
+  "name": "playground",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A Strapi application",
+  "scripts": {
+    "build": "strapi build",
+    "console": "strapi console",
+    "deploy": "strapi deploy",
+    "dev": "strapi develop",
+    "develop": "strapi develop",
+    "start": "strapi start",
+    "strapi": "strapi"
+  },
+  "dependencies": {
+    "@all1ndev/strapi-provider-upload-router": "workspace:*",
+    "@strapi/database": "catalog:",
+    "@strapi/plugin-cloud": "catalog:",
+    "@strapi/plugin-users-permissions": "catalog:",
+    "@strapi/provider-upload-local": "catalog:",
+    "@strapi/strapi": "catalog:",
+    "@strapi/utils": "catalog:",
+    "better-sqlite3": "catalog:",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-router-dom": "6.30.6",
+    "styled-components": "6.7.0",
+    "test-provider-fs": "workspace:*"
+  },
+  "devDependencies": {
+    "@strapi/types": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:"
+  },
+  "engines": {
+    "node": ">=24 <=26.x.x"
+  },
+  "strapi": {
+    "uuid": "194a5e4c-195f-406d-a434-9166e5042661",
+    "installId": "f3c7ed3fa204e7d8c593833895fba075dee85069bb1cd7ca26a23b899f31e179"
+  }
+}

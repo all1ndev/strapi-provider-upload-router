@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": true,
+    "declaration": false,
+    "declarationMap": false,
+    "isolatedDeclarations": false,
+    "rewriteRelativeImportExtensions": false,
+    "tsBuildInfoFile": "../../.cache/tsc/eslint-config.tsbuildinfo",
+    "allowImportingTsExtensions": true
+  },
+  "include": ["*.ts", "test/*.ts"]
+}

@@ -1,0 +1,184 @@
+packages:
+  - packages/*
+  - apps/*
+  - tooling/*
+
+# ---------------------------------------------------------------------------
+# node_modules layout: global virtual store, isolated linker, no hoisting
+# ---------------------------------------------------------------------------
+virtualStoreType: global
+nodeLinker:
+  type: isolated
+  hoist:
+    public: []
+    private: []
+shamefullyHoist: false
+hoistWorkspacePackages: false
+
+# ---------------------------------------------------------------------------
+# Peers
+# ---------------------------------------------------------------------------
+strictPeerDependencies: true
+autoInstallPeers: false
+resolvePeersFromWorkspaceRoot: false
+
+# Strapi's design system gives @base-ui/react its own date-fns 2 for base-ui's *optional*
+# date-fns ^4 peer. That is what stock Strapi runs; allow exactly this pair.
+peerDependencyRules:
+  allowedVersions:
+    '@base-ui/react>date-fns': '2'
+
+# ---------------------------------------------------------------------------
+# Engines and package manager
+# ---------------------------------------------------------------------------
+engineStrict: true
+pmOnFail: error
+verifyDepsBeforeRun: error
+
+# ---------------------------------------------------------------------------
+# Workspace
+# ---------------------------------------------------------------------------
+linkWorkspacePackages: false
+saveWorkspaceProtocol: rolling
+catalogMode: strict
+
+# ---------------------------------------------------------------------------
+# Saving
+# ---------------------------------------------------------------------------
+savePrefix: ''
+
+# ---------------------------------------------------------------------------
+# Supply chain
+# ---------------------------------------------------------------------------
+strictDepBuilds: true
+# Only the install scripts the playground (Strapi) really needs.
+allowBuilds:
+  better-sqlite3: true
+  sharp: true
+  '@swc/core': true
+  esbuild: true
+  core-js-pure: false
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
+# Approved by the maintainer on 2026-12-04 after review (see NOTES.md, "pnpm workarounds").
+# Exact versions only: any other version is checked again.
+trustPolicyExclude:
+  - react-redux@8.1.3 # via @strapi/plugin-users-permissions; published by a Redux maintainer without provenance
+  - webpack-dev-middleware@7.4.6 # via @strapi/strapi; published by its usual webpack maintainer
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
+# None needed right now: Strapi 5.65.0 is older than 1 day. If a brand-new Strapi is needed, add
+# a scoped exclude here (e.g. '@strapi/*'), never a lower global minimumReleaseAge.
+minimumReleaseAgeExclude: []
+
+# ---------------------------------------------------------------------------
+# Catalogs (shared dev dependency versions)
+# ---------------------------------------------------------------------------
+catalog:
+  '@tsconfig/node24': 24.0.6
+  '@tsconfig/strictest': 2.0.9
+  '@types/node': 24.19.4
+  '@vitest/coverage-v8': 5.1.2
+  prettier: 3.10.2
+  vite: 8.4.1
+  vitest: 5.1.2
+  np: 12.1.1
+  '@strapi/strapi': 5.65.0
+  '@strapi/utils': 5.65.0
+  '@strapi/types': 5.65.0
+  '@strapi/upload': 5.65.0
+  '@strapi/provider-upload-local': 5.65.0
+  '@strapi/database': 5.65.0
+  '@strapi/plugin-cloud': 5.65.0
+  '@strapi/plugin-users-permissions': 5.65.0
+  better-sqlite3: 12.11.1
+  react: 18.3.1
+  react-dom: 18.3.1
+  react-router-dom: 6.30.6
+  styled-components: 6.7.0
+  '@types/react': 18.3.32
+  '@types/react-dom': 18.3.7
+
+catalogs:
+  # The only compiler: build + typecheck.
+  ts7:
+    typescript: 7.0.2
+  # TypeScript 6 for typescript-eslint (8.74.0 needs typescript >=4.8.4 <6.1.0) and for the
+  # playground (Strapi type-checks/builds through TypeScript's JS API, which TS 7 doesn't have).
+  ts6:
+    typescript: 6.0.3
+    eslint: 10.16.0
+    '@eslint/js': 10.0.1
+    typescript-eslint: 8.74.0
+    eslint-config-prettier: 10.1.9
+
+# ---------------------------------------------------------------------------
+# Targeted fixes for packages that break under the strict settings above.
+# Each one is explained in NOTES.md ("pnpm workarounds").
+# ---------------------------------------------------------------------------
+packageExtensions:
+  # @strapi/utils -> preferred-pm -> … -> @lazy-node/types-path -> ts-type, which has a
+  # required peer on ts-toolbelt that nobody in the chain provides.
+  '@lazy-node/types-path@1':
+    dependencies:
+      ts-toolbelt: 9.6.0
+  # @strapi/utils' published .d.ts files import 'lodash' and 'http-errors' but the package does
+  # not depend on their @types packages, so skipLibCheck: false fails (TS7016).
+  '@strapi/utils@5':
+    dependencies:
+      '@types/lodash': 4.17.28
+      '@types/http-errors': 2.0.5
+  # Same problem in the packages @strapi/types' declarations pull in.
+  '@strapi/permissions@5':
+    dependencies:
+      '@types/lodash': 4.17.28
+  '@strapi/logger@5':
+    dependencies:
+      logform: 2.7.0
+  '@strapi/types@5':
+    dependencies:
+      '@types/koa__router': 12.0.5
+  # `strapi build` aliases a fixed module list resolved from @strapi/admin's location
+  # (@strapi/strapi dist/src/node/core/admin-vite-alias-modules.js + resolve-module.js), but
+  # @strapi/admin doesn't declare these two; npm hoisting hides that. Same versions as the
+  # packages that really use them (@strapi/design-system, @strapi/content-manager).
+  '@strapi/admin@5':
+    dependencies:
+      '@radix-ui/react-tooltip': 1.1.7
+      prismjs: 1.30.0
+  # The same alias code resolves @strapi/design-system from @strapi/strapi's location to alias
+  # the CodeMirror singletons, but @strapi/strapi doesn't declare it, so the aliases are
+  # skipped while the modules stay in resolve.dedupe and the admin build fails. Same version
+  # as @strapi/admin's.
+  '@strapi/strapi@5':
+    dependencies:
+      '@strapi/design-system': 2.3.1
+  # Three of those CodeMirror singletons are only transitive deps of @strapi/design-system
+  # (via @uiw/react-codemirror / @codemirror/lang-json). Declare them with the versions already
+  # in the tree so they get aliased too.
+  '@strapi/design-system@2':
+    dependencies:
+      '@codemirror/language': 6.13.1
+      '@codemirror/commands': 6.11.2
+      '@codemirror/lint': 6.9.8
+  # @strapi/core resolves Strapi's internal plugins from require.resolve('@strapi/strapi/package.json')
+  # (dist/loaders/plugins/get-enabled-plugins.js:64-69) without declaring @strapi/strapi (a
+  # cycle: @strapi/strapi depends on @strapi/core). A peer, so it links the app's own copy.
+  '@strapi/core@5':
+    peerDependencies:
+      '@strapi/strapi': 5.65.0
+  # Strapi require()s the upload provider from @strapi/upload's own location
+  # (packages/core/upload/server/src/register.ts:80-95). With the global virtual store that
+  # location is outside the app, so declare the router as an optional peer: pnpm then links the
+  # app's copy next to @strapi/upload.
+  '@strapi/upload@5':
+    peerDependencies:
+      '@all1ndev/strapi-provider-upload-router': '*'
+    peerDependenciesMeta:
+      '@all1ndev/strapi-provider-upload-router':
+        optional: true
+  # @typescript-eslint/types' .d.ts files import 'typescript' without declaring it.
+  # Declare it as a peer so it resolves to the lint-only TypeScript 6 from tooling/eslint-config.
+  '@typescript-eslint/types@8':
+    peerDependencies:
+      typescript: '>=4.8.4 <6.1.0'

@@ -1,0 +1,109 @@
+import type { Providers } from '@strapi/types';
+import { describe, expectTypeOf, test } from 'vitest';
+
+import {
+  defineRoute,
+  init,
+  type AnyRoute,
+  type ProviderOptionsOf,
+  type Route,
+  type RouterProvider,
+  type RouterProviderOptions,
+  type UploadProviderInstance,
+  type UploadProviderModule,
+} from '../src/index.ts';
+
+type S3Options = { bucket: string; region?: string };
+
+const s3Like = {
+  init(_options: S3Options): UploadProviderInstance {
+    return { upload() {}, delete() {} };
+  },
+};
+const noOptions = {
+  init(): UploadProviderInstance {
+    return { upload() {}, delete() {} };
+  },
+};
+const namespaceLike = { default: s3Like };
+
+describe('exported config types (checked by tsc -b)', () => {
+  test('the router satisfies Strapi’s own provider contract', () => {
+    expectTypeOf<RouterProvider>().toExtend<Providers.Upload.Provider>();
+    expectTypeOf({ init }).toExtend<Providers.Upload.Factory<RouterProviderOptions>>();
+  });
+
+  test('a provider typed with Strapi’s Factory is accepted as a route provider', () => {
+    const strapiTyped = {
+      init: (_options: { root: string }) => {
+        return { uploadStream() {}, delete() {} };
+      },
+    } satisfies Providers.Upload.Factory<{ root: string }>;
+    expectTypeOf<ProviderOptionsOf<typeof strapiTyped>>().toEqualTypeOf<{ root: string }>();
+    defineRoute({
+      name: 's',
+      test: () => true,
+      provider: strapiTyped,
+      providerOptions: { root: '/' },
+    });
+  });
+
+  test('ProviderOptionsOf infers the init parameter, for every module shape', () => {
+    expectTypeOf<ProviderOptionsOf<typeof s3Like>>().toEqualTypeOf<S3Options>();
+    expectTypeOf<ProviderOptionsOf<typeof namespaceLike>>().toEqualTypeOf<S3Options>();
+    expectTypeOf<ProviderOptionsOf<typeof noOptions>>().toEqualTypeOf<unknown>();
+    expectTypeOf<ProviderOptionsOf<string>>().toEqualTypeOf<never>();
+  });
+
+  test('modules are UploadProviderModules', () => {
+    expectTypeOf(s3Like).toExtend<UploadProviderModule<S3Options>>();
+    expectTypeOf(namespaceLike).toExtend<UploadProviderModule<S3Options>>();
+    expectTypeOf('aws-s3').not.toExtend<UploadProviderModule>();
+  });
+
+  test('defineRoute checks providerOptions against the module', () => {
+    const route = defineRoute({
+      name: 'private',
+      test: (file) => file.mime === 'application/pdf',
+      provider: s3Like,
+      providerOptions: { bucket: 'b' },
+    });
+    expectTypeOf(route).toExtend<Route<typeof s3Like>>();
+    expectTypeOf(route).toExtend<AnyRoute>();
+
+    type Base = { name: 'x'; test: () => true; provider: typeof s3Like };
+    // A typo in a child's option.
+    expectTypeOf<Base & { providerOptions: { buckt: string } }>().not.toExtend<
+      Route<typeof s3Like>
+    >();
+    // Required options are missing.
+    expectTypeOf<Base>().not.toExtend<Route<typeof s3Like>>();
+    // A package name is not a module.
+    expectTypeOf<{ name: 'x'; test: () => true; provider: 'aws-s3' }>().not.toExtend<AnyRoute>();
+
+    // Options are optional when init takes none.
+    defineRoute({ name: 'x', test: () => true, provider: noOptions });
+  });
+
+  test('a full config satisfies RouterProviderOptions', () => {
+    const options = {
+      routes: [
+        defineRoute({
+          name: 'a',
+          test: () => Promise.resolve(true),
+          provider: s3Like,
+          providerOptions: { bucket: 'a' },
+        }),
+        { name: 'b', test: () => true, provider: namespaceLike, providerOptions: { anything: 1 } },
+      ],
+      fallback: 'b',
+      legacyRoute: 'a',
+    } satisfies RouterProviderOptions;
+    expectTypeOf(init(options)).toEqualTypeOf<RouterProvider>();
+
+    // `test` must be a function.
+    expectTypeOf<{
+      routes: [{ name: 'x'; test: true; provider: typeof s3Like }];
+    }>().not.toExtend<RouterProviderOptions>();
+  });
+});

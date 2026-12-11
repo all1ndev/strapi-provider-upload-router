@@ -1,0 +1,26 @@
+{
+  "name": "test-provider-fs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Tiny Strapi upload provider that writes files to a directory. Used by the router's tests and the playground.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:ts7",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts"
+}

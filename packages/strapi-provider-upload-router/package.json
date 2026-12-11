@@ -1,0 +1,71 @@
+{
+  "name": "@all1ndev/strapi-provider-upload-router",
+  "version": "0.0.0",
+  "description": "Strapi 5 upload provider that routes each file to exactly one of several upload providers (public/private buckets, local + S3, \u2026).",
+  "keywords": [
+    "strapi",
+    "strapi-provider",
+    "strapi-provider-upload",
+    "upload",
+    "router",
+    "s3",
+    "private"
+  ],
+  "license": "MIT",
+  "author": "all1ndev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/all1ndev/strapi-provider-upload-router.git",
+    "directory": "packages/strapi-provider-upload-router"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.26.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "np": {
+    "cleanup": false,
+    "tests": true,
+    "testScript": "release:check",
+    "contents": ".",
+    "branch": "main"
+  },
+  "scripts": {
+    "prepack": "tsc -b",
+    "release:check": "pnpm --dir ../.. check:release"
+  },
+  "peerDependencies": {
+    "@strapi/types": "^5.0.0",
+    "@strapi/utils": "^5.0.0"
+  },
+  "devDependencies": {
+    "@strapi/utils": "catalog:",
+    "@types/node": "catalog:",
+    "np": "catalog:",
+    "test-provider-fs": "workspace:*",
+    "typescript": "catalog:ts7",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "@strapi/types": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@strapi/types": {
+      "optional": true
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": true,
+    "declaration": false,
+    "declarationMap": false,
+    "isolatedDeclarations": false,
+    "tsBuildInfoFile": "./.cache/tsc/config.tsbuildinfo"
+  },
+  "include": ["eslint.config.ts", "prettier.config.ts", "vitest.config.ts", "scripts/*.ts"]
+}

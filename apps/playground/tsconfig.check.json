@@ -1,0 +1,8 @@
+{
+  "//": "For the repo's `tsc -b` only: type-checks the playground without emitting. Strapi's own build uses tsconfig.json.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "tsBuildInfoFile": "../../.cache/tsc/playground.check.tsbuildinfo"
+  }
+}

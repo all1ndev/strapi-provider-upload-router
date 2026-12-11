@@ -1,0 +1,289 @@
+# @all1ndev/strapi-provider-upload-router
+
+A Strapi 5 **upload provider that routes each file to exactly one of several upload providers.**
+
+Strapi lets an app configure only one upload provider. This one wraps a list of real providers
+(local, S3, R2, Cloudinary, GCS, …) and sends every file to the one route whose `test(file)`
+matches. The typical use is a **public bucket and a private bucket** in the same app, without
+forking any provider.
+
+- Exactly one route must match each file. No silent "first match wins".
+- Image formats (thumbnail, small, medium, large) always go where their original went.
+- Deleting and signing use the route that stored the file, even after you change the rules.
+- Private routes get signed URLs; public routes keep plain URLs.
+
+## Requirements
+
+- **Strapi 5**, tested with **5.65.0** (exact versions in the repo's
+  [NOTES.md](https://github.com/all1ndev/strapi-provider-upload-router/blob/main/NOTES.md)).
+- **Node.js 24 or newer.** The package is **ESM only**. Strapi loads upload providers with
+  `require()`, which works because Node 24 can `require()` an ES module. Older Node versions are not
+  supported, even where Strapi itself still runs on them.
+
+## Install
+
+```sh
+pnpm add @all1ndev/strapi-provider-upload-router
+# plus every provider your routes use, in your app's own dependencies:
+pnpm add @strapi/provider-upload-aws-s3
+```
+
+## Configure
+
+```ts
+// config/plugins.ts
+import awsS3 from '@strapi/provider-upload-aws-s3';
+import { defineRoute, type RouterProviderOptions } from '@all1ndev/strapi-provider-upload-router';
+
+export default ({ env }) => ({
+  upload: {
+    config: {
+      // The full package name: Strapi's short-name lookup doesn't apply to scoped packages.
+      provider: '@all1ndev/strapi-provider-upload-router',
+      providerOptions: {
+        routes: [
+          defineRoute({
+            name: 'private',
+            test: (file) => file.mime === 'application/pdf',
+            provider: awsS3, // the imported module, never a string
+            providerOptions: {
+              s3Options: {
+                credentials: { accessKeyId: env('S3_KEY'), secretAccessKey: env('S3_SECRET') },
+                region: env('S3_REGION'),
+                params: {
+                  Bucket: env('PRIVATE_BUCKET'),
+                  ACL: 'private',
+                  signedUrlExpires: 15 * 60,
+                },
+              },
+            },
+            actionOptions: { upload: {}, uploadStream: {}, delete: {} },
+          }),
+          defineRoute({
+            name: 'public',
+            test: (file) => file.mime !== 'application/pdf',
+            provider: awsS3, // the same module can back several routes
+            providerOptions: {
+              s3Options: {
+                credentials: { accessKeyId: env('S3_KEY'), secretAccessKey: env('S3_SECRET') },
+                region: env('S3_REGION'),
+                params: { Bucket: env('PUBLIC_BUCKET') },
+              },
+            },
+          }),
+        ],
+        fallback: 'public', // optional: used when no route matches
+        legacyRoute: 'public', // optional: files stored before the router; defaults to fallback
+      } satisfies RouterProviderOptions,
+    },
+  },
+});
+```
+
+`defineRoute()` returns the route unchanged. It's there so TypeScript checks each route's
+`providerOptions` against that provider's `init()` parameter, which catches a typo in a child's
+options at compile time. Plain route objects work too.
+
+### `routes[].provider` is the imported module
+
+The router never looks up packages by name. Add each child provider to **your app's**
+dependencies, import it in `config/plugins`, and pass the module. These import styles all work:
+
+```ts
+import awsS3 from '@strapi/provider-upload-aws-s3'; // default import of a CJS provider
+import * as cloudinary from '@strapi/provider-upload-cloudinary'; // namespace import
+import localProvider from '@strapi/provider-upload-local';
+```
+
+A string such as `provider: 'aws-s3'` is rejected at startup with a message telling you to import
+the module. Each route calls the module's `init()` itself, so two routes using the same module get
+two independent instances.
+
+### Route options
+
+| Option            | Required                | Description                                                                                                          |
+| ----------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `name`            | yes                     | Unique, non-empty. Stored with every file, so **don't rename a route that has files**.                               |
+| `test(file)`      | yes                     | Returns `true` (or a promise of `true`) to take the file. Only a literal `true` counts.                              |
+| `provider`        | yes                     | The imported provider module.                                                                                        |
+| `providerOptions` | depends on the provider | Passed to the provider's `init()`.                                                                                   |
+| `actionOptions`   | no                      | `{ upload, uploadStream, delete, getSignedUrl }`, passed to that route's provider like Strapi's own `actionOptions`. |
+
+Router options: `routes`, `fallback`, `legacyRoute`, and `formatRouteTtlMs` (default 10 minutes;
+how long the router remembers an original's route so its formats can follow).
+
+Config mistakes fail at startup with a message that names the route: an unknown option, a missing
+or duplicate name, a `test` that isn't a function, a provider without `init()`, an async `init()`
+(Strapi initialises providers synchronously), or a `fallback`/`legacyRoute` that isn't a route.
+
+## The exactly-one-match rule
+
+When a file is uploaded, the router runs **every** route's `test` (concurrently; tests may be async).
+
+- **One match:** the file goes there.
+- **More than one match:** the upload fails, and the admin shows
+  `Upload router: "report.pdf" matched 2 routes (private, documents); exactly one is required.`
+- **No match:** the file goes to `fallback` if you set one, otherwise the upload fails with a
+  similar message.
+
+Errors are Strapi `ApplicationError`s, so the admin shows the message instead of a generic 500.
+
+## Writing tests
+
+Tests run **only for originals, before upload**. Image formats never run them: Strapi uploads
+formats as separate files without folder information, so the router sends each format to the
+route its original went to.
+
+A test receives a frozen copy of the file. Fields you can rely on for files uploaded through the
+admin or the REST upload API:
+
+| Field                        | Example               | Notes                                          |
+| ---------------------------- | --------------------- | ---------------------------------------------- |
+| `name`                       | `'report.pdf'`        | The uploaded file name.                        |
+| `ext`                        | `'.pdf'`              | With the dot.                                  |
+| `mime`                       | `'application/pdf'`   |                                                |
+| `size` / `sizeInBytes`       | `12.5` / `12500`      | `size` is in **kilobytes**.                    |
+| `hash`                       | `'report_1a2b3c4d5e'` | Generated by Strapi.                           |
+| `folder`                     | `4`                   | Numeric folder id, or `undefined` at the root. |
+| `folderPath`                 | `'/1/4'`              | See below.                                     |
+| `alternativeText`, `caption` |                       | When the uploader set them.                    |
+
+**Folder paths are ids, not names.** Strapi's `folderPath` is built from internal folder _path ids_,
+like `'/1/4'` (and `'/'` at the root). They are not the folder's database id and never contain
+folder names. To route "everything in the _Private_ folder", look up that folder's `path` once
+(Media Library → the folder → its id in the URL, then `GET /upload/folders/:id`) and test with
+`file.folderPath === '/1/4' || file.folderPath?.startsWith('/1/4/')`.
+
+Files that plugins or `strapi import`/`strapi transfer` upload may carry fewer fields, so write
+tests that tolerate a missing `name` or `folderPath`.
+
+## After upload: delete, signed URLs, replace
+
+The router stores its decision in the file's `provider_metadata`:
+
+```json
+{
+  "router": { "v": 1, "primary": "private", "targets": { "private": { "provider_metadata": {} } } }
+}
+```
+
+Each child's own `provider_metadata` is kept under its target and handed back to that child.
+Deleting and signing read this and **never run the tests again**, so changing the rules later
+doesn't orphan existing files. Formats carry their own copy.
+
+- `isPrivate()` is `true` if **any** route's provider is private. Strapi then asks the router to sign
+  URLs, and the router answers with the stored route's signed URL for private routes and the plain
+  URL for public ones.
+- URLs embedded in rich text or blocks reach the router without metadata. The router offers them to
+  `legacyRoute` first and then to every other private route, and keeps the first signed URL that
+  differs from the original (Strapi's own rule for those URLs).
+- **Replacing** a file runs the tests again on the new file. If it lands in the same route and that
+  provider supports `replace`, the router uses it (so the URL stays the same). Otherwise the old
+  file is deleted from its route and the new one is uploaded to the new route.
+
+## Fallback, legacy files and migrating an existing app
+
+Files uploaded before you installed the router have no router metadata. Strapi also only calls the
+current provider for rows whose `provider` column equals the configured `provider` string, so
+existing rows still say e.g. `aws-s3` and are skipped by delete/sign.
+
+To migrate a single-provider app:
+
+1. Add a route for your old provider (same bucket, same options) and set `legacyRoute` to it.
+2. Point Strapi's existing rows at the router:
+   ```sql
+   UPDATE files SET provider = '@all1ndev/strapi-provider-upload-router' WHERE provider = 'aws-s3';
+   ```
+   (`files` is the default table name; use your old `provider` value.)
+3. From now on, deleting or signing an old file goes to `legacyRoute`, with the file's original
+   `provider_metadata`. New uploads are routed by the tests.
+
+Set `legacyRoute` (or `fallback`) **before** running `strapi import`/`strapi transfer` into a
+router app: the import deletes every existing asset first, and rows without router metadata need a
+route to be deleted from.
+
+## Security headers (CSP)
+
+Strapi's `strapi::security` middleware only allows images and media from listed origins. Add
+**every** route's asset domain to `img-src` and `media-src`:
+
+```ts
+// config/middlewares.ts
+{
+  name: 'strapi::security',
+  config: {
+    contentSecurityPolicy: {
+      directives: {
+        'img-src': ["'self'", 'data:', 'blob:', 'public-bucket.s3.amazonaws.com', 'private-bucket.s3.amazonaws.com'],
+        'media-src': ["'self'", 'data:', 'blob:', 'public-bucket.s3.amazonaws.com', 'private-bucket.s3.amazonaws.com'],
+      },
+    },
+  },
+},
+```
+
+## CORS on private buckets
+
+The admin's Media Library loads thumbnails of private files from **signed URLs**, directly from the
+bucket. Allow your admin origin in the private bucket's CORS rules (`GET`/`HEAD`), or thumbnails
+stay blank.
+
+## Using pnpm
+
+Strapi `require()`s the provider from inside `@strapi/upload`. With pnpm's default layout that works.
+With an isolated layout and **no hoisting** or the **global virtual store**, `@strapi/upload` can't see
+your app's dependencies. Declare the router as an optional peer of `@strapi/upload` in
+`pnpm-workspace.yaml`:
+
+```yaml
+packageExtensions:
+  '@strapi/upload@5':
+    peerDependencies:
+      '@all1ndev/strapi-provider-upload-router': '*'
+    peerDependenciesMeta:
+      '@all1ndev/strapi-provider-upload-router':
+        optional: true
+```
+
+## TypeScript
+
+Types are included. The router's file and provider types build on Strapi's own
+`Providers.Upload.*` types from `@strapi/types` (an optional peer dependency, types only), so
+providers typed with `Providers.Upload.Factory` fit routes directly. Exports include
+`RouterProviderOptions`, `Route`, `AnyRoute`, `UploadProviderModule`, `ProviderOptionsOf`,
+`ProviderFile`, `RouterFile` and `RouterMetadata`.
+
+## Possible future features
+
+These are **ideas, not commitments**. If one would help you, or you have a better one,
+[open an issue](https://github.com/all1ndev/strapi-provider-upload-router/issues) to discuss it.
+
+- **Sending to several providers (`strategy: 'all'`).** Upload to every matching route. One target
+  is the primary: it supplies `file.url` and handles signing. The others are copies. This uses the
+  `targets` map already in the metadata, so existing files need no migration.
+- **What happens when an upload to several providers partly fails.** `atomic` (undo everything and
+  throw), `primary-required` (keep the file and record the failed copies), or `best-effort`
+  (promote the next successful target to primary).
+- **Choosing the primary explicitly.** A `primary: true` flag or a `priority` number on routes, for
+  when several routes match.
+- **First match wins (`strategy: 'first'`).** Check routes in order and use the first match instead
+  of throwing when more than one matches.
+- **Test helpers.** Ready-made tests such as `byMime('image/*')`, `byExt(['pdf', 'docx'])` and
+  `inFolder('Private')`. `inFolder` would turn a folder name into Strapi's id-based folder path, and
+  could be combined with `and` / `or` / `not`.
+- **Mapping old providers to routes.** Use the existing `file.provider` value (e.g. `aws-s3`) to
+  pick a route for files uploaded before the router, in addition to the single `legacyRoute`.
+- **Moving files between routes.** A script or admin action that re-runs the tests on existing
+  files and copies them to the right route, for example after the rules change or when making a
+  folder private.
+- **Routing by content type or field.** Choose the route from the entry and field a file is
+  attached to, if Strapi exposes that during upload.
+- **Admin visibility.** Show which route stored each file in the Media Library, for example a
+  badge or a column.
+- **Hooks and logging.** `onRoute` / `onError` callbacks and debug logging of routing decisions.
+- **Dry-run / route checker.** A function or CLI that reports which route a sample file would go
+  to, so you can check a config before deploying.
+
+## License
+
+MIT

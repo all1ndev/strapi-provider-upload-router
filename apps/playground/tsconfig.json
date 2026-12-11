@@ -1,0 +1,26 @@
+{
+  "//": "Extends the repo's strict base. Overrides below are only what Strapi's generated code and build need; see NOTES.md.",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Strapi compiles the server with its own TypeScript 5.9.3 into dist/ and loads it as CommonJS.
+    // module node20 emits CommonJS here (no "type": "module"), and can import ESM-only packages.
+    "outDir": "dist",
+    "rootDir": ".",
+    "incremental": true,
+    "tsBuildInfoFile": "../../.cache/tsc/playground.tsbuildinfo",
+    "resolveJsonModule": true,
+    // Override: `export default` / `import x from` in files emitted as CommonJS.
+    "verbatimModuleSyntax": false,
+    // Override: Strapi's generated config factories have inferred return types; no .d.ts needed.
+    "isolatedDeclarations": false,
+    "declaration": false,
+    "declarationMap": false,
+    // Override: Strapi's own published .d.ts files don't pass a full library check.
+    "skipLibCheck": true,
+    "rewriteRelativeImportExtensions": false,
+    // Override: Strapi loads every file in dist/config as config, including .js.map files.
+    "sourceMap": false
+  },
+  "include": ["./*.ts", "config/**/*.ts", "src/**/*.ts", "database/**/*.ts", "src/**/*.json"],
+  "exclude": ["node_modules/", "build/", "dist/", ".cache/", ".tmp/", ".strapi/", "src/admin/", "**/*.test.*", "src/plugins/**"]
+}

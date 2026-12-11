@@ -1,0 +1,36 @@
+{
+  "name": "strapi-provider-upload-router-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "format": "prettier --write --cache --cache-strategy content --cache-location .cache/prettier/.prettier-cache .",
+    "format:check": "prettier --check --cache --cache-strategy content --cache-location .cache/prettier/.prettier-cache .",
+    "lint": "eslint --flag unstable_native_nodejs_ts_config --cache --cache-strategy content --cache-location .cache/eslint/ .",
+    "lint:nocache": "eslint --flag unstable_native_nodejs_ts_config .",
+    "lint:fix": "eslint --flag unstable_native_nodejs_ts_config --cache --cache-strategy content --cache-location .cache/eslint/ --fix .",
+    "typecheck": "tsc -b",
+    "build": "tsc -b",
+    "test": "tsc -b && vitest run",
+    "test:coverage": "tsc -b && vitest run --coverage",
+    "pack:check": "tsc -b && node scripts/pack-check.ts",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm pack:check",
+    "check:release": "pnpm format:check && pnpm lint:nocache && pnpm typecheck && pnpm test:coverage && pnpm pack:check",
+    "release": "pnpm --dir packages/strapi-provider-upload-router exec np"
+  },
+  "devDependencies": {
+    "@tsconfig/node24": "catalog:",
+    "@tsconfig/strictest": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "eslint": "catalog:ts6",
+    "eslint-config": "workspace:*",
+    "prettier": "catalog:",
+    "typescript": "catalog:ts7",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

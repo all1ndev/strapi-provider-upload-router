@@ -1,0 +1,201 @@
+/**
+ * Packs the router like `pnpm publish` would, installs the tarball into a throwaway app and checks:
+ * - the tarball holds only package.json, README.md, LICENSE and dist/
+ * - dist/*.js only uses `.js` relative specifiers (tsc rewrote every `.ts`)
+ * - the package loads with `require()` (how Strapi loads providers) and with `import`
+ * - its .d.ts files type-check in a consumer, with TypeScript 7 (build) and 6 (lint), for
+ *   `nodenext`, `node20` and `bundler` resolution, with `skipLibCheck: false`
+ *
+ * Run with `pnpm pack:check` (after `tsc -b`).
+ */
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+const root = import.meta.dirname ? path.resolve(import.meta.dirname, '..') : process.cwd();
+const packageDir = path.join(root, 'packages/strapi-provider-upload-router');
+const packageName = '@all1ndev/strapi-provider-upload-router';
+const work = mkdtempSync(path.join(tmpdir(), 'router-pack-check-'));
+const failures: string[] = [];
+
+function run(command: string, args: readonly string[], cwd: string): string {
+  return execFileSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+function check(condition: boolean, message: string): void {
+  if (condition) console.log(`  ok  ${message}`);
+  else {
+    console.log(`  FAIL ${message}`);
+    failures.push(message);
+  }
+}
+
+try {
+  console.log(`pack-check in ${work}`);
+
+  // 1. Pack.
+  const packed = run('pnpm', ['pack', '--pack-destination', work, '--json'], packageDir);
+  const { filename, files } = JSON.parse(packed) as {
+    filename: string;
+    files: readonly { path: string }[];
+  };
+  const tarball = path.isAbsolute(filename) ? filename : path.join(work, path.basename(filename));
+  const paths = files.map((file) => file.path).sort();
+  const allowed = (file: string): boolean =>
+    file === 'package.json' ||
+    file === 'README.md' ||
+    file === 'LICENSE' ||
+    file.startsWith('dist/');
+  check(
+    paths.every(allowed),
+    `tarball holds only package.json, README.md, LICENSE, dist/ (${String(paths.length)} files)`,
+  );
+  for (const required of [
+    'package.json',
+    'README.md',
+    'LICENSE',
+    'dist/index.js',
+    'dist/index.d.ts',
+  ]) {
+    check(paths.includes(required), `tarball contains ${required}`);
+  }
+  check(
+    !paths.some((file) => file.includes('test') || file.endsWith('.tsbuildinfo')),
+    'no tests or build info in the tarball',
+  );
+
+  // 2. Specifiers in the emitted JavaScript.
+  const distDir = path.join(packageDir, 'dist');
+  const specifier = /(?:from\s+|import\s*\(\s*|import\s+)['"](\.{1,2}\/[^'"]+)['"]/g;
+  const bad: string[] = [];
+  for (const file of readdirSync(distDir).filter((name) => name.endsWith('.js'))) {
+    for (const match of readFileSync(path.join(distDir, file), 'utf8').matchAll(specifier)) {
+      const spec = match[1] ?? '';
+      if (!spec.endsWith('.js')) bad.push(`${file}: ${spec}`);
+    }
+  }
+  check(
+    bad.length === 0,
+    `dist/*.js only uses .js relative specifiers${bad.length > 0 ? ` (${bad.join(', ')})` : ''}`,
+  );
+
+  // 3. Install into a throwaway app, outside the workspace.
+  const app = path.join(work, 'app');
+  run('mkdir', ['-p', app], work);
+  const routerPackage = JSON.parse(readFileSync(path.join(packageDir, 'package.json'), 'utf8')) as {
+    peerDependencies: Record<string, string>;
+  };
+  const catalogVersion = (name: string): string => {
+    const yaml = readFileSync(path.join(root, 'pnpm-workspace.yaml'), 'utf8');
+    const line = yaml.split('\n').find((entry) => entry.trim().startsWith(`'${name}':`));
+    const version = line?.split(':')[1]?.trim();
+    if (version === undefined || version === '') throw new Error(`${name} is not in the catalog`);
+    return version;
+  };
+  writeFileSync(
+    path.join(app, 'package.json'),
+    `${JSON.stringify(
+      {
+        name: 'pack-check-app',
+        private: true,
+        type: 'module',
+        dependencies: {
+          [packageName]: `file:${tarball}`,
+          ...Object.fromEntries(
+            Object.keys(routerPackage.peerDependencies).map((name) => [name, catalogVersion(name)]),
+          ),
+          '@types/node': catalogVersion('@types/node'),
+        },
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  writeFileSync(
+    path.join(app, 'pnpm-workspace.yaml'),
+    // Same extensions as the repo, so @strapi/* declarations type-check with skipLibCheck: false.
+    readFileSync(path.join(root, 'pnpm-workspace.yaml'), 'utf8')
+      .split('\npackageExtensions:\n')[1]
+      ?.replace(/^/, 'packageExtensions:\n') ?? '',
+  );
+  run('pnpm', ['install'], app);
+  check(true, 'tarball installs into a fresh app');
+
+  // 4. require() and import, from the app.
+  const appRequire = createRequire(path.join(app, 'index.js'));
+  const required = appRequire(packageName) as { init?: unknown; default?: { init?: unknown } };
+  check(
+    typeof required.init === 'function',
+    'require() gives a module with init() (what Strapi reads)',
+  );
+  check(typeof required.default?.init === 'function', 'require() gives default.init too');
+  const imported = (await import(appRequire.resolve(packageName))) as {
+    init?: unknown;
+    default?: { init?: unknown };
+  };
+  check(imported.init === required.init, 'import gives the same init as require()');
+
+  // 5. Type-check a consumer with both TypeScript versions.
+  writeFileSync(
+    path.join(app, 'consumer.ts'),
+    `import { defineRoute, init, type RouterProviderOptions, type ProviderFile } from '${packageName}';
+const local = { init: (_options: { dir: string }) => ({ upload(file: ProviderFile) { file.url = '/x'; }, delete() {} }) };
+const options = {
+  routes: [defineRoute({ name: 'a', test: (file) => file.mime === 'application/pdf', provider: local, providerOptions: { dir: 'x' } })],
+  fallback: 'a',
+} satisfies RouterProviderOptions;
+export const provider = init(options);
+`,
+  );
+  const compilers = {
+    '7': path.join(root, 'node_modules/typescript/bin/tsc'),
+    '6': path.join(root, 'tooling/eslint-config/node_modules/typescript/bin/tsc'),
+  };
+  const modes = [
+    ['nodenext', 'nodenext'],
+    ['node20', 'nodenext'],
+    ['esnext', 'bundler'],
+  ] as const;
+  for (const [major, tsc] of Object.entries(compilers)) {
+    for (const [module, resolution] of modes) {
+      let output = '';
+      try {
+        run(
+          process.execPath,
+          [
+            tsc,
+            '--noEmit',
+            '--strict',
+            '--exactOptionalPropertyTypes',
+            '--skipLibCheck',
+            'false',
+            '--module',
+            module,
+            '--moduleResolution',
+            resolution,
+            '--types',
+            'node',
+            'consumer.ts',
+          ],
+          app,
+        );
+      } catch (error) {
+        output = String((error as { stdout?: unknown }).stdout ?? error);
+      }
+      check(
+        output === '',
+        `TypeScript ${major} consumer type-checks (${module}/${resolution})${output === '' ? '' : `\n${output}`}`,
+      );
+    }
+  }
+} finally {
+  rmSync(work, { recursive: true, force: true });
+}
+
+if (failures.length > 0) {
+  console.error(`\npack-check failed: ${String(failures.length)} problem(s)`);
+  process.exit(1);
+}
+console.log('\npack-check passed');

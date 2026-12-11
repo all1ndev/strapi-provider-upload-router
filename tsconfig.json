@@ -1,0 +1,26 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.config.json"
+    },
+    {
+      "path": "./tooling/eslint-config"
+    },
+    {
+      "path": "./packages/test-provider-fs"
+    },
+    {
+      "path": "./packages/test-provider-fs/tsconfig.test.json"
+    },
+    {
+      "path": "./packages/strapi-provider-upload-router"
+    },
+    {
+      "path": "./packages/strapi-provider-upload-router/tsconfig.test.json"
+    },
+    {
+      "path": "./apps/playground/tsconfig.check.json"
+    }
+  ]
+}

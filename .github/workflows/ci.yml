@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Our minimum, and the newest major Strapi 5.65.0 supports (engines: <=26.x.x).
+        node: ['24', '26']
+    env:
+      # Overrides `node = "24"` from mise.toml for this job; pnpm still comes from mise.toml.
+      MISE_NODE_VERSION: ${{ matrix.node }}
+      STRAPI_TELEMETRY_DISABLED: 'true'
+      NODE_COMPILE_CACHE: ${{ github.workspace }}/.cache/node-compile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          install: true
+          cache: true
+
+      - name: Show versions
+        id: versions
+        run: |
+          node --version
+          pnpm --version
+          echo "pnpm=$(pnpm --version)" >> "$GITHUB_OUTPUT"
+          echo "store=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+          # The global virtual store stays on in CI (pnpm 12 doesn't turn it off); it lives under
+          # the store path, so caching that one directory covers both.
+          echo "virtualStoreType=$(pnpm config get virtualStoreType)"
+
+      - name: Cache pnpm store and global virtual store
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.versions.outputs.store }}
+          key: pnpm-${{ runner.os }}-${{ steps.versions.outputs.pnpm }}-node${{ matrix.node }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-${{ runner.os }}-${{ steps.versions.outputs.pnpm }}-node${{ matrix.node }}-
+
+      - name: Cache tool caches (.cache)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache
+          key: tools-${{ runner.os }}-node${{ matrix.node }}-${{ hashFiles('pnpm-lock.yaml', '**/tsconfig*.json', 'eslint.config.ts', 'tooling/eslint-config/index.ts', 'prettier.config.ts', '.prettierignore') }}-${{ github.sha }}
+          restore-keys: |
+            tools-${{ runner.os }}-node${{ matrix.node }}-${{ hashFiles('pnpm-lock.yaml', '**/tsconfig*.json', 'eslint.config.ts', 'tooling/eslint-config/index.ts', 'prettier.config.ts', '.prettierignore') }}-
+
+      - name: Install (strict settings)
+        run: pnpm install --frozen-lockfile
+
+      - name: Format
+        run: pnpm format:check
+
+      - name: Lint (cached)
+        if: github.event_name == 'pull_request'
+        run: pnpm lint
+
+      - name: Lint (uncached)
+        if: github.event_name != 'pull_request'
+        run: pnpm lint:nocache
+
+      - name: Type-check (tsc -b)
+        run: pnpm typecheck
+
+      - name: Test with coverage
+        run: pnpm vitest run --coverage
+
+      - name: Pack check
+        run: pnpm pack:check
+
+      - name: Build the playground (strapi build)
+        run: pnpm --filter playground build
+
+      - name: Upload coverage
+        if: matrix.node == '24'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: coverage/
+          if-no-files-found: error
