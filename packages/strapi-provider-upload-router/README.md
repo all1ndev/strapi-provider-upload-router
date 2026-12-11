@@ -193,7 +193,14 @@ combine.
 | `inFolder('/private/**')`              | Files in a Media Library folder: `/private` alone, `/private/*` its direct subfolders, `/private/**` all of it. |
 | `byMime('image/*', 'application/pdf')` | Files whose MIME type is one of these; `type/*` matches a whole type. Case-insensitive.                         |
 | `byExt('pdf', '.docx')`                | Files with one of these extensions, with or without the dot. Case-insensitive.                                  |
+| `byName(/^invoice-/i)`                 | Files whose name matches one of these regular expressions.                                                      |
 | `largerThan(50 * 1024 * 1024)`         | Files larger than this many bytes.                                                                              |
+| `smallerThan(1024 * 1024)`             | Files smaller than this many bytes.                                                                             |
+| `imageLargerThan({ width: 4000 })`     | Images wider than `width` or taller than `height`.                                                              |
+| `forRelation('api::invoice.invoice')`  | Files the upload attaches to an entry of this content type (optionally one field). See below.                   |
+| `fromAdmin()` / `fromContentApi()`     | Files uploaded through the admin panel / the Content API (`/api/upload`). See below.                            |
+| `byRole('strapi-editor')`              | Files uploaded by a signed-in user with one of these roles.                                                     |
+| `byUploader(({ strategy }) => …)`      | Files whose uploader (API, auth strategy, user) your function accepts.                                          |
 | `and(a, b, …)`                         | Files every test matches. Stops at the first miss.                                                              |
 | `or(a, b, …)`                          | Files any test matches. Stops at the first match.                                                               |
 | `not(a)`                               | Files the test doesn't match.                                                                                   |
@@ -269,6 +276,49 @@ What to know before relying on it:
   public URL. To make a file private, upload it into the folder.
 - Uploads from the REST API go into a folder only when the request sets `fileInfo.folder`;
   without it they land at the root and match no folder.
+
+### `forRelation()`
+
+A Content API upload can attach the file to an entry in the same request, with `ref` (the content
+type), `refId` (the entry's `documentId` or id) and `field`:
+
+```sh
+curl -X POST http://localhost:1337/api/upload \
+  -H "Authorization: Bearer $TOKEN" \
+  -F files=@invoice-42.pdf \
+  -F ref=api::invoice.invoice -F refId=$DOCUMENT_ID -F field=pdf
+```
+
+`forRelation('api::invoice.invoice')` matches that upload; `forRelation('api::invoice.invoice',
+'pdf')` matches only uploads into the `pdf` field. Server code that calls Strapi's upload service
+with `ref`, `refId` and `field` works the same way.
+
+It does **not** see files attached later: uploading in the Content Manager, or picking a file from
+the Media Library for a media field, uploads the file unattached and links it when the entry is
+saved. For admin uploads, route by folder instead.
+
+### Who uploaded: `fromAdmin()`, `fromContentApi()`, `byRole()`, `byUploader()`
+
+These read the HTTP request that triggered the upload (Strapi's request context):
+
+- `fromAdmin()` matches uploads through the admin panel: the Media Library, and media fields in
+  the Content Manager.
+- `fromContentApi()` matches uploads through `/api/upload`: your frontend's users, API tokens, or
+  the Public role. For example, keep end-user uploads out of the bucket your editors use:
+  `test: fromContentApi()` on one route, `test: not(fromContentApi())` on the other.
+- `byRole(...)` matches a signed-in user's role: admin role codes (`'strapi-super-admin'`,
+  `'strapi-editor'`, `'strapi-author'`) or names, or Users & Permissions role types
+  (`'authenticated'`) or names. Uploads with an API token or through the Public role have no user and
+  don't match.
+- `byUploader(fn)` calls `fn({ api, strategy, user }, file)`, for anything else. `api` is
+  `'admin'` or `'content-api'`; `strategy` is the auth strategy as Strapi names it (`'admin'`,
+  `'admin-token'`, `'users-permissions'`, `'content-api-token'`); `user` is the signed-in user, if
+  any. For example, `byUploader(({ strategy }) => strategy === 'content-api-token')` for uploads
+  made with an API token.
+
+**Uploads outside a request match none of these:** `strapi import`/`strapi transfer`, seed scripts,
+cron jobs, and plugins uploading on their own. `not(fromAdmin())` _does_ match them, so check which
+route they should land on.
 
 ## After upload: delete, signed URLs, replace
 
@@ -386,8 +436,9 @@ These are **ideas, not commitments**. If one would help you, or you have a bette
 - **Moving files between routes.** A script or admin action that re-runs the tests on existing
   files and copies them to the right route, for example after the rules change or when making a
   folder private.
-- **Routing by content type or field.** Choose the route from the entry and field a file is
-  attached to, if Strapi exposes that during upload.
+- **Routing by content type or field for admin uploads.** [`forRelation()`](#forrelation) covers
+  uploads that name their entry; files uploaded in the Content Manager are linked only when the
+  entry is saved, after upload.
 - **Admin visibility.** Show which route stored each file in the Media Library, for example a
   badge or a column.
 - **Hooks and logging.** `onRoute` / `onError` callbacks and debug logging of routing decisions.

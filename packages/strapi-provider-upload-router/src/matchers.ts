@@ -225,22 +225,128 @@ export function byExt(...extensions: readonly string[]): RouteTest {
 }
 
 /**
+ * Matches files whose name matches any of the regular expressions: the name the uploader gave the
+ * file, which is the original file name unless they renamed it while uploading. `g` and `y` flags
+ * are ignored (they'd make the same expression alternate between matching and not).
+ */
+export function byName(...patterns: readonly RegExp[]): RouteTest {
+  if (patterns.length === 0) throw routerError('byName() needs at least one regular expression.');
+  const expressions = patterns.map((pattern) => {
+    if (!(pattern instanceof RegExp)) {
+      throw routerError(
+        `byName(): ${describeValue(pattern)} is not a regular expression such as /^invoice-/i.`,
+      );
+    }
+    return new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, ''));
+  });
+  return (file) => {
+    const name =
+      typeof file.name === 'string'
+        ? file.name
+        : typeof file.originalFilename === 'string'
+          ? file.originalFilename
+          : undefined;
+    return name !== undefined && expressions.some((expression) => expression.test(name));
+  };
+}
+
+/** A file's size in bytes: Strapi's `sizeInBytes`, or `size` (kilobytes) when that is missing. */
+function sizeInBytes(file: Readonly<RouterFile>): number | undefined {
+  if (typeof file.sizeInBytes === 'number') return file.sizeInBytes;
+  if (typeof file.size === 'number') return file.size * 1000;
+  return undefined;
+}
+
+function checkBytes(name: string, bytes: number): void {
+  if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes < 0) {
+    throw routerError(`${name}() needs a size in bytes (a non-negative number).`);
+  }
+}
+
+/**
  * Matches files larger than `bytes`. Uses Strapi's `sizeInBytes`, or `size` (kilobytes) when that
  * is missing. Files with no size don't match.
  */
 export function largerThan(bytes: number): RouteTest {
-  if (!Number.isFinite(bytes) || bytes < 0) {
-    throw routerError('largerThan() needs a size in bytes (a non-negative number).');
-  }
+  checkBytes('largerThan', bytes);
   return (file) => {
-    const size =
-      typeof file.sizeInBytes === 'number'
-        ? file.sizeInBytes
-        : typeof file.size === 'number'
-          ? file.size * 1000
-          : undefined;
+    const size = sizeInBytes(file);
     return size !== undefined && size > bytes;
   };
+}
+
+/**
+ * Matches files smaller than `bytes`. Uses Strapi's `sizeInBytes`, or `size` (kilobytes) when that
+ * is missing. Files with no size don't match (unlike `not(largerThan(…))`, which matches them).
+ */
+export function smallerThan(bytes: number): RouteTest {
+  checkBytes('smallerThan', bytes);
+  return (file) => {
+    const size = sizeInBytes(file);
+    return size !== undefined && size < bytes;
+  };
+}
+
+export type ImageSize = {
+  /** Match images wider than this many pixels. */
+  readonly width?: number;
+  /** Match images taller than this many pixels. */
+  readonly height?: number;
+};
+
+/**
+ * Matches images wider than `width` or taller than `height` (either is enough), using the
+ * dimensions Strapi reads from the image. Files without dimensions (anything but images) don't
+ * match.
+ */
+export function imageLargerThan(size: ImageSize): RouteTest {
+  const { width, height } = isRecord(size) ? size : {};
+  const valid = (value: unknown): boolean =>
+    value === undefined || (typeof value === 'number' && Number.isFinite(value) && value >= 0);
+  if ((width === undefined && height === undefined) || !valid(width) || !valid(height)) {
+    throw routerError(
+      'imageLargerThan() needs a width and/or height in pixels, such as { width: 4000 }.',
+    );
+  }
+  return (file) =>
+    (width !== undefined && typeof file.width === 'number' && file.width > width) ||
+    (height !== undefined && typeof file.height === 'number' && file.height > height);
+}
+
+/**
+ * Matches files the upload attaches to an entry: a Content API upload with `ref` (the content
+ * type, e.g. `'api::invoice.invoice'`), `refId` and `field`, or server code passing the same to
+ * Strapi's upload service. With `field`, only uploads into that field match. Files attached to an
+ * entry later, by picking them in the Content Manager, don't: they were uploaded unattached.
+ */
+export function forRelation(uid: string, field?: string): RouteTest {
+  if (typeof uid !== 'string' || !/^([\w-]+::)?[\w-]+\.[\w-]+$/.test(uid)) {
+    throw routerError(
+      `forRelation(): ${describeValue(uid)} is not a content type uid such as 'api::invoice.invoice'.`,
+    );
+  }
+  if (field !== undefined && (typeof field !== 'string' || field.trim() === '')) {
+    throw routerError(
+      `forRelation(${JSON.stringify(uid)}): the field must be a field name such as 'attachments'.`,
+    );
+  }
+  return (file) => {
+    const related = file['related'];
+    return (
+      Array.isArray(related) &&
+      related.some(
+        (entry: unknown) =>
+          isRecord(entry) &&
+          entry['__type'] === uid &&
+          (field === undefined ||
+            (isRecord(entry['__pivot']) && entry['__pivot']['field'] === field)),
+      )
+    );
+  };
+}
+
+function describeValue(value: unknown): string {
+  return typeof value === 'string' ? JSON.stringify(value) : String(value);
 }
 
 /** Only a literal `true` counts as a match, as in the router (JS tests may return anything). */
@@ -281,4 +387,124 @@ export function or(...tests: readonly RouteTest[]): RouteTest {
 export function not(test: RouteTest): RouteTest {
   checkTests('not', [test]);
   return async (file, context) => !matched(await test(file, context));
+}
+
+/** Who uploaded a file, read from the HTTP request that triggered the upload. */
+export type Uploader = {
+  /** The API that handled the upload: the admin panel's, or the Content API (`/api/upload`). */
+  readonly api: 'admin' | 'content-api';
+  /**
+   * The auth strategy that authenticated the request, as Strapi names it: `'admin'` (admin panel
+   * login), `'admin-token'` (admin API tokens), `'users-permissions'` (end users and the Public
+   * role), `'content-api-token'` (API tokens), or a custom strategy's name. `undefined` for routes
+   * without authentication.
+   */
+  readonly strategy: string | undefined;
+  /**
+   * The signed-in user, when there is one: an admin user (with `roles`) or a Users & Permissions
+   * user (with `role`). Content API tokens and the Public role have none.
+   */
+  readonly user: Readonly<Record<string, unknown>> | undefined;
+};
+
+/** The uploader of the request in progress, or undefined outside an admin/Content API request. */
+function uploaderOf(strapi: Core.Strapi): Uploader | undefined {
+  const request: unknown = strapi.requestContext.get();
+  if (!isRecord(request) || !isRecord(request['state'])) return undefined;
+  const state = request['state'];
+  const route = state['route'];
+  const info = isRecord(route) ? route['info'] : undefined;
+  const api = isRecord(info) ? info['type'] : undefined;
+  if (api !== 'admin' && api !== 'content-api') return undefined;
+  const auth = state['auth'];
+  const strategy =
+    isRecord(auth) && isRecord(auth['strategy']) ? auth['strategy']['name'] : undefined;
+  const user = state['user'];
+  return Object.freeze({
+    api,
+    strategy: typeof strategy === 'string' ? strategy : undefined,
+    user: isRecord(user) ? user : undefined,
+  });
+}
+
+/** Catches `test: fromAdmin` (the factory itself), which would silently never match. */
+function checkNoArguments(name: string, args: readonly unknown[]): void {
+  if (args.length > 0) {
+    throw routerError(`${name}() takes no arguments; write test: ${name}(), with the parentheses.`);
+  }
+}
+
+/**
+ * Matches files uploaded through the admin panel (the Media Library, or the Content Manager's
+ * media fields). Uploads outside an HTTP request (`strapi import`/`transfer`, scripts, cron jobs)
+ * match neither `fromAdmin()` nor `fromContentApi()`.
+ */
+export function fromAdmin(...args: readonly never[]): RouteTest {
+  checkNoArguments('fromAdmin', args);
+  return (_file, { strapi }) => uploaderOf(strapi)?.api === 'admin';
+}
+
+/**
+ * Matches files uploaded through the Content API (`POST /api/upload`): your frontend's users, API
+ * tokens, or the Public role. Uploads outside an HTTP request match neither this nor
+ * `fromAdmin()`.
+ */
+export function fromContentApi(...args: readonly never[]): RouteTest {
+  checkNoArguments('fromContentApi', args);
+  return (_file, { strapi }) => uploaderOf(strapi)?.api === 'content-api';
+}
+
+/** A signed-in user's role identifiers: an admin's role codes and names, a U&P role's type and name. */
+function roleNamesOf(user: Readonly<Record<string, unknown>>): string[] {
+  const adminRoles: unknown = user['roles'];
+  const roles: unknown[] = [
+    ...(Array.isArray(adminRoles) ? (adminRoles as unknown[]) : []),
+    user['role'],
+  ];
+  return roles.flatMap((role: unknown) =>
+    isRecord(role)
+      ? [role['code'], role['type'], role['name']].filter(
+          (value): value is string => typeof value === 'string',
+        )
+      : [],
+  );
+}
+
+/**
+ * Matches files uploaded by a signed-in user with one of these roles. Admin roles match by code
+ * (`'strapi-super-admin'`, `'strapi-editor'`, `'strapi-author'`) or name (`'Editor'`); Users &
+ * Permissions roles by type (`'authenticated'`) or name. Uploads without a signed-in user (API
+ * tokens, the Public role, no request) don't match.
+ */
+export function byRole(...roles: readonly string[]): RouteTest {
+  if (roles.length === 0) throw routerError('byRole() needs at least one role.');
+  if (roles.some((role) => typeof role !== 'string' || role.trim() === '')) {
+    throw routerError(
+      `byRole(): every role must be a role code, type or name such as 'strapi-editor'.`,
+    );
+  }
+  const wanted = new Set(roles);
+  return (_file, { strapi }) => {
+    const user = uploaderOf(strapi)?.user;
+    return user !== undefined && roleNamesOf(user).some((role) => wanted.has(role));
+  };
+}
+
+/**
+ * Matches when `test` returns `true` for the file's uploader (see `Uploader`): the API, the auth
+ * strategy and the signed-in user. Not called for uploads outside an admin or Content API request,
+ * which don't match.
+ *
+ * @example byUploader(({ strategy }) => strategy === 'content-api-token')
+ */
+export function byUploader(
+  test: (uploader: Uploader, file: Readonly<RouterFile>) => boolean | Promise<boolean>,
+): RouteTest {
+  if (typeof test !== 'function') {
+    throw routerError('byUploader() needs a function (uploader, file) => boolean.');
+  }
+  return async (file, { strapi }) => {
+    const uploader = uploaderOf(strapi);
+    return uploader !== undefined && matched(await test(uploader, file));
+  };
 }

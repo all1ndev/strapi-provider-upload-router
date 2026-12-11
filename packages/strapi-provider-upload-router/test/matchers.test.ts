@@ -5,11 +5,20 @@ import {
   and,
   byExt,
   byMime,
+  byName,
+  byRole,
+  byUploader,
+  forRelation,
+  fromAdmin,
+  fromContentApi,
+  imageLargerThan,
   inFolder,
   init,
   largerThan,
   not,
   or,
+  smallerThan,
+  type Uploader,
   type RouterFile,
   type RouteTest,
   type RouteTestContext,
@@ -428,5 +437,208 @@ describe('and / or / not', () => {
     expect(() => and()).toThrow(/and\(\) needs at least one test/);
     expect(() => or()).toThrow(/or\(\) needs at least one test/);
     expect(() => not('x' as unknown as RouteTest)).toThrow(/must be a function/);
+  });
+});
+
+describe('byName', () => {
+  test('matches the name against any of the expressions', async () => {
+    const test = byName(/^invoice-/i, /\.draft\./);
+    expect(await run(test, original({ name: 'Invoice-42.pdf' }))).toBe(true);
+    expect(await run(test, original({ name: 'notes.draft.md' }))).toBe(true);
+    expect(await run(test, original({ name: 'my-invoice-42.pdf' }))).toBe(false);
+  });
+
+  test('falls back to originalFilename, and files without either do not match', async () => {
+    const { name: _omit, ...unnamed } = original();
+    expect(await run(byName(/^a/), { ...unnamed, originalFilename: 'a.png' })).toBe(true);
+    expect(await run(byName(/./), unnamed as RouterFile)).toBe(false);
+  });
+
+  test('ignores g and y, so the same expression gives the same answer every time', async () => {
+    const test = byName(/report/g);
+    const file = original({ name: 'report.pdf' });
+    expect([await run(test, file), await run(test, file), await run(test, file)]).toEqual([
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  test('rejects no expressions or a string', () => {
+    expect(() => byName()).toThrow(/at least one/);
+    expect(() => byName('report' as unknown as RegExp)).toThrow(/"report" is not a regular/);
+  });
+});
+
+describe('smallerThan', () => {
+  test('uses sizeInBytes, then size in kilobytes', async () => {
+    const test = smallerThan(1000);
+    expect(await run(test, original({ sizeInBytes: 999 }))).toBe(true);
+    expect(await run(test, original({ sizeInBytes: 1000 }))).toBe(false);
+    const { sizeInBytes: _omit, ...kbOnly } = original({ size: 0.5 });
+    expect(await run(test, kbOnly as RouterFile)).toBe(true);
+  });
+
+  test('files without a size do not match', async () => {
+    const { sizeInBytes: _a, size: _b, ...file } = original();
+    expect(await run(smallerThan(1e12), file as RouterFile)).toBe(false);
+  });
+
+  test('rejects a negative or non-finite size', () => {
+    expect(() => smallerThan(-1)).toThrow(/smallerThan\(\) needs a size/);
+    expect(() => smallerThan(Number.POSITIVE_INFINITY)).toThrow(/non-negative/);
+  });
+});
+
+describe('imageLargerThan', () => {
+  test('matches images wider than width or taller than height', async () => {
+    const test = imageLargerThan({ width: 4000, height: 3000 });
+    expect(await run(test, original({ width: 4001, height: 10 }))).toBe(true);
+    expect(await run(test, original({ width: 10, height: 3001 }))).toBe(true);
+    expect(await run(test, original({ width: 4000, height: 3000 }))).toBe(false);
+  });
+
+  test('checks only the dimensions given', async () => {
+    expect(await run(imageLargerThan({ width: 100 }), original({ width: 50, height: 9999 }))).toBe(
+      false,
+    );
+    expect(
+      await run(imageLargerThan({ height: 100 }), original({ width: 9999, height: 101 })),
+    ).toBe(true);
+  });
+
+  test('files without dimensions do not match', async () => {
+    expect(await run(imageLargerThan({ width: 0, height: 0 }), original())).toBe(false);
+  });
+
+  test('rejects missing or invalid dimensions', () => {
+    expect(() => imageLargerThan({})).toThrow(/width and\/or height/);
+    expect(() => imageLargerThan({ width: -1 })).toThrow(/width and\/or height/);
+    expect(() => imageLargerThan(undefined as unknown as { width: number })).toThrow(/width/);
+  });
+});
+
+describe('forRelation', () => {
+  // What Strapi's upload service sets from `ref`, `refId` and `field`.
+  const attached = (type: string, field: string): RouterFile =>
+    original({ related: [{ id: 7, __type: type, __pivot: { field } }] });
+
+  test('matches files the upload attaches to that content type', async () => {
+    const test = forRelation('api::invoice.invoice');
+    expect(await run(test, attached('api::invoice.invoice', 'pdf'))).toBe(true);
+    expect(await run(test, attached('api::article.article', 'cover'))).toBe(false);
+    expect(await run(test, original())).toBe(false);
+  });
+
+  test('with a field, matches only that field', async () => {
+    const test = forRelation('api::invoice.invoice', 'pdf');
+    expect(await run(test, attached('api::invoice.invoice', 'pdf'))).toBe(true);
+    expect(await run(test, attached('api::invoice.invoice', 'logo'))).toBe(false);
+  });
+
+  test('accepts plugin and component uids', () => {
+    expect(() => forRelation('plugin::users-permissions.user')).not.toThrow();
+    expect(() => forRelation('shared.seo')).not.toThrow();
+  });
+
+  test('rejects a malformed uid or an empty field', () => {
+    expect(() => forRelation('invoice')).toThrow(/"invoice" is not a content type uid/);
+    expect(() => forRelation(42 as unknown as string)).toThrow(/42 is not a content type uid/);
+    expect(() => forRelation('api::invoice.invoice', ' ')).toThrow(/field must be/);
+  });
+});
+
+describe('uploader helpers', () => {
+  /** A Strapi stand-in whose request context is `request` (a Koa context, or undefined). */
+  const during = (request: unknown): RouteTestContext => ({
+    strapi: { requestContext: { get: () => request } } as unknown as Core.Strapi,
+  });
+  const requestTo = (
+    api: string,
+    strategy?: string,
+    user?: Record<string, unknown>,
+  ): RouteTestContext =>
+    during({
+      state: {
+        route: { info: { type: api } },
+        ...(strategy === undefined ? {} : { auth: { strategy: { name: strategy } } }),
+        ...(user === undefined ? {} : { user }),
+      },
+    });
+  const editor = { id: 1, roles: [{ code: 'strapi-editor', name: 'Editor' }] };
+  const member = { id: 2, role: { type: 'authenticated', name: 'Authenticated' } };
+  const check = (test: RouteTest, ctx: RouteTestContext): Promise<boolean> =>
+    Promise.resolve(test(Object.freeze(original()), ctx));
+
+  test('fromAdmin and fromContentApi match the API that handled the upload', async () => {
+    const admin = requestTo('admin', 'admin', editor);
+    const api = requestTo('content-api', 'content-api-token');
+    expect([await check(fromAdmin(), admin), await check(fromAdmin(), api)]).toEqual([true, false]);
+    expect([await check(fromContentApi(), admin), await check(fromContentApi(), api)]).toEqual([
+      false,
+      true,
+    ]);
+  });
+
+  test('uploads outside a request match neither', async () => {
+    for (const ctx of [during(undefined), during({ state: {} }), requestTo('webhook')]) {
+      expect(await check(fromAdmin(), ctx)).toBe(false);
+      expect(await check(fromContentApi(), ctx)).toBe(false);
+      expect(await check(not(fromAdmin()), ctx)).toBe(true);
+    }
+  });
+
+  test('the factories catch being passed without parentheses', () => {
+    const asTest = fromAdmin as unknown as (...args: unknown[]) => unknown;
+    expect(() => asTest(original(), context)).toThrow(/write test: fromAdmin\(\)/);
+    expect(() => (fromContentApi as unknown as (x: unknown) => unknown)(1)).toThrow(
+      /fromContentApi\(\)/,
+    );
+  });
+
+  test('byRole matches admin role codes and names, and U&P role types and names', async () => {
+    const admin = requestTo('admin', 'admin', editor);
+    const site = requestTo('content-api', 'users-permissions', member);
+    expect(await check(byRole('strapi-editor'), admin)).toBe(true);
+    expect(await check(byRole('Editor'), admin)).toBe(true);
+    expect(await check(byRole('strapi-super-admin'), admin)).toBe(false);
+    expect(await check(byRole('authenticated'), site)).toBe(true);
+    expect(await check(byRole('Authenticated'), site)).toBe(true);
+    expect(await check(byRole('strapi-editor'), site)).toBe(false);
+  });
+
+  test('byRole does not match without a signed-in user', async () => {
+    expect(
+      await check(byRole('authenticated'), requestTo('content-api', 'content-api-token')),
+    ).toBe(false);
+    expect(await check(byRole('authenticated'), during(undefined))).toBe(false);
+  });
+
+  test('byRole rejects no roles or an empty one', () => {
+    expect(() => byRole()).toThrow(/at least one role/);
+    expect(() => byRole('')).toThrow(/every role/);
+  });
+
+  test('byUploader gets the API, strategy and user, and only a literal true matches', async () => {
+    const seen: Uploader[] = [];
+    const test = byUploader((uploader) => {
+      seen.push(uploader);
+      return uploader.strategy === 'content-api-token';
+    });
+    expect(await check(test, requestTo('content-api', 'content-api-token'))).toBe(true);
+    expect(await check(test, requestTo('admin', 'admin', editor))).toBe(false);
+    expect(seen).toEqual([
+      { api: 'content-api', strategy: 'content-api-token', user: undefined },
+      { api: 'admin', strategy: 'admin', user: editor },
+    ]);
+    const truthy = byUploader(() => 'yes' as unknown as boolean);
+    expect(await check(truthy, requestTo('admin'))).toBe(false);
+  });
+
+  test('byUploader is not called outside a request', async () => {
+    const spy = vi.fn(() => true);
+    expect(await check(byUploader(spy), during(undefined))).toBe(false);
+    expect(spy).not.toHaveBeenCalled();
+    expect(() => byUploader('x' as unknown as () => boolean)).toThrow(/needs a function/);
   });
 });

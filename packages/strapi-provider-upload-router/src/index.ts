@@ -10,11 +10,21 @@ export {
   and,
   byExt,
   byMime,
+  byName,
+  byRole,
+  byUploader,
+  forRelation,
+  fromAdmin,
+  fromContentApi,
+  imageLargerThan,
+  type ImageSize,
   inFolder,
   type InFolderOptions,
   largerThan,
   not,
   or,
+  smallerThan,
+  type Uploader,
 } from './matchers.ts';
 export { readRouterMetadata } from './router.ts';
 export type {
