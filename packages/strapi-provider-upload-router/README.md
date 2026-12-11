@@ -408,6 +408,20 @@ packageExtensions:
         optional: true
 ```
 
+The same layout hides your app's other Strapi plugins from Strapi's plugin loader (`@strapi/core`),
+which skips them **without an error**. If `/api/auth/local` returns 404 or a plugin's admin pages
+are missing, declare those plugins as optional peers of `@strapi/core` the same way:
+
+```yaml
+packageExtensions:
+  '@strapi/core@5':
+    peerDependencies:
+      '@strapi/plugin-users-permissions': '*'
+    peerDependenciesMeta:
+      '@strapi/plugin-users-permissions':
+        optional: true
+```
+
 ## TypeScript
 
 Types are included. The router's file and provider types build on Strapi's own

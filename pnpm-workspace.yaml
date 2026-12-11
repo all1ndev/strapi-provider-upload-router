@@ -164,9 +164,19 @@ packageExtensions:
   # @strapi/core resolves Strapi's internal plugins from require.resolve('@strapi/strapi/package.json')
   # (dist/loaders/plugins/get-enabled-plugins.js:64-69) without declaring @strapi/strapi (a
   # cycle: @strapi/strapi depends on @strapi/core). A peer, so it links the app's own copy.
+  # It also finds the app's plugins with require('<dep>/package.json') from its own location
+  # (get-enabled-plugins.js:84-91) and silently skips any it can't resolve, so the playground's
+  # users-permissions and cloud plugins never loaded. Optional peers link the app's copies.
   '@strapi/core@5':
     peerDependencies:
       '@strapi/strapi': 5.65.0
+      '@strapi/plugin-users-permissions': 5.65.0
+      '@strapi/plugin-cloud': 5.65.0
+    peerDependenciesMeta:
+      '@strapi/plugin-users-permissions':
+        optional: true
+      '@strapi/plugin-cloud':
+        optional: true
   # Strapi require()s the upload provider from @strapi/upload's own location
   # (packages/core/upload/server/src/register.ts:80-95). With the global virtual store that
   # location is outside the app, so declare the router as an optional peer: pnpm then links the
