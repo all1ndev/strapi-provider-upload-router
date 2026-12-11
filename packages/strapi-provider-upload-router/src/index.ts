@@ -6,6 +6,16 @@ import type {
   UploadProviderModule,
 } from './types.ts';
 
+export {
+  and,
+  byExt,
+  byMime,
+  inFolder,
+  type InFolderOptions,
+  largerThan,
+  not,
+  or,
+} from './matchers.ts';
 export { readRouterMetadata } from './router.ts';
 export type {
   ActionOptions,
@@ -22,6 +32,7 @@ export type {
   RouterFile,
   RouterProviderOptions,
   RouteTest,
+  RouteTestContext,
   SignableProviderFile,
   StoredProviderFile,
   UploadProviderInstance,

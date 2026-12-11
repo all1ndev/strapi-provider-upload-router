@@ -221,6 +221,17 @@ Strapi never calls the current provider for them in the normal flows (`upload.ts
 rows whose `provider` column has been changed to `@all1ndev/strapi-provider-upload-router`; the
 README's migration section says to update that column.
 
+### The Strapi instance in route tests
+
+Providers never get the instance: `createProvider` calls `provider.init(providerOptions)` and
+nothing else (`upload/register.ts`), and `config/plugins` factories get only `{ env }`. Strapi 5
+sets `global.strapi` in `@strapi/core`'s `createStrapi` under `// TODO: deprecate and remove in
+next major` (no `@deprecated` tag), and `@strapi/upload`'s own services read it. The router reads
+it in one place (`currentStrapi()` in `src/strapi.ts`) and hands it to tests as
+`context.strapi`, lazily, so tests that don't use it run outside Strapi. If Strapi 6 removes the
+global, only that function changes (e.g. to an instance the app binds in its `register()`; plugin
+`register` runs before the app's, so the upload provider already exists by then).
+
 ## pnpm workarounds
 
 Settings checked against the pnpm 12.26.0 docs; spellings that changed: `pmOnFail: error` replaces

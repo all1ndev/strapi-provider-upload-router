@@ -1,19 +1,26 @@
 import path from 'node:path';
 
-import { defineRoute, type RouterProviderOptions } from '@all1ndev/strapi-provider-upload-router';
+import {
+  defineRoute,
+  inFolder,
+  not,
+  type RouterProviderOptions,
+} from '@all1ndev/strapi-provider-upload-router';
 import localProvider from '@strapi/provider-upload-local';
 import type { Core } from '@strapi/strapi';
 import * as fsProvider from 'test-provider-fs';
 
-/** Files whose name contains "private" go to the private route; everything else is public. */
-const isPrivateFile = (file: { readonly name?: string | undefined }): boolean =>
-  (file.name ?? '').toLowerCase().includes('private');
+/**
+ * Files uploaded into the Media Library's top-level "private" folder, or any folder inside it, go
+ * to the private route; everything else is public.
+ */
+const inPrivateFolder = inFolder('private');
 
 const uploadRouter = {
   routes: [
     defineRoute({
       name: 'private',
-      test: isPrivateFile,
+      test: inPrivateFolder,
       // Namespace import with a named init(): one of the module shapes the router accepts.
       provider: fsProvider,
       providerOptions: {
@@ -24,7 +31,7 @@ const uploadRouter = {
     }),
     defineRoute({
       name: 'public',
-      test: (file) => !isPrivateFile(file),
+      test: not(inPrivateFolder),
       // Default import of a CJS provider.
       provider: localProvider,
       providerOptions: {},

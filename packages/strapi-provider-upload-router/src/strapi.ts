@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 
+import type { Core } from '@strapi/types';
 import type * as StrapiUtils from '@strapi/utils';
 
 const require = createRequire(import.meta.url);
@@ -10,3 +11,15 @@ const require = createRequire(import.meta.url);
  * itself runs, so `instanceof` checks on its error classes line up.
  */
 export const strapiUtils: typeof StrapiUtils = require('@strapi/utils') as typeof StrapiUtils;
+
+/**
+ * The running Strapi instance, or `undefined` outside Strapi.
+ *
+ * Strapi calls an upload provider's `init(options)` and nothing else, so a provider has no way to
+ * be handed the instance. Strapi 5 sets `global.strapi` (its core marks it "deprecate and remove
+ * in next major", and `@strapi/upload` itself uses it). This is the only place the router reads
+ * it: route tests get the instance through their context instead of reaching for the global.
+ */
+export function currentStrapi(): Core.Strapi | undefined {
+  return (globalThis as { strapi?: Core.Strapi }).strapi;
+}

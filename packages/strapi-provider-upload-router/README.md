@@ -11,6 +11,8 @@ forking any provider.
 - Image formats (thumbnail, small, medium, large) always go where their original went.
 - Deleting and signing use the route that stored the file, even after you change the rules.
 - Private routes get signed URLs; public routes keep plain URLs.
+- Ready-made tests: `inFolder('private')`, `byMime()`, `byExt()`, `largerThan()`, and `and` / `or` /
+  `not` to combine them.
 
 ## Requirements
 
@@ -33,7 +35,16 @@ pnpm add @strapi/provider-upload-aws-s3
 ```ts
 // config/plugins.ts
 import awsS3 from '@strapi/provider-upload-aws-s3';
-import { defineRoute, type RouterProviderOptions } from '@all1ndev/strapi-provider-upload-router';
+import {
+  defineRoute,
+  inFolder,
+  not,
+  type RouterProviderOptions,
+} from '@all1ndev/strapi-provider-upload-router';
+
+// Everything uploaded into the Media Library's top-level "private" folder, or any folder inside
+// it, goes to the private bucket; everything else to the public one.
+const inPrivateFolder = inFolder('private');
 
 export default ({ env }) => ({
   upload: {
@@ -44,7 +55,7 @@ export default ({ env }) => ({
         routes: [
           defineRoute({
             name: 'private',
-            test: (file) => file.mime === 'application/pdf',
+            test: inPrivateFolder,
             provider: awsS3, // the imported module, never a string
             providerOptions: {
               s3Options: {
@@ -61,7 +72,7 @@ export default ({ env }) => ({
           }),
           defineRoute({
             name: 'public',
-            test: (file) => file.mime !== 'application/pdf',
+            test: not(inPrivateFolder),
             provider: awsS3, // the same module can back several routes
             providerOptions: {
               s3Options: {
@@ -101,13 +112,13 @@ two independent instances.
 
 ### Route options
 
-| Option            | Required                | Description                                                                                                          |
-| ----------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `name`            | yes                     | Unique, non-empty. Stored with every file, so **don't rename a route that has files**.                               |
-| `test(file)`      | yes                     | Returns `true` (or a promise of `true`) to take the file. Only a literal `true` counts.                              |
-| `provider`        | yes                     | The imported provider module.                                                                                        |
-| `providerOptions` | depends on the provider | Passed to the provider's `init()`.                                                                                   |
-| `actionOptions`   | no                      | `{ upload, uploadStream, delete, getSignedUrl }`, passed to that route's provider like Strapi's own `actionOptions`. |
+| Option            | Required                | Description                                                                                                                      |
+| ----------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `name`            | yes                     | Unique, non-empty. Stored with every file, so **don't rename a route that has files**.                                           |
+| `test`            | yes                     | `(file, { strapi }) => boolean`, or a promise of one. Only a literal `true` takes the file. See [Writing tests](#writing-tests). |
+| `provider`        | yes                     | The imported provider module.                                                                                                    |
+| `providerOptions` | depends on the provider | Passed to the provider's `init()`.                                                                                               |
+| `actionOptions`   | no                      | `{ upload, uploadStream, delete, getSignedUrl }`, passed to that route's provider like Strapi's own `actionOptions`.             |
 
 Router options: `routes`, `fallback`, `legacyRoute`, and `formatRouteTtlMs` (default 10 minutes;
 how long the router remembers an original's route so its formats can follow).
@@ -134,8 +145,11 @@ Tests run **only for originals, before upload**. Image formats never run them: S
 formats as separate files without folder information, so the router sends each format to the
 route its original went to.
 
-A test receives a frozen copy of the file. Fields you can rely on for files uploaded through the
-admin or the REST upload API:
+A test is `(file, context) => boolean | Promise<boolean>`. Start with the
+[helpers](#test-helpers); write your own when they don't fit.
+
+`file` is a frozen copy of the file. Fields you can rely on for files uploaded through the admin or
+the REST upload API:
 
 | Field                        | Example               | Notes                                          |
 | ---------------------------- | --------------------- | ---------------------------------------------- |
@@ -150,12 +164,93 @@ admin or the REST upload API:
 
 **Folder paths are ids, not names.** Strapi's `folderPath` is built from internal folder _path ids_,
 like `'/1/4'` (and `'/'` at the root). They are not the folder's database id and never contain
-folder names. To route "everything in the _Private_ folder", look up that folder's `path` once
-(Media Library → the folder → its id in the URL, then `GET /upload/folders/:id`) and test with
-`file.folderPath === '/1/4' || file.folderPath?.startsWith('/1/4/')`.
+folder names, so `file.folderPath === '/private'` never matches. Use [`inFolder()`](#infolder).
 
 Files that plugins or `strapi import`/`strapi transfer` upload may carry fewer fields, so write
 tests that tolerate a missing `name` or `folderPath`.
+
+`context.strapi` is the running Strapi instance, for tests that need the database or a service:
+
+```ts
+test: async (file, { strapi }) => {
+  const tag = await strapi.db.query('api::tag.tag').findOne({ where: { name: file.caption } });
+  return tag?.private === true;
+},
+```
+
+Strapi doesn't pass its instance to upload providers, so the router supplies it here; your config
+doesn't need the global `strapi`, which Strapi plans to remove in its next major version. Reading
+`context.strapi` outside a running Strapi (in a unit test, say) throws; tests that don't read it
+work anywhere.
+
+## Test helpers
+
+Ready-made tests, all importable from the package. Each returns a test you can pass to `test` or
+combine.
+
+| Helper                                 | Matches                                                                                 |
+| -------------------------------------- | --------------------------------------------------------------------------------------- |
+| `inFolder('private')`                  | Files uploaded into a Media Library folder, named from the top, and its subfolders.     |
+| `byMime('image/*', 'application/pdf')` | Files whose MIME type is one of these; `type/*` matches a whole type. Case-insensitive. |
+| `byExt('pdf', '.docx')`                | Files with one of these extensions, with or without the dot. Case-insensitive.          |
+| `largerThan(50 * 1024 * 1024)`         | Files larger than this many bytes.                                                      |
+| `and(a, b, …)`                         | Files every test matches. Stops at the first miss.                                      |
+| `or(a, b, …)`                          | Files any test matches. Stops at the first match.                                       |
+| `not(a)`                               | Files the test doesn't match.                                                           |
+
+Like the router, the combinators count only a literal `true` as a match. Helpers check their
+arguments when your config loads, so `byMime('pdf')` fails at startup, not on the first upload.
+
+Some combinations:
+
+```ts
+// Big videos to cheap storage, everything else to the main bucket.
+const bigVideo = and(byMime('video/*'), largerThan(100 * 1024 * 1024));
+routes: [
+  defineRoute({ name: 'archive', test: bigVideo, … }),
+  defineRoute({ name: 'main', test: not(bigVideo), … }),
+];
+
+// Private: the "private" folder, plus every PDF anywhere.
+test: or(inFolder('private'), byExt('pdf')),
+```
+
+When routes are exact complements like these, `not()` keeps them in step. A `fallback` route is
+the other way to catch everything the specific routes don't take.
+
+### `inFolder()`
+
+`inFolder('private')` makes a folder in the admin act as a private area: create a folder named
+`private` at the top level of the Media Library, and every file uploaded into it, or into any
+folder inside it, matches.
+
+- **Name a nested folder** with its path from the top: `inFolder('clients/acme')`. A folder named
+  `private` inside another folder doesn't match `inFolder('private')`.
+- **Only the folder itself:** `inFolder('private', { subfolders: false })`.
+- **Looked up on each upload.** Strapi's `folderPath` holds path ids, so the helper finds the
+  folder by name in the database (Strapi keeps names unique among siblings) and compares paths.
+  Renaming or moving folders takes effect without a restart. Every route's test sees the same
+  file, so `inFolder('private')` and `not(inFolder('private'))` share one lookup per upload.
+- **Renaming or deleting the folder** turns the rule off: nothing matches until a folder with that
+  name exists again. Files already stored stay where they are.
+- **Caching across uploads (`cacheMs`).** By default every upload queries the folders table again
+  (one small query per name in the path). `inFolder('private', { cacheMs: 60_000 })` reuses the
+  answer for a minute instead. Renaming, moving, deleting or creating the folder then takes up to
+  that long to affect routing. Concurrent uploads share one query, and a failed query isn't kept.
+  Each `inFolder()` call has its own cache, so build the test once and reuse it:
+
+  ```ts
+  const inPrivateFolder = inFolder('private', { cacheMs: 60_000 });
+  // private route: test: inPrivateFolder    public route: test: not(inPrivateFolder)
+  ```
+
+What to know before relying on it:
+
+- **Routing happens only at upload.** Moving an existing file into `private` (drag and drop, or
+  "Move") only changes its folder in the database; the file stays in the public bucket with its
+  public URL. To make a file private, upload it into the folder.
+- Uploads from the REST API go into a folder only when the request sets `fileInfo.folder`;
+  without it they land at the root and match no folder.
 
 ## After upload: delete, signed URLs, replace
 
@@ -250,7 +345,7 @@ packageExtensions:
 Types are included. The router's file and provider types build on Strapi's own
 `Providers.Upload.*` types from `@strapi/types` (an optional peer dependency, types only), so
 providers typed with `Providers.Upload.Factory` fit routes directly. Exports include
-`RouterProviderOptions`, `Route`, `AnyRoute`, `UploadProviderModule`, `ProviderOptionsOf`,
+`RouterProviderOptions`, `Route`, `AnyRoute`, `RouteTest`, `RouteTestContext`, `InFolderOptions`, `UploadProviderModule`, `ProviderOptionsOf`,
 `ProviderFile`, `RouterFile` and `RouterMetadata`.
 
 ## Possible future features
@@ -268,9 +363,6 @@ These are **ideas, not commitments**. If one would help you, or you have a bette
   when several routes match.
 - **First match wins (`strategy: 'first'`).** Check routes in order and use the first match instead
   of throwing when more than one matches.
-- **Test helpers.** Ready-made tests such as `byMime('image/*')`, `byExt(['pdf', 'docx'])` and
-  `inFolder('Private')`. `inFolder` would turn a folder name into Strapi's id-based folder path, and
-  could be combined with `and` / `or` / `not`.
 - **Mapping old providers to routes.** Use the existing `file.provider` value (e.g. `aws-s3`) to
   pick a route for files uploaded before the router, in addition to the single `legacyRoute`.
 - **Moving files between routes.** A script or admin action that re-runs the tests on existing

@@ -5,8 +5,14 @@ import { type BoundMethod, type ChildRoute, isRecord } from './child.ts';
 import { type RouterConfig, readConfig } from './config.ts';
 import { describeError, payloadTooLargeError, routerError } from './errors.ts';
 import { FormatRoutes } from './format-routes.ts';
-import { strapiUtils } from './strapi.ts';
-import type { CheckFileSizeOptions, RouterFile, RouterMetadata, RouterProvider } from './types.ts';
+import { currentStrapi, strapiUtils } from './strapi.ts';
+import type {
+  CheckFileSizeOptions,
+  RouterFile,
+  RouterMetadata,
+  RouterProvider,
+  RouteTestContext,
+} from './types.ts';
 
 /** Fields of the provider's copy of the file that are never copied back onto Strapi's file. */
 const NOT_COPIED_BACK = new Set(['provider_metadata', 'stream', 'buffer', 'getStream']);
@@ -18,6 +24,22 @@ function displayName(file: RouterFile): string {
 
 function routeList(names: readonly string[]): string {
   return names.join(', ');
+}
+
+/**
+ * The context route tests receive. `strapi` is read lazily, so tests that don't use it work
+ * outside a running Strapi too.
+ */
+function testContext(): RouteTestContext {
+  return Object.freeze({
+    get strapi() {
+      const strapi = currentStrapi();
+      if (strapi === undefined) {
+        throw routerError('the Strapi instance is not available (is Strapi running?).');
+      }
+      return strapi;
+    },
+  });
 }
 
 /** Reads the router's metadata from a stored file (or format), if it has any. */
@@ -129,10 +151,11 @@ export function createRouter(options: unknown): RouterProvider {
 
   async function runTests(file: RouterFile): Promise<string> {
     const snapshot: Readonly<RouterFile> = Object.freeze({ ...file });
+    const context = testContext();
     const results = await Promise.all(
       routes.map(async (route) => {
         try {
-          return await route.test(snapshot);
+          return await route.test(snapshot, context);
         } catch (error) {
           throw routerError(
             `route "${route.name}": test() threw for "${displayName(file)}": ${describeError(error)}`,

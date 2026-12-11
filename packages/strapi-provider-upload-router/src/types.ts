@@ -1,4 +1,4 @@
-import type { Providers } from '@strapi/types';
+import type { Core, Providers } from '@strapi/types';
 
 /** A value or a promise of it: Strapi awaits what a provider method returns. */
 export type Awaitable<T> = T | Promise<T>;
@@ -88,11 +88,24 @@ export type RouteActionOptions = {
   readonly getSignedUrl?: ActionOptions;
 };
 
+/** The second argument of a route test. */
+export type RouteTestContext = {
+  /**
+   * The running Strapi instance (for example to query `strapi.db`). Strapi doesn't hand upload
+   * providers its instance, so the router supplies it here; reading it outside a running Strapi
+   * throws.
+   */
+  readonly strapi: Core.Strapi;
+};
+
 /**
  * Decides whether a route takes a file. Runs only for originals (never image formats), before the
  * upload. See the README for the fields available.
  */
-export type RouteTest = (file: Readonly<RouterFile>) => boolean | Promise<boolean>;
+export type RouteTest = (
+  file: Readonly<RouterFile>,
+  context: RouteTestContext,
+) => boolean | Promise<boolean>;
 
 /** The fields every route has, whatever its provider. */
 export type RouteBase<TModule> = {
