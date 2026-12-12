@@ -1,6 +1,6 @@
 {
   "name": "@all1ndev/strapi-provider-upload-router",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Strapi 5 upload provider that routes each file to exactly one of several upload providers (public/private buckets, local + S3, \u2026).",
   "keywords": [
     "strapi",
