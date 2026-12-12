@@ -98,19 +98,14 @@ catalog:
   styled-components: 6.7.0
   '@types/react': 18.3.32
   '@types/react-dom': 18.3.7
-
-catalogs:
-  # The only compiler: build + typecheck.
-  ts7:
-    typescript: 7.0.2
-  # TypeScript 6 for typescript-eslint (8.74.0 needs typescript >=4.8.4 <6.1.0) and for the
-  # playground (Strapi type-checks/builds through TypeScript's JS API, which TS 7 doesn't have).
-  ts6:
-    typescript: 6.0.3
-    eslint: 10.16.0
-    '@eslint/js': 10.0.1
-    typescript-eslint: 8.74.0
-    eslint-config-prettier: 10.1.9
+  # One TypeScript for build, type-check and lint: the newest typescript-eslint supports
+  # (typescript-eslint 8.75.0 peer: typescript >=4.8.4 <6.1.0). The playground has none (Strapi
+  # builds with its own).
+  typescript: 6.0.3
+  eslint: 10.16.0
+  '@eslint/js': 10.0.1
+  typescript-eslint: 8.75.0
+  eslint-config-prettier: 10.2.0
 
 # ---------------------------------------------------------------------------
 # Targeted fixes for packages that break under the strict settings above.
@@ -188,7 +183,7 @@ packageExtensions:
       '@all1ndev/strapi-provider-upload-router':
         optional: true
   # @typescript-eslint/types' .d.ts files import 'typescript' without declaring it.
-  # Declare it as a peer so it resolves to the lint-only TypeScript 6 from tooling/eslint-config.
+  # Declare it as a peer so it resolves to the workspace's TypeScript.
   '@typescript-eslint/types@8':
     peerDependencies:
       typescript: '>=4.8.4 <6.1.0'

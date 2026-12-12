@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "typescript": "catalog:ts7",
+    "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
   },

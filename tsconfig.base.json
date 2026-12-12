@@ -36,6 +36,7 @@
     "isolatedDeclarations": true,
     "erasableSyntaxOnly": true,
     "noUncheckedSideEffectImports": true,
+    "libReplacement": false,
     "rewriteRelativeImportExtensions": true,
     "allowImportingTsExtensions": false,
     "resolveJsonModule": false,

@@ -58,7 +58,7 @@
     "@types/node": "catalog:",
     "np": "catalog:",
     "test-provider-fs": "workspace:*",
-    "typescript": "catalog:ts7",
+    "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:",
     "@strapi/types": "catalog:"

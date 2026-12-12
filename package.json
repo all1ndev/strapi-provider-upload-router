@@ -26,10 +26,10 @@
     "@tsconfig/strictest": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
-    "eslint": "catalog:ts6",
+    "eslint": "catalog:",
     "eslint-config": "workspace:*",
     "prettier": "catalog:",
-    "typescript": "catalog:ts7",
+    "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
   }

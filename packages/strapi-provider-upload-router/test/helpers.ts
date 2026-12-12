@@ -101,8 +101,12 @@ export function fakeModule(): {
         };
       }
       if (methods.has('replace')) {
-        instance['replace'] = async (file: RouterFile, oldFile: RouterFile, options?: unknown) => {
-          await record('replace', file, oldFile, options);
+        instance['replace'] = async (
+          file: RouterFile,
+          oldFile: RouterFile,
+          actionOptions?: unknown,
+        ) => {
+          await record('replace', file, oldFile, actionOptions);
           store(file);
         };
       }
@@ -110,9 +114,9 @@ export function fakeModule(): {
         instance['replaceStream'] = async (
           file: RouterFile,
           oldFile: RouterFile,
-          options?: unknown,
+          actionOptions?: unknown,
         ) => {
-          await record('replaceStream', file, oldFile, options);
+          await record('replaceStream', file, oldFile, actionOptions);
           store(file);
         };
       }
