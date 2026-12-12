@@ -400,6 +400,14 @@ caches both together (`.cache` plus `packages/*/dist`). The ESLint cache is per 
   its original and has router metadata, the listing shows signed URLs for the private route and plain
   ones for the public route, and deleting removes the original and all formats from disk. **Passed on
   Strapi 5.65.0, and on 5.66.0 on 2026-12-12** (commit `7f7abea`).
+- The playground's private route stores files in `.tmp/uploads-private` (outside `public/`, so
+  `strapi::public` never serves them). `src/private-files/provider.ts` wraps `test-provider-fs`
+  (unchanged, still `?signed=<n>` for unit tests) to sign URLs with an HMAC of path and expiry
+  (key derived from `APP_KEYS`, 15 minutes), and the `global::private-files` middleware serves
+  `/uploads-private/*` only with a valid signature (403 otherwise). `e2e.mjs` checks the signed URL
+  serves the file and the bare, tampered, expired and other-file URLs are refused, original and
+  formats. Strapi signs the upload response too, so the script strips the query for the bare URL.
+  **Passed on Strapi 5.66.0 on 2026-12-12** (issue #4).
 - `apps/playground/scripts/e2e-matchers.mjs` checks all 29 helper variants in
   `apps/playground/src/e2e/matcher-probe.ts` (wrapped around the private route's test only when
   Strapi runs with `E2E_MATCHERS_LOG`) on 8 uploads: admin (super admin and Editor), API token with

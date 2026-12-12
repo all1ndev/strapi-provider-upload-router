@@ -10,6 +10,8 @@ const config: Core.Config.Middlewares = [
   'strapi::body',
   'strapi::session',
   'strapi::favicon',
+  // Private route files: only with a valid signature (src/middlewares/private-files.ts).
+  'global::private-files',
   'strapi::public',
 ];
 
