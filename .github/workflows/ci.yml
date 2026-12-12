@@ -100,3 +100,126 @@ jobs:
           name: coverage
           path: coverage/
           if-no-files-found: error
+
+  # The end-to-end scripts against a real `strapi start` of the playground (fresh SQLite database,
+  # throwaway admin). One Node version: the matrix above already loads and builds everything on 24
+  # and 26 (tests, pack check, `strapi build`); what this job adds is Strapi's runtime behaviour
+  # (upload flow, signed URLs, route tests), which doesn't depend on the Node major. 24 is our
+  # minimum and mise.toml's default.
+  e2e:
+    name: End-to-end (Node 24)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      STRAPI_TELEMETRY_DISABLED: 'true'
+      E2E_BASE_URL: http://127.0.0.1:1337
+      E2E_EMAIL: e2e@example.com
+    defaults:
+      run:
+        working-directory: apps/playground
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install: true
+          cache: true
+
+      - name: Show versions
+        id: versions
+        run: |
+          node --version
+          pnpm --version
+          echo "pnpm=$(pnpm --version)" >> "$GITHUB_OUTPUT"
+          echo "store=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+
+      # Restore only: the Node 24 check job saves the same key, and both saving it would race.
+      - name: Restore pnpm store and global virtual store
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.versions.outputs.store }}
+          key: pnpm-${{ runner.os }}-${{ steps.versions.outputs.pnpm }}-node24-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-${{ runner.os }}-${{ steps.versions.outputs.pnpm }}-node24-
+
+      - name: Install (strict settings)
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the router (tsc -b) and the playground (strapi build)
+        run: |
+          pnpm -w build
+          pnpm build
+
+      # Secrets are generated per run, never committed. The playground's .env is gitignored.
+      - name: Generate .env and a throwaway admin
+        run: |
+          secret() { openssl rand -base64 32; }
+          {
+            echo 'HOST=127.0.0.1'
+            echo 'PORT=1337'
+            echo "APP_KEYS=$(secret),$(secret)"
+            for key in API_TOKEN_SALT ADMIN_JWT_SECRET TRANSFER_TOKEN_SALT JWT_SECRET ENCRYPTION_KEY; do
+              echo "$key=$(secret)"
+            done
+          } > .env
+          # The runner context isn't available in job-level env, so the paths are set here.
+          mkdir -p "$RUNNER_TEMP/e2e"
+          {
+            echo "E2E_MATCHERS_LOG=$RUNNER_TEMP/e2e/matchers.jsonl"
+            echo "STRAPI_LOG=$RUNNER_TEMP/e2e/strapi.log"
+            echo "STRAPI_PID=$RUNNER_TEMP/e2e/strapi.pid"
+          } >> "$GITHUB_ENV"
+          password="E2e-$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          echo "E2E_PASSWORD=$password" >> "$GITHUB_ENV"
+          test ! -e .tmp/data.db # fresh database
+          pnpm strapi admin:create-user --email "$E2E_EMAIL" --password "$password" --firstname E2E --lastname CI
+
+      - name: Start Strapi and wait for /_health
+        timeout-minutes: 3
+        run: |
+          # The bin shim execs node, so this PID is Strapi itself.
+          ./node_modules/.bin/strapi start > "$STRAPI_LOG" 2>&1 &
+          echo $! > "$STRAPI_PID"
+          until curl -fsS -o /dev/null "$E2E_BASE_URL/_health"; do
+            if ! kill -0 "$(cat "$STRAPI_PID")" 2>/dev/null; then
+              echo '::error::Strapi exited before it was ready'
+              tail -n 50 "$STRAPI_LOG"
+              exit 1
+            fi
+            sleep 1
+          done
+          echo "Strapi is ready after ${SECONDS}s"
+
+      - name: e2e.mjs (routing, formats, signed and private URLs)
+        timeout-minutes: 3
+        run: node scripts/e2e.mjs "$E2E_BASE_URL"
+
+      - name: e2e-matchers.mjs (every route-test helper)
+        if: success() || failure()
+        timeout-minutes: 3
+        run: node scripts/e2e-matchers.mjs "$E2E_BASE_URL"
+
+      - name: Stop Strapi
+        if: always()
+        run: |
+          [ -f "${STRAPI_PID:-}" ] || exit 0
+          pid=$(cat "$STRAPI_PID")
+          kill "$pid" 2>/dev/null || exit 0
+          for _ in $(seq 30); do
+            kill -0 "$pid" 2>/dev/null || exit 0
+            sleep 1
+          done
+          echo "::warning::Strapi did not stop within 30s, killing it"
+          kill -9 "$pid"
+
+      - name: Upload the server log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-server-log
+          path: ${{ runner.temp }}/e2e/
+          if-no-files-found: ignore
+          retention-days: 14
