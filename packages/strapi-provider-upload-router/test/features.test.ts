@@ -190,6 +190,52 @@ describe('onRoute, onError and debug', () => {
     });
   });
 
+  test('hooks get the file without buffer, stream or getStream; route tests and uploads keep them', async () => {
+    const content = new Set(['buffer', 'stream', 'getStream']);
+    const hookFiles: Readonly<RouterFile>[] = [];
+    const testedKeys: string[][] = [];
+    const module = fakeModule();
+    const router = init({
+      routes: [
+        {
+          name: 'public',
+          test: (file) => {
+            testedKeys.push(Object.keys(file).filter((key) => content.has(key)));
+            return file.ext === '.png';
+          },
+          provider: module,
+          providerOptions: { id: 'public' },
+        },
+      ],
+      onRoute: (event) => void hookFiles.push(event.file),
+      onError: (event) => void hookFiles.push(event.file),
+    });
+    const image = original({ ext: '.png', name: 'pic.png', buffer: Buffer.from('raw') });
+    await strapiUploadImage(router, image, ['thumbnail']);
+    await expect(strapiUpload(router, original({ ext: '.txt', name: 'a.txt' }))).rejects.toThrow(
+      /matched no route/,
+    );
+    await vi.waitFor(() => {
+      expect(hookFiles.map((file) => file.name)).toEqual(['pic.png', 'thumbnail_pic.png', 'a.txt']);
+    });
+    for (const file of hookFiles) {
+      expect(Object.keys(file).filter((key) => content.has(key))).toEqual([]);
+      expect(file).toMatchObject({
+        hash: expect.any(String) as unknown,
+        ext: expect.any(String) as unknown,
+      });
+      expect(Object.isFrozen(file)).toBe(true);
+    }
+    // Route tests still see the content fields, and the upload still gets the content.
+    expect(testedKeys[0]).toEqual(expect.arrayContaining(['buffer', 'stream', 'getStream']));
+    const calls = module.instances[0]?.calls ?? [];
+    expect(calls.map((call) => call.method)).toEqual(['uploadStream', 'uploadStream']);
+    expect(calls[0]).toMatchObject({
+      hash: image.hash,
+      content: expect.stringMatching(/^content-/) as unknown,
+    });
+  });
+
   test('onError gets failed actions with the route reached, and the error is still thrown', async () => {
     const errors: RouterErrorEvent[] = [];
     const failing = {

@@ -27,6 +27,18 @@ import type {
 /** Fields of the provider's copy of the file that are never copied back onto Strapi's file. */
 const NOT_COPIED_BACK = new Set(['provider_metadata', 'stream', 'buffer', 'getStream']);
 
+/** Fields left out of the hooks' copy of a file: hooks get no file content, and can't consume it. */
+const CONTENT_FIELDS = new Set(['stream', 'buffer', 'getStream']);
+
+/** The frozen copy of a file that `onRoute` and `onError` receive: everything but the content. */
+function hookSnapshot(file: RouterFile): Readonly<RouterFile> {
+  const snapshot: RouterFile = { hash: file.hash };
+  for (const [key, value] of Object.entries(file)) {
+    if (!CONTENT_FIELDS.has(key)) snapshot[key] = value;
+  }
+  return Object.freeze(snapshot);
+}
+
 /** Where log messages go: the `debug` option's function, or Strapi's logger. */
 function logger(debug: RouterHooks['debug']): ((message: string) => void) | undefined {
   if (typeof debug === 'function') return debug;
@@ -205,7 +217,7 @@ export function createRouter(options: unknown): RouterProvider {
     route: string | undefined,
     error: unknown,
   ): void {
-    const snapshot = Object.freeze({ ...file });
+    const snapshot = hookSnapshot(file);
     log?.(
       `Upload router: ${action} failed for "${displayName(snapshot)}"${
         route === undefined ? '' : ` (route "${route}")`
@@ -219,7 +231,7 @@ export function createRouter(options: unknown): RouterProvider {
     const decision = await evaluateRoutes(routes, config.fallback, snapshot, testContext());
     if (decision.route === undefined) throw routerError(decision.error ?? 'no route.');
     routed({
-      file: snapshot,
+      file: hookSnapshot(snapshot),
       route: decision.route,
       reason: decision.reason === 'fallback' ? 'fallback' : 'match',
       decision,
@@ -257,7 +269,7 @@ export function createRouter(options: unknown): RouterProvider {
     }
     if (route !== undefined && reason !== undefined) {
       const formatReason = reason;
-      const snapshot = Object.freeze({ ...file });
+      const snapshot = hookSnapshot(file);
       route.then(
         (name) => {
           routed({ file: snapshot, route: name, reason: formatReason });

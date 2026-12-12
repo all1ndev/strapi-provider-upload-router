@@ -409,6 +409,17 @@ providerOptions: {
 `file` is a frozen copy. Hooks aren't awaited and can't affect the upload: if one throws or
 rejects, the router logs the error and carries on.
 
+What they expose:
+
+- **`onRoute` and `onError`** get every field of the file except its content: `buffer`, `stream`
+  and `getStream` are left out, so a hook can't read or consume the upload. Everything else is
+  there, including `name`, `alternativeText`, `caption`, `folderPath`, `related`,
+  `provider_metadata` and `url`. `onError`'s `error` can carry a route test's or a provider's own
+  error message. Treat what you forward to an audit log or a metrics service accordingly.
+- **`debug`** messages contain the file name, the route and, on failure, the error message.
+  File names can contain personal data, and log pipelines often keep `info` logs. `debug` is meant
+  for development: leave it off in production, or pass a function that filters what it logs.
+
 ## After upload: delete, signed URLs, replace
 
 The router stores its decision in the file's `provider_metadata`:
