@@ -1,7 +1,7 @@
 // End-to-end check of the router against a running playground (`pnpm start`), through the same
 // admin API the Media Library uses. Usage: node scripts/e2e.mjs [baseUrl]
 // Needs E2E_EMAIL / E2E_PASSWORD of an admin (create one with `pnpm strapi admin:create-user`).
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
@@ -71,7 +71,11 @@ const other = await createFolder(run); // /e2e-…
 const decoy = await createFolder('private', other.id); // /e2e-…/private: not top-level
 const createdFolders = [nestedPrivate, other, ...(existingPrivate ? [] : [privateFolder])];
 
-const diskPath = (url) => path.join(process.cwd(), 'public', decodeURIComponent(url.split('?')[0]));
+// Public files live under public/; the private route stores outside it, in .tmp/uploads-private.
+const diskPath = (url) => {
+  const pathname = decodeURIComponent(url.split('?')[0]);
+  return path.join(process.cwd(), pathname.startsWith('/uploads-private/') ? '.tmp' : 'public', pathname);
+};
 
 const results = {};
 for (const [key, route, name, folder, colour] of [
@@ -99,8 +103,44 @@ for (const [key, route, name, folder, colour] of [
 const listed = await (await fetch(`${base}/upload/files?pageSize=100`, { headers: auth })).json();
 const privateListed = listed.results.find((f) => f.id === results.private.id);
 const publicListed = listed.results.find((f) => f.id === results.public.id);
-check(/^[^?]*\?signed=\d+$/.test(privateListed?.url ?? ''), `private file is listed with a signed URL (${privateListed?.url})`);
+const signedPattern = /^\/uploads-private\/[^?]+\?expires=\d+&signature=[0-9a-f]{64}$/;
+check(signedPattern.test(privateListed?.url ?? ''), `private file is listed with a signed URL (${privateListed?.url})`);
 check(publicListed?.url === results.public.url, `public file is listed with its plain URL (${publicListed?.url})`);
+
+// Private files are readable only through a valid signed URL (checked by the playground's
+// global::private-files middleware); the bare URL must be refused.
+const get = async (url) => {
+  const response = await fetch(`${base}${url}`);
+  return { status: response.status, type: response.headers.get('content-type'), body: Buffer.from(await response.arrayBuffer()) };
+};
+const signedUrl = privateListed?.url ?? '';
+const signed = await get(signedUrl);
+check(
+  signed.status === 200 && signed.type === 'image/png' && signed.body.equals(readFileSync(diskPath(signedUrl))),
+  `private file: signed URL serves it (${signed.status}, ${signed.type}, ${signed.body.length} bytes)`,
+);
+const refused = (status) => status === 403 || status === 404;
+// Strapi signs the upload response too, so strip the query to get the bare URL.
+const unsigned = (url) => url.split('?')[0];
+const bare = await get(unsigned(results.private.url));
+check(refused(bare.status), `private file: bare URL refused (${bare.status})`);
+const tampered = await get(signedUrl.replace(/signature=(.)/, (_, c) => `signature=${c === '0' ? '1' : '0'}`));
+check(refused(tampered.status), `private file: tampered signature refused (${tampered.status})`);
+const otherFile = await get(signedUrl.replace(/^[^?]+/, unsigned(results.nested.url)));
+check(refused(otherFile.status), `private file: signature of another file refused (${otherFile.status})`);
+const expired = await get(signedUrl.replace(/expires=\d+/, 'expires=1'));
+check(refused(expired.status), `private file: expired signature refused (${expired.status})`);
+for (const [key, format] of Object.entries(results.private.formats ?? {})) {
+  const response = await get(unsigned(format.url));
+  check(refused(response.status), `private file: format "${key}" bare URL refused (${response.status})`);
+}
+const nestedListed = listed.results.find((f) => f.id === results.nested.id);
+for (const [key, format] of Object.entries(nestedListed?.formats ?? {})) {
+  const response = await get(format.url);
+  check(response.status === 200 && signedPattern.test(format.url), `nested private file: format "${key}" signed URL serves it (${response.status})`);
+}
+const publicFile = await get(results.public.url);
+check(publicFile.status === 200, `public file: plain URL serves it (${publicFile.status})`);
 
 // A non-image upload with no folder information at all goes to the public route.
 const both = await fetch(`${base}/upload`, {

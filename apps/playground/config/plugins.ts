@@ -1,5 +1,3 @@
-import path from 'node:path';
-
 import {
   defineRoute,
   inFolder,
@@ -8,9 +6,9 @@ import {
 } from '@all1ndev/strapi-provider-upload-router';
 import localProvider from '@strapi/provider-upload-local';
 import type { Core } from '@strapi/strapi';
-import * as fsProvider from 'test-provider-fs';
-
 import { withMatcherProbe } from '../src/e2e/matcher-probe';
+import * as privateProvider from '../src/private-files/provider';
+import { privateBaseUrl, privateDirectory } from '../src/private-files/signing';
 
 /**
  * Files uploaded into the Media Library's top-level "private" folder, or any folder inside it, go
@@ -26,10 +24,12 @@ const uploadRouter = {
       // (scripts/e2e-matchers.mjs).
       test: withMatcherProbe(inPrivateFolder),
       // Namespace import with a named init(): one of the module shapes the router accepts.
-      provider: fsProvider,
+      // test-provider-fs with checked signed URLs; files live outside public/ (.tmp/) and are
+      // served only by the global::private-files middleware.
+      provider: privateProvider,
       providerOptions: {
-        directory: path.join(process.cwd(), 'public/uploads-private'),
-        baseUrl: '/uploads-private',
+        directory: privateDirectory,
+        baseUrl: privateBaseUrl,
         private: true,
       },
     }),

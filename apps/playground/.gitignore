@@ -129,9 +129,3 @@ dist
 build
 .strapi-updater.json
 .strapi-cloud.json
-############################
-# Router playground
-############################
-
-public/uploads-private/*
-!public/uploads-private/.gitkeep
