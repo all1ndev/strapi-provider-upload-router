@@ -221,6 +221,13 @@ HTTP keep the full message. Errors from a child provider pass through unchanged.
 generic 500. `instanceof` needs the **same** `@strapi/utils` copy as the app, so it is a
 `peerDependency` of the router.
 
+**Peer range `^5.65.0`** (`@strapi/utils`, `@strapi/types`), the oldest Strapi this was checked
+against: the source reading above (v5.65.0) and the end-to-end scripts (5.65.0 and 5.66.0). Older
+5.x releases were never tested and may lack behaviour the router relies on (for example originals
+carrying `folderPath`). `pnpm pack:check` installs the tarball with the range's floor and with the
+catalog's version, and fails if the catalog falls outside the range, so raise the floor only to a
+version that has had the same checks.
+
 ### Data-transfer (`strapi transfer` / `strapi import`)
 
 - Restore (`assets-destination-writable.ts:53-136`, through 5.66.0) calls the wrapped `uploadStream`/`upload`

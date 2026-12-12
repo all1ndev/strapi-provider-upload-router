@@ -16,8 +16,10 @@ forking any provider.
 
 ## Requirements
 
-- **Strapi 5**, tested with **5.66.0** (exact versions in the repo's
-  [NOTES.md](https://github.com/all1ndev/strapi-provider-upload-router/blob/main/NOTES.md)).
+- **Strapi 5.65.0 or newer 5.x** (the peer range is `^5.65.0`), tested with **5.65.0** and
+  **5.66.0** (exact versions in the repo's
+  [NOTES.md](https://github.com/all1ndev/strapi-provider-upload-router/blob/main/NOTES.md)). Older
+  5.x releases were never tested.
 - **Node.js 24 or newer.** The package is **ESM only**. Strapi loads upload providers with
   `require()`, which works because Node 24 can `require()` an ES module. Older Node versions are not
   supported, even where Strapi itself still runs on them.

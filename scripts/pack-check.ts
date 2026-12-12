@@ -2,9 +2,11 @@
  * Packs the router like `pnpm publish` would, installs the tarball into a throwaway app and checks:
  * - the tarball holds only package.json, README.md, LICENSE and dist/
  * - dist/*.js only uses `.js` relative specifiers (tsc rewrote every `.ts`)
+ * - the @strapi/* peer ranges are one `^X.Y.Z` range that the pnpm catalog's versions satisfy
  * - the package loads with `require()` (how Strapi loads providers) and with `import`
  * - its .d.ts files type-check in a consumer for `nodenext`, `node20` and `bundler` resolution,
  *   with `skipLibCheck: false`
+ * Steps 3-6 run twice: with the oldest Strapi the peer range allows, and with the catalog's.
  *
  * Run with `pnpm pack:check` (after `tsc -b`).
  */
@@ -81,128 +83,157 @@ try {
     `dist/*.js only uses .js relative specifiers${bad.length > 0 ? ` (${bad.join(', ')})` : ''}`,
   );
 
-  // 3. Install into a throwaway app, outside the workspace.
-  const app = path.join(work, 'app');
-  run('mkdir', ['-p', app], work);
+  // 3. The peer range: one `^X.Y.Z` for every @strapi/* peer, satisfied by the catalog.
   const routerPackage = JSON.parse(readFileSync(path.join(packageDir, 'package.json'), 'utf8')) as {
     peerDependencies: Record<string, string>;
   };
+  const workspaceYaml = readFileSync(path.join(root, 'pnpm-workspace.yaml'), 'utf8');
   const catalogVersion = (name: string): string => {
-    const yaml = readFileSync(path.join(root, 'pnpm-workspace.yaml'), 'utf8');
-    const line = yaml.split('\n').find((entry) => entry.trim().startsWith(`'${name}':`));
+    const line = workspaceYaml.split('\n').find((entry) => entry.trim().startsWith(`'${name}':`));
     const version = line?.split(':')[1]?.trim();
     if (version === undefined || version === '') throw new Error(`${name} is not in the catalog`);
     return version;
   };
-  writeFileSync(
-    path.join(app, 'package.json'),
-    `${JSON.stringify(
-      {
-        name: 'pack-check-app',
-        private: true,
-        type: 'module',
-        dependencies: {
-          [packageName]: `file:${tarball}`,
-          ...Object.fromEntries(
-            Object.keys(routerPackage.peerDependencies).map((name) => [name, catalogVersion(name)]),
-          ),
-          '@types/node': catalogVersion('@types/node'),
-        },
-      },
-      null,
-      2,
-    )}\n`,
-  );
-  writeFileSync(
-    path.join(app, 'pnpm-workspace.yaml'),
-    // Same extensions as the repo, so @strapi/* declarations type-check with skipLibCheck: false.
-    readFileSync(path.join(root, 'pnpm-workspace.yaml'), 'utf8')
-      .split('\npackageExtensions:\n')[1]
-      ?.replace(/^/, 'packageExtensions:\n') ?? '',
-  );
-  run('pnpm', ['install'], app);
-  check(true, 'tarball installs into a fresh app');
-
-  // 4. require() and import, from the app.
-  const appRequire = createRequire(path.join(app, 'index.js'));
-  const required = appRequire(packageName) as { init?: unknown; default?: { init?: unknown } };
+  const parseVersion = (version: string): readonly number[] | undefined =>
+    /^\d+\.\d+\.\d+$/.test(version) ? version.split('.').map(Number) : undefined;
+  const peerNames = Object.keys(routerPackage.peerDependencies);
+  const ranges = new Set(Object.values(routerPackage.peerDependencies));
+  const [range = ''] = ranges;
+  const floor = range.startsWith('^') ? range.slice(1) : '';
+  const floorParts = parseVersion(floor);
   check(
-    typeof required.init === 'function',
-    'require() gives a module with init() (what Strapi reads)',
+    ranges.size === 1 && floorParts !== undefined && floorParts[0] !== 0,
+    `peers share one ^X.Y.Z range (${[...ranges].join(', ')})`,
   );
-  check(typeof required.default?.init === 'function', 'require() gives default.init too');
-  const imported = (await import(appRequire.resolve(packageName))) as {
-    init?: unknown;
-    default?: { init?: unknown };
-  };
-  check(imported.init === required.init, 'import gives the same init as require()');
+  for (const name of peerNames) {
+    const catalog = catalogVersion(name);
+    const parts = parseVersion(catalog);
+    // `^X.Y.Z` (X > 0): same major, and not older than X.Y.Z.
+    const firstDifference = parts?.findIndex((part, index) => part !== floorParts?.[index]) ?? -1;
+    const satisfies =
+      floorParts !== undefined &&
+      parts !== undefined &&
+      parts[0] === floorParts[0] &&
+      (firstDifference === -1 ||
+        (parts[firstDifference] ?? 0) > (floorParts[firstDifference] ?? 0));
+    check(satisfies, `catalog ${name}@${catalog} satisfies the peer range ${range}`);
+  }
 
-  // 5. A CommonJS host in plain Node, as Strapi loads providers: the router's errors must be built
-  // from the same CommonJS @strapi/utils copy (not Strapi's ESM build, a second copy).
-  writeFileSync(
-    path.join(app, 'host.cjs'),
-    `const utils = require('@strapi/utils');
-const router = require('${packageName}');
-let error;
-try { router.init({}); } catch (thrown) { error = thrown; }
-const sameCopy = Object.getPrototypeOf(error) === utils.errors.ApplicationError.prototype;
-console.log(JSON.stringify({ esModule: router.__esModule === true, sameCopy }));
-`,
-  );
-  const host = JSON.parse(run(process.execPath, ['host.cjs'], app)) as {
-    esModule: boolean;
-    sameCopy: boolean;
-  };
-  check(host.esModule, 'require() from a CommonJS host gives the ESM namespace (__esModule)');
-  check(host.sameCopy, "the router's errors come from the host's CommonJS @strapi/utils");
-
-  // 6. Type-check a consumer with both TypeScript versions.
-  writeFileSync(
-    path.join(app, 'consumer.ts'),
-    `import { defineRoute, init, type RouterProviderOptions, type ProviderFile } from '${packageName}';
-const local = { init: (_options: { dir: string }) => ({ upload(file: ProviderFile) { file.url = '/x'; }, delete() {} }) };
-const options = {
-  routes: [defineRoute({ name: 'a', test: (file) => file.mime === 'application/pdf', provider: local, providerOptions: { dir: 'x' } })],
-  fallback: 'a',
-} satisfies RouterProviderOptions;
-export const provider = init(options);
-`,
-  );
-  const tsc = path.join(root, 'node_modules/typescript/bin/tsc');
-  const modes = [
-    ['nodenext', 'nodenext'],
-    ['node20', 'nodenext'],
-    ['esnext', 'bundler'],
-  ] as const;
-  for (const [module, resolution] of modes) {
-    let output = '';
-    try {
-      run(
-        process.execPath,
-        [
-          tsc,
-          '--noEmit',
-          '--strict',
-          '--exactOptionalPropertyTypes',
-          '--skipLibCheck',
-          'false',
-          '--module',
-          module,
-          '--moduleResolution',
-          resolution,
-          '--types',
-          'node',
-          'consumer.ts',
-        ],
-        app,
-      );
-    } catch (error) {
-      output = String((error as { stdout?: unknown }).stdout ?? error);
-    }
-    check(
-      output === '',
-      `consumer type-checks (${module}/${resolution})${output === '' ? '' : `\n${output}`}`,
+  // The oldest Strapi the range allows, then the catalog's (what the repo develops against).
+  const strapiVersions = [
+    ...new Set([...(floorParts === undefined ? [] : [floor]), catalogVersion(peerNames[0] ?? '')]),
+  ];
+  for (const strapiVersion of strapiVersions) {
+    console.log(`\nwith @strapi/* ${strapiVersion}`);
+    const app = path.join(work, `app-${strapiVersion}`);
+    // Install into a throwaway app, outside the workspace.
+    run('mkdir', ['-p', app], work);
+    writeFileSync(
+      path.join(app, 'package.json'),
+      `${JSON.stringify(
+        {
+          name: 'pack-check-app',
+          private: true,
+          type: 'module',
+          dependencies: {
+            [packageName]: `file:${tarball}`,
+            ...Object.fromEntries(peerNames.map((name) => [name, strapiVersion])),
+            '@types/node': catalogVersion('@types/node'),
+          },
+        },
+        null,
+        2,
+      )}\n`,
     );
+    writeFileSync(
+      path.join(app, 'pnpm-workspace.yaml'),
+      // Same extensions as the repo, so @strapi/* declarations type-check with skipLibCheck: false.
+      workspaceYaml.split('\npackageExtensions:\n')[1]?.replace(/^/, 'packageExtensions:\n') ?? '',
+    );
+    run('pnpm', ['install'], app);
+    check(true, `tarball installs into a fresh app (@strapi/* ${strapiVersion})`);
+
+    // 4. require() and import, from the app.
+    const appRequire = createRequire(path.join(app, 'index.js'));
+    const required = appRequire(packageName) as { init?: unknown; default?: { init?: unknown } };
+    check(
+      typeof required.init === 'function',
+      'require() gives a module with init() (what Strapi reads)',
+    );
+    check(typeof required.default?.init === 'function', 'require() gives default.init too');
+    const imported = (await import(appRequire.resolve(packageName))) as {
+      init?: unknown;
+      default?: { init?: unknown };
+    };
+    check(imported.init === required.init, 'import gives the same init as require()');
+
+    // 5. A CommonJS host in plain Node, as Strapi loads providers: the router's errors must be built
+    // from the same CommonJS @strapi/utils copy (not Strapi's ESM build, a second copy).
+    writeFileSync(
+      path.join(app, 'host.cjs'),
+      `const utils = require('@strapi/utils');
+  const router = require('${packageName}');
+  let error;
+  try { router.init({}); } catch (thrown) { error = thrown; }
+  const sameCopy = Object.getPrototypeOf(error) === utils.errors.ApplicationError.prototype;
+  console.log(JSON.stringify({ esModule: router.__esModule === true, sameCopy }));
+  `,
+    );
+    const host = JSON.parse(run(process.execPath, ['host.cjs'], app)) as {
+      esModule: boolean;
+      sameCopy: boolean;
+    };
+    check(host.esModule, 'require() from a CommonJS host gives the ESM namespace (__esModule)');
+    check(host.sameCopy, "the router's errors come from the host's CommonJS @strapi/utils");
+
+    // 6. Type-check a consumer with both TypeScript versions.
+    writeFileSync(
+      path.join(app, 'consumer.ts'),
+      `import { defineRoute, init, type RouterProviderOptions, type ProviderFile } from '${packageName}';
+  const local = { init: (_options: { dir: string }) => ({ upload(file: ProviderFile) { file.url = '/x'; }, delete() {} }) };
+  const options = {
+    routes: [defineRoute({ name: 'a', test: (file) => file.mime === 'application/pdf', provider: local, providerOptions: { dir: 'x' } })],
+    fallback: 'a',
+  } satisfies RouterProviderOptions;
+  export const provider = init(options);
+  `,
+    );
+    const tsc = path.join(root, 'node_modules/typescript/bin/tsc');
+    const modes = [
+      ['nodenext', 'nodenext'],
+      ['node20', 'nodenext'],
+      ['esnext', 'bundler'],
+    ] as const;
+    for (const [module, resolution] of modes) {
+      let output = '';
+      try {
+        run(
+          process.execPath,
+          [
+            tsc,
+            '--noEmit',
+            '--strict',
+            '--exactOptionalPropertyTypes',
+            '--skipLibCheck',
+            'false',
+            '--module',
+            module,
+            '--moduleResolution',
+            resolution,
+            '--types',
+            'node',
+            'consumer.ts',
+          ],
+          app,
+        );
+      } catch (error) {
+        output = String((error as { stdout?: unknown }).stdout ?? error);
+      }
+      check(
+        output === '',
+        `consumer type-checks (${module}/${resolution})${output === '' ? '' : `\n${output}`}`,
+      );
+    }
   }
 } finally {
   rmSync(work, { recursive: true, force: true });
