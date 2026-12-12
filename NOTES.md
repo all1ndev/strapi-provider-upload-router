@@ -417,6 +417,13 @@ caches both together (`.cache` plus `packages/*/dist`). The ESLint cache is per 
   `explainRoute()` with the real config and Strapi routes a file in `/private` through
   `inFolder()`'s database lookup; a pre-router `local` row migrated with `migrateLegacyFiles()` was
   then deleted through the admin, original and all 4 formats removed from disk.
+- `migrateLegacyFiles()` also runs in CI against a fresh SQLite file through `@strapi/database`
+  5.66.0 (`test/migrate.sqlite.test.ts`), with the upload plugin's `files` columns copied by hand
+  (`@strapi/upload` can't be a dev dependency of the router: its `packageExtensions` peer points
+  back at the router). The entity manager's `create`/`update` open their transaction through the
+  global `strapi`, so the test stubs it. Finding: a row with a `NULL` provider is never counted
+  in `unmapped`, because SQL's `NOT IN` doesn't match `NULL`; Strapi requires `provider`, so only
+  a hand-edited row can have one.
 - Strapi 5.65.0 signs list and single-file responses **twice per file per request**, passing the
   already-signed URL the second time. Real providers re-sign from the URL path, so it's harmless;
   `test-provider-fs` now does the same.

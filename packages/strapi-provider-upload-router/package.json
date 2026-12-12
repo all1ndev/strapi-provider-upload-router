@@ -54,14 +54,16 @@
     "@strapi/utils": "^5.0.0"
   },
   "devDependencies": {
+    "@strapi/database": "catalog:",
+    "@strapi/types": "catalog:",
     "@strapi/utils": "catalog:",
     "@types/node": "catalog:",
+    "better-sqlite3": "catalog:",
     "np": "catalog:",
     "test-provider-fs": "workspace:*",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:",
-    "@strapi/types": "catalog:"
+    "vitest": "catalog:"
   },
   "peerDependenciesMeta": {
     "@strapi/types": {

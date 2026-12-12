@@ -347,6 +347,9 @@ importers:
 
   packages/strapi-provider-upload-router:
     devDependencies:
+      '@strapi/database':
+        specifier: 'catalog:'
+        version: 5.66.0(better-sqlite3@12.11.1)(supports-color@10.2.2)
       '@strapi/types':
         specifier: 'catalog:'
         version: 5.66.0(@types/koa@2.15.2)(better-sqlite3@12.11.1)(supports-color@10.2.2)
@@ -356,6 +359,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.4
+      better-sqlite3:
+        specifier: 'catalog:'
+        version: 12.11.1
       np:
         specifier: 'catalog:'
         version: 12.1.1(@types/node@24.19.4)(typescript@6.0.3)

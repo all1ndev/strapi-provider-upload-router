@@ -350,16 +350,27 @@ describe('onRoute, onError and debug', () => {
 });
 
 describe('migrateLegacyFiles', () => {
-  type Row = { id: number; provider: string; provider_metadata: unknown; formats: unknown };
+  type Row = { id: number; provider: unknown; provider_metadata: unknown; formats: unknown };
+  type FindManyParams = { select: string[]; where: Record<string, unknown>; limit: number };
+  type FakeDb = {
+    /** Ignore `provider: { $in }`, like a query engine that returns rows it shouldn't. */
+    readonly ignoreInFilter?: boolean;
+    /** Called before each update; throw to make that update fail. */
+    readonly beforeUpdate?: (id: number) => void;
+  };
   const ROUTER = '@all1ndev/strapi-provider-upload-router';
 
   /** A Strapi stand-in with an upload config and a files table. */
-  function fakeStrapi(rows: Row[], uploadConfig?: unknown) {
+  function fakeStrapi(rows: Row[], uploadConfig?: unknown, db: FakeDb = {}) {
     const updates: { id: number; data: Partial<Row> }[] = [];
+    const queries: FindManyParams[] = [];
     const matches = (row: Row, where: Record<string, unknown>): boolean => {
-      const provider = where['provider'] as { $in?: string[]; $notIn?: string[] };
+      const provider = where['provider'] as { $in?: unknown[]; $notIn?: unknown[] };
       const id = where['id'] as { $gt: number };
-      if (provider.$in !== undefined && !provider.$in.includes(row.provider)) return false;
+      const ignoreIn = db.ignoreInFilter === true;
+      if (!ignoreIn && provider.$in !== undefined && !provider.$in.includes(row.provider)) {
+        return false;
+      }
       if (provider.$notIn?.includes(row.provider) === true) return false;
       return row.id > id.$gt;
     };
@@ -380,15 +391,18 @@ describe('migrateLegacyFiles', () => {
         query: (uid: string) => {
           expect(uid).toBe('plugin::upload.file');
           return {
-            findMany: (params: { where: Record<string, unknown>; limit: number }) =>
-              Promise.resolve(
+            findMany: (params: FindManyParams) => {
+              queries.push(structuredClone(params));
+              return Promise.resolve(
                 rows
                   .filter((row) => matches(row, params.where))
                   .sort((a, b) => a.id - b.id)
                   .slice(0, params.limit)
                   .map((row) => structuredClone(row)),
-              ),
+              );
+            },
             update: (params: { where: { id: number }; data: Partial<Row> }) => {
+              db.beforeUpdate?.(params.where.id);
               updates.push({ id: params.where.id, data: params.data });
               const row = rows.find((candidate) => candidate.id === params.where.id);
               if (row !== undefined) Object.assign(row, params.data);
@@ -398,7 +412,7 @@ describe('migrateLegacyFiles', () => {
         },
       },
     } as unknown as Core.Strapi;
-    return { strapi, updates, rows };
+    return { strapi, updates, queries, rows };
   }
 
   const legacyRows = (): Row[] => [
@@ -522,5 +536,171 @@ describe('migrateLegacyFiles', () => {
     await expect(migrateLegacyFiles(strapi, { local: 'public' })).rejects.toThrow(
       /not configured with the router/,
     );
+  });
+
+  test('reads the upload config defensively', async () => {
+    for (const config of [
+      'router',
+      { provider: ROUTER },
+      { provider: ROUTER, providerOptions: 1 },
+    ]) {
+      const { strapi } = fakeStrapi(legacyRows(), config);
+      await expect(migrateLegacyFiles(strapi, { local: 'public' })).rejects.toThrow(
+        /not configured with the router/,
+      );
+    }
+    // Route entries without a string name are not routes.
+    const { strapi } = fakeStrapi(legacyRows(), {
+      provider: ROUTER,
+      providerOptions: { routes: [null, { name: 1 }, { name: 'public' }] },
+    });
+    await expect(migrateLegacyFiles(strapi, { local: '1' })).rejects.toThrow(
+      /"local" maps to "1", which is not a configured route \(public\)/,
+    );
+    await expect(migrateLegacyFiles(strapi, { local: 'public' })).resolves.toMatchObject({
+      migrated: { local: { route: 'public', files: 1 } },
+    });
+  });
+
+  test('rejects providers that are not an object', async () => {
+    const { strapi, updates } = fakeStrapi(legacyRows());
+    for (const providers of [null, undefined, 'aws-s3', 42]) {
+      await expect(
+        migrateLegacyFiles(strapi, providers as unknown as Record<string, string>),
+      ).rejects.toThrow(/map each old provider to a route/);
+    }
+    expect(updates).toEqual([]);
+  });
+
+  test('skips rows whose provider is not a string and reports them as not mapped', async () => {
+    // The query engine filters on `provider $in [...]`; this one returns every row anyway, so
+    // migrateLegacyFiles must not trust it.
+    const { strapi, rows, updates } = fakeStrapi(
+      [
+        { id: 1, provider: null, provider_metadata: { key: 'n' }, formats: null },
+        { id: 2, provider: 42, provider_metadata: { key: 'f' }, formats: null },
+        { id: 3, provider: 'local', provider_metadata: null, formats: null },
+        { id: 4, provider: 'cloudinary', provider_metadata: null, formats: null },
+      ],
+      undefined,
+      { ignoreInFilter: true },
+    );
+    const report = await migrateLegacyFiles(strapi, { local: 'public' }, { dryRun: false });
+    expect(report).toEqual({
+      dryRun: false,
+      migrated: { local: { route: 'public', files: 1 } },
+      unmapped: { null: 1, '42': 1, cloudinary: 1 },
+    });
+    expect(updates.map(({ id }) => id)).toEqual([3]);
+    expect(rows.slice(0, 2)).toEqual([
+      { id: 1, provider: null, provider_metadata: { key: 'n' }, formats: null },
+      { id: 2, provider: 42, provider_metadata: { key: 'f' }, formats: null },
+    ]);
+  });
+
+  test('keeps formats that are not an object, and format entries that are not objects', async () => {
+    const { strapi, rows } = fakeStrapi([
+      { id: 1, provider: 'local', provider_metadata: null, formats: 'not formats' },
+      {
+        id: 2,
+        provider: 'local',
+        provider_metadata: null,
+        formats: {
+          thumbnail: null,
+          small: 'small.png',
+          medium: { url: 'm.png', provider_metadata: { key: 'm.png' } },
+        },
+      },
+    ]);
+    await migrateLegacyFiles(strapi, { local: 'public' }, { dryRun: false });
+    expect(rows[0]).toMatchObject({ provider: ROUTER, formats: 'not formats' });
+    const formats = rows[1]?.formats as Record<string, { provider_metadata?: never }>;
+    expect(formats['thumbnail']).toBeNull();
+    expect(formats['small']).toBe('small.png');
+    expect(formats['medium']).toMatchObject({ url: 'm.png' });
+    expect(
+      readRouterMetadata({ hash: '', provider_metadata: formats['medium']?.provider_metadata }),
+    ).toEqual({
+      v: 1,
+      primary: 'public',
+      targets: { public: { provider_metadata: { key: 'm.png' } } },
+    });
+  });
+
+  test('pages through both queries in batches, by id', async () => {
+    const providers = ['cloudinary', 'local', 'ftp', 'cloudinary', 'local', 'ftp', 'cloudinary'];
+    const { strapi, queries } = fakeStrapi(
+      providers.map((provider, index) => ({
+        id: (index + 1) * 10,
+        provider,
+        provider_metadata: null,
+        formats: null,
+      })),
+    );
+    const report = await migrateLegacyFiles(strapi, { local: 'public' }, { batchSize: 2 });
+    expect(report).toEqual({
+      dryRun: true,
+      migrated: { local: { route: 'public', files: 2 } },
+      unmapped: { cloudinary: 3, ftp: 2 },
+    });
+    const pages = (select: number) =>
+      queries
+        .filter((query) => query.select.length === select)
+        .map((query) => [(query.where['id'] as { $gt: number }).$gt, query.limit]);
+    // Mapped files (ids 20, 50): one full page, then a short one, then an empty one ends it.
+    expect(pages(4)).toEqual([
+      [0, 2],
+      [50, 2],
+    ]);
+    // Not mapped (ids 10, 30, 40, 60, 70): three pages, the last one short, then an empty one.
+    expect(pages(2)).toEqual([
+      [0, 2],
+      [30, 2],
+      [60, 2],
+      [70, 2],
+    ]);
+  });
+
+  test('after a failure partway through a batch, a re-run finishes the job', async () => {
+    const mapping = { 'aws-s3': 'archive', local: 'public' };
+    // Ids 1, 2 and 5 are mapped; with batchSize 2 the update of id 2 fails mid-batch.
+    let fail = true;
+    const { strapi, rows } = fakeStrapi(legacyRows(), undefined, {
+      beforeUpdate: (id) => {
+        if (fail && id === 2) throw new Error('database is locked');
+      },
+    });
+    await expect(
+      migrateLegacyFiles(strapi, mapping, { dryRun: false, batchSize: 2 }),
+    ).rejects.toThrow('database is locked');
+    expect(rows.map((row) => row.provider)).toEqual([
+      ROUTER,
+      'local',
+      ROUTER,
+      'cloudinary',
+      'aws-s3',
+    ]);
+    expect(vi.mocked(strapi.log.info)).not.toHaveBeenCalled();
+
+    fail = false;
+    const rerun = await migrateLegacyFiles(strapi, mapping, { dryRun: false, batchSize: 2 });
+    expect(rerun.migrated).toEqual({
+      'aws-s3': { route: 'archive', files: 1 },
+      local: { route: 'public', files: 1 },
+    });
+
+    // Same rows as one clean run: the row migrated before the failure isn't wrapped twice.
+    const clean = fakeStrapi(legacyRows());
+    await migrateLegacyFiles(clean.strapi, mapping, { dryRun: false });
+    expect(rows).toEqual(clean.rows);
+
+    // Once done, another run finds nothing to do.
+    const { strapi: again, updates } = fakeStrapi(rows);
+    const report = await migrateLegacyFiles(again, mapping, { dryRun: false });
+    expect(report.migrated).toEqual({
+      'aws-s3': { route: 'archive', files: 0 },
+      local: { route: 'public', files: 0 },
+    });
+    expect(updates).toEqual([]);
   });
 });
