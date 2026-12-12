@@ -42,4 +42,5 @@ cd apps/playground && E2E_EMAIL=you@example.com E2E_PASSWORD='…' E2E_MATCHERS_
 
 ## Release
 
-From the repo root: `pnpm release` (runs `np` in the router package; see [NOTES.md](NOTES.md#np)).
+From the repo root, in a terminal: `pnpm release <version>` (for example `pnpm release 0.1.0`), or
+`pnpm release <version> --dry-run` first. See [NOTES.md](NOTES.md#releasing).
