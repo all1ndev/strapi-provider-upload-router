@@ -440,6 +440,15 @@ caches both together (`.cache` plus `packages/*/dist`). The ESLint cache is per 
   of `unmapped`, because SQL's `NOT IN` doesn't match `NULL`. Strapi requires `provider`, so only
   a hand-edited row can have one, but the report exists to surface such files: the unmapped query
   now adds `$or` `provider: { $null: true }`, and they are counted under `"null"`.
+- Both scripts run in CI (`e2e` job in `.github/workflows/ci.yml`, issue #5), Node 24 only: the
+  check matrix already installs, tests and `strapi build`s on 24 and 26, and what the scripts add
+  is Strapi's runtime behaviour, which doesn't depend on the Node major. The job builds the
+  playground on a fresh SQLite database, writes a `.env` with secrets generated per run, creates a
+  throwaway admin with a random password (`strapi admin:create-user`), starts `strapi start` with
+  `E2E_MATCHERS_LOG`, polls `/_health` (no fixed sleep; it fails at once if Strapi exits), runs
+  both scripts, always stops the server, and uploads the server log and matcher log as the
+  `e2e-server-log` artifact when it fails. Locally, on a fresh database: `admin:create-user` 4.5 s,
+  ready 2 s after start, `e2e.mjs` 0.7 s, `e2e-matchers.mjs` 4.3 s.
 - Strapi 5.65.0 signs list and single-file responses **twice per file per request**, passing the
   already-signed URL the second time. Real providers re-sign from the URL path, so it's harmless;
   `test-provider-fs` now does the same.
@@ -470,8 +479,5 @@ package). np opens a prefilled GitHub release draft; use GitHub releases as the 
 
 ### Not verified here
 
-- The end-to-end scripts (`e2e.mjs`, `e2e-matchers.mjs`) are not part of CI; they are run by hand
-  (last on Strapi 5.66.0, 2026-12-12). CI (GitHub Actions, passing on `main` since 2026-12-11) runs
-  everything else, including the playground's `strapi build`.
 - The Content API's generic error for router errors is covered by unit tests only: the playground's
   routes always give exactly one match, so a live upload can't trigger a routing error.

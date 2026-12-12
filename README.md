@@ -22,7 +22,7 @@ pnpm install
 pnpm check        # format:check, lint, tsc -b, tests with coverage, pack check
 ```
 
-End-to-end check (see [NOTES.md](NOTES.md#caching-and-timings)):
+End-to-end check (CI runs it too, in the `e2e` job; see [NOTES.md](NOTES.md#observations-from-the-end-to-end-run)):
 
 ```sh
 pnpm --filter playground build
