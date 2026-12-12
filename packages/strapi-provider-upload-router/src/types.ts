@@ -192,7 +192,7 @@ export type RouteDecision = {
 
 /** What `onRoute` receives each time the router decides where an uploaded file goes. */
 export type RouteEvent = {
-  /** A frozen copy of the file. */
+  /** A frozen copy of the file, without its content (`buffer`, `stream` and `getStream`). */
   readonly file: Readonly<RouterFile>;
   readonly route: string;
   /**
@@ -207,7 +207,7 @@ export type RouteEvent = {
 /** What `onError` receives when a router action fails (the error is still thrown to Strapi). */
 export type RouterErrorEvent = {
   readonly action: 'upload' | 'replace' | 'delete' | 'getSignedUrl' | 'checkFileSize';
-  /** A frozen copy of the file. */
+  /** A frozen copy of the file, without its content (`buffer`, `stream` and `getStream`). */
   readonly file: Readonly<RouterFile>;
   /** The route involved, when the router got that far. */
   readonly route: string | undefined;
@@ -222,7 +222,7 @@ export type RouterHooks = {
   readonly onError?: (event: RouterErrorEvent) => void | Promise<void>;
   /**
    * Log every routing decision and error: `true` uses Strapi's logger (`info` level), a function
-   * receives each message instead.
+   * receives each message instead. Messages name the file, so this is meant for development.
    */
   readonly debug?: boolean | ((message: string) => void);
 };
