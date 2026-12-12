@@ -436,9 +436,10 @@ caches both together (`.cache` plus `packages/*/dist`). The ESLint cache is per 
   5.66.0 (`test/migrate.sqlite.test.ts`), with the upload plugin's `files` columns copied by hand
   (`@strapi/upload` can't be a dev dependency of the router: its `packageExtensions` peer points
   back at the router). The entity manager's `create`/`update` open their transaction through the
-  global `strapi`, so the test stubs it. Finding: a row with a `NULL` provider is never counted
-  in `unmapped`, because SQL's `NOT IN` doesn't match `NULL`; Strapi requires `provider`, so only
-  a hand-edited row can have one.
+  global `strapi`, so the test stubs it. It found that a row with a `NULL` provider was left out
+  of `unmapped`, because SQL's `NOT IN` doesn't match `NULL`. Strapi requires `provider`, so only
+  a hand-edited row can have one, but the report exists to surface such files: the unmapped query
+  now adds `$or` `provider: { $null: true }`, and they are counted under `"null"`.
 - Strapi 5.65.0 signs list and single-file responses **twice per file per request**, passing the
   already-signed URL the second time. Real providers re-sign from the URL path, so it's harmless;
   `test-provider-fs` now does the same.
