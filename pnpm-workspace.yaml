@@ -82,7 +82,6 @@ catalog:
   prettier: 3.10.2
   vite: 8.4.1
   vitest: 5.1.2
-  np: 12.1.1
   '@strapi/strapi': 5.66.0
   '@strapi/utils': 5.66.0
   '@strapi/types': 5.66.0

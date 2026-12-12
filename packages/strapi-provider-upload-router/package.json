@@ -1,7 +1,7 @@
 {
   "name": "@all1ndev/strapi-provider-upload-router",
   "version": "0.0.0",
-  "description": "Strapi 5 upload provider that routes each file to exactly one of several upload providers (public/private buckets, local + S3, \u2026).",
+  "description": "Strapi 5 upload provider that routes each file to exactly one of several upload providers (public/private buckets, local + S3, …).",
   "keywords": [
     "strapi",
     "strapi-provider",
@@ -34,22 +34,11 @@
   "engines": {
     "node": ">=24"
   },
-  "packageManager": "pnpm@12.26.0",
   "publishConfig": {
     "access": "public"
   },
-  "np": {
-    "cleanup": false,
-    "tests": true,
-    "testScript": "release:check",
-    "contents": ".",
-    "branch": "main",
-    "publish": false,
-    "releaseDraft": true
-  },
   "scripts": {
-    "prepack": "tsc -b",
-    "release:check": "pnpm --dir ../.. check:release"
+    "prepack": "tsc -b"
   },
   "peerDependencies": {
     "@strapi/types": "^5.65.0",
@@ -61,7 +50,6 @@
     "@strapi/utils": "catalog:",
     "@types/node": "catalog:",
     "better-sqlite3": "catalog:",
-    "np": "catalog:",
     "test-provider-fs": "workspace:*",
     "typescript": "catalog:",
     "vite": "catalog:",

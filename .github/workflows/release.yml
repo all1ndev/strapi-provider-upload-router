@@ -1,25 +1,91 @@
 name: Release
 
-# Publishes @all1ndev/strapi-provider-upload-router to npm with provenance when a `vX.Y.Z` tag is
-# pushed (`pnpm release` runs np, which bumps the version, tags and pushes; see NOTES.md#releasing).
-# The `check` job builds and tests the tagged commit with read-only permissions and hands the
-# tarball to `publish`, the only job that can mint an OIDC token. That job runs in the `npm`
-# environment, which npm's trusted publisher for this package is pinned to.
+# Publishes @all1ndev/strapi-provider-upload-router to npm with provenance whenever a push to main
+# carries a `version` (in the package's package.json) that npm doesn't have yet, then tags it
+# `vX.Y.Z` and creates the GitHub release. Merges that don't bump the version publish nothing, and
+# 0.0.0 is never published. See NOTES.md#releasing.
+#
+# Only `publish` can mint an OIDC token. It runs in the `npm` environment, which npm's trusted
+# publisher for this package is pinned to, and publishes the tarball `check` built and tested.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}
   cancel-in-progress: false
 
 permissions: {}
 
 jobs:
+  version:
+    name: Is there a new version?
+    # Never from a fork (a push to a fork's main runs this workflow in the fork).
+    if: github.repository == 'all1ndev/strapi-provider-upload-router' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      publish: ${{ steps.version.outputs.publish }}
+      version: ${{ steps.version.outputs.version }}
+      dist-tag: ${{ steps.version.outputs.dist-tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # No caches anywhere in this workflow: a release builds from a clean slate, and nothing
+      # another run saved can end up in the tarball.
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install: true
+          cache: false
+
+      - name: Compare package.json with npm
+        id: version
+        run: |
+          set -euo pipefail
+          pkg=packages/strapi-provider-upload-router/package.json
+          name="$(node -p "require('./$pkg').name")"
+          version="$(node -p "require('./$pkg').version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # A prerelease (1.2.0-beta.1) must not become `latest`.
+          case "$version" in
+            *-*) echo "dist-tag=next" >> "$GITHUB_OUTPUT" ;;
+            *) echo "dist-tag=latest" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+          if [ "$version" = "0.0.0" ]; then
+            echo "::notice::version is 0.0.0 (unreleased placeholder), nothing to publish"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # npm view exits 1 with E404 both for a missing version and for a missing package.
+          if published="$(npm view "$name@$version" version 2> npm-view.err)"; then
+            if [ -n "$published" ]; then
+              echo "::notice::$name@$version is already on npm, nothing to publish"
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          elif ! grep -q E404 npm-view.err; then
+            cat npm-view.err
+            echo "::error::could not ask npm whether $name@$version exists"
+            exit 1
+          fi
+
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "::error::tag v$version exists but npm has no $name@$version; check what happened before releasing"
+            exit 1
+          fi
+
+          echo "::notice::will publish $name@$version"
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
   check:
-    name: Check the tagged commit
-    # Never from a fork (a fork's tag push runs this workflow in the fork).
-    if: github.repository == 'all1ndev/strapi-provider-upload-router' && startsWith(github.ref, 'refs/tags/v')
+    name: Check and pack
+    needs: version
+    if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -27,41 +93,15 @@ jobs:
       STRAPI_TELEMETRY_DISABLED: 'true'
     outputs:
       tarball: ${{ steps.pack.outputs.tarball }}
-      dist-tag: ${{ steps.ref.outputs.dist-tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # Full history, to check that the tag is on main.
-          fetch-depth: 0
 
-      # No caches anywhere in this workflow: a release builds from a clean slate, and nothing a
-      # pull request's run saved can end up in the tarball.
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install: true
           cache: false
-
-      - name: Check the tag is on main and matches package.json
-        id: ref
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "::error::$TAG ($GITHUB_SHA) is not on main"
-            exit 1
-          fi
-          version="$(node -p "require('./packages/strapi-provider-upload-router/package.json').version")"
-          if [ "$TAG" != "v$version" ]; then
-            echo "::error::tag $TAG does not match package.json version $version"
-            exit 1
-          fi
-          # A prerelease (1.2.0-beta.1) must not become `latest`.
-          case "$version" in
-            *-*) echo "dist-tag=next" >> "$GITHUB_OUTPUT" ;;
-            *) echo "dist-tag=latest" >> "$GITHUB_OUTPUT" ;;
-          esac
 
       - name: Show versions
         run: |
@@ -72,20 +112,27 @@ jobs:
       - name: Install (strict settings)
         run: pnpm install --frozen-lockfile
 
-      # The same checks as np's testScript: format:check, uncached lint, tsc -b, tests with
-      # coverage, pack check.
+      # format:check, uncached lint, tsc -b, tests with coverage, pack check.
       - name: pnpm check:release
         run: pnpm check:release
 
       - name: Pack
         id: pack
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/pack"
           json="$(pnpm --dir packages/strapi-provider-upload-router pack --pack-destination "$RUNNER_TEMP/pack" --json)"
           filename="$(node -p 'require("node:path").basename(JSON.parse(process.argv[1]).filename)' "$json")"
+          manifest="$(tar -xOzf "$RUNNER_TEMP/pack/$filename" package/package.json)"
+          echo "$manifest"
+          packed="$(node -p 'JSON.parse(process.argv[1]).version' "$manifest")"
+          if [ "$packed" != "$VERSION" ]; then
+            echo "::error::packed version $packed is not $VERSION"
+            exit 1
+          fi
           echo "tarball=$filename" >> "$GITHUB_OUTPUT"
-          tar -xOzf "$RUNNER_TEMP/pack/$filename" package/package.json
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -96,12 +143,11 @@ jobs:
 
   publish:
     name: Publish to npm
-    needs: check
-    if: github.repository == 'all1ndev/strapi-provider-upload-router' && startsWith(github.ref, 'refs/tags/v')
+    needs: [version, check]
     runs-on: ubuntu-latest
     environment:
       name: npm
-      url: https://www.npmjs.com/package/@all1ndev/strapi-provider-upload-router
+      url: https://www.npmjs.com/package/@all1ndev/strapi-provider-upload-router/v/${{ needs.version.outputs.version }}
     permissions:
       contents: read
       # npm trusted publishing (OIDC) and the provenance attestation.
@@ -127,22 +173,42 @@ jobs:
       - name: npm publish --provenance
         env:
           TARBALL: ${{ runner.temp }}/pack/${{ needs.check.outputs.tarball }}
-          DIST_TAG: ${{ needs.check.outputs.dist-tag }}
+          DIST_TAG: ${{ needs.version.outputs.dist-tag }}
           # Empty unless the `npm` environment has an NPM_TOKEN secret (only to bootstrap the
           # first version, see NOTES.md#releasing). Without it npm uses trusted publishing.
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
-          npm --version
           node -e '
             const [major, minor, patch] = process.argv[1].split(".").map(Number);
             if (major < 11 || (major === 11 && (minor < 5 || (minor === 5 && patch < 1)))) {
               console.error(`npm ${process.argv[1]} is too old for trusted publishing (needs >= 11.5.1)`);
               process.exit(1);
-            }' "$(npm --version)"
+            }
+            console.log(`npm ${process.argv[1]}`);' "$(npm --version)"
           if [ -n "$NPM_TOKEN" ]; then
             # npm expands ${NPM_TOKEN} itself, so the token is never written to disk.
             printf '//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n' > "$RUNNER_TEMP/.npmrc"
             export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/.npmrc"
           fi
           npm publish "$TARBALL" --provenance --access public --tag "$DIST_TAG" --ignore-scripts
+
+  github-release:
+    name: Tag and GitHub release
+    needs: [version, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      # Creates the vX.Y.Z tag and the release.
+      contents: write
+    steps:
+      - name: gh release create
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          DIST_TAG: ${{ needs.version.outputs.dist-tag }}
+        run: |
+          set -euo pipefail
+          flags=()
+          if [ "$DIST_TAG" = next ]; then flags+=(--prerelease); fi
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "v$VERSION" --generate-notes "${flags[@]}"
