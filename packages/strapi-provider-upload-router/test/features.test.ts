@@ -410,15 +410,24 @@ describe('migrateLegacyFiles', () => {
   function fakeStrapi(rows: Row[], uploadConfig?: unknown, db: FakeDb = {}) {
     const updates: { id: number; data: Partial<Row> }[] = [];
     const queries: FindManyParams[] = [];
+    type ProviderFilter = { $in?: unknown[]; $notIn?: unknown[]; $null?: boolean };
+    // Like SQL: IN and NOT IN never match NULL.
+    const providerMatches = (row: Row, filter: ProviderFilter): boolean => {
+      if (filter.$in !== undefined && db.ignoreInFilter === true) return true;
+      if (filter.$null === true) return row.provider === null;
+      if (row.provider === null) return false;
+      if (filter.$in !== undefined) return filter.$in.includes(row.provider);
+      return filter.$notIn?.includes(row.provider) !== true;
+    };
     const matches = (row: Row, where: Record<string, unknown>): boolean => {
-      const provider = where['provider'] as { $in?: unknown[]; $notIn?: unknown[] };
       const id = where['id'] as { $gt: number };
-      const ignoreIn = db.ignoreInFilter === true;
-      if (!ignoreIn && provider.$in !== undefined && !provider.$in.includes(row.provider)) {
-        return false;
-      }
-      if (provider.$notIn?.includes(row.provider) === true) return false;
-      return row.id > id.$gt;
+      const or = where['$or'] as { provider: ProviderFilter }[] | undefined;
+      const provider = where['provider'] as ProviderFilter | undefined;
+      const providerOk =
+        or === undefined
+          ? provider === undefined || providerMatches(row, provider)
+          : or.some((branch) => providerMatches(row, branch.provider));
+      return providerOk && row.id > id.$gt;
     };
     const strapi = {
       config: {

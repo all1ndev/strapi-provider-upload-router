@@ -22,7 +22,8 @@ export type MigrateLegacyFilesReport = {
   readonly migrated: Readonly<Record<string, { readonly route: string; readonly files: number }>>;
   /**
    * Files of providers that are neither mapped nor the router, per provider. Strapi doesn't hand
-   * them to the router: map them too, or they stay with a provider that isn't configured.
+   * them to the router: map them too, or they stay with a provider that isn't configured. Rows with
+   * no provider (`NULL`, only possible if the table was edited by hand) are counted under `"null"`.
    */
   readonly unmapped: Readonly<Record<string, number>>;
 };
@@ -160,7 +161,11 @@ export async function migrateLegacyFiles(
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Strapi types query results loosely; FileRow is the selected columns
     const rows = (await files.findMany({
       select: ['id', 'provider'],
-      where: { provider: { $notIn: [router, ...routeOf.keys()] }, id: { $gt: lastId } },
+      // SQL's NOT IN never matches NULL, so rows without a provider need their own condition.
+      where: {
+        $or: [{ provider: { $notIn: [router, ...routeOf.keys()] } }, { provider: { $null: true } }],
+        id: { $gt: lastId },
+      },
       orderBy: { id: 'asc' },
       limit: batchSize,
     })) as unknown as readonly FileRow[];

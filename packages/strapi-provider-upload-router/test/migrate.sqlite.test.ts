@@ -284,14 +284,28 @@ describe('migrateLegacyFiles on SQLite through @strapi/database', () => {
     expect(await readRows()).toEqual(resumed);
   });
 
-  test('a row with a NULL provider is neither migrated nor reported (SQL NOT IN skips NULL)', async () => {
-    await seed([{ provider: null }, { provider: 'local' }, { provider: 'cloudinary' }]);
-    const report = await migrateLegacyFiles(strapiWith(db), mapping, { dryRun: false });
+  test('a row with a NULL provider is reported as not mapped, and left alone', async () => {
+    await seed([
+      { provider: null },
+      { provider: 'local' },
+      { provider: 'cloudinary' },
+      { provider: null },
+    ]);
+    const strapi = strapiWith(db);
+    const report = await migrateLegacyFiles(strapi, mapping, { dryRun: false, batchSize: 1 });
     expect(report).toEqual({
       dryRun: false,
       migrated: { 'aws-s3': { route: 'archive', files: 0 }, local: { route: 'public', files: 1 } },
-      unmapped: { cloudinary: 1 },
+      unmapped: { null: 2, cloudinary: 1 },
     });
-    expect((await readRows()).map((row) => row.provider)).toEqual([null, ROUTER, 'cloudinary']);
+    expect((await readRows()).map((row) => row.provider)).toEqual([
+      null,
+      ROUTER,
+      'cloudinary',
+      null,
+    ]);
+    expect(vi.mocked(strapi.log.info)).toHaveBeenCalledWith(
+      'Upload router: migrateLegacyFiles migrated 1 files (aws-s3 -> archive: 0, local -> public: 1); not mapped: null: 2, cloudinary: 1.',
+    );
   });
 });

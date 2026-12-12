@@ -490,7 +490,8 @@ To migrate:
    ```
 
    It refuses mappings to routes that aren't configured, and running it again finds nothing left
-   to do. Back up the database first, as for any migration.
+   to do. Rows with no provider at all (only possible if the table was edited by hand) are counted
+   in `unmapped` under `null`. Back up the database first, as for any migration.
 
 3. From then on the migrated files are ordinary router files: deleting, replacing and signing go
    to their route with the old provider's metadata. New uploads are routed by the tests.
