@@ -42,4 +42,9 @@ cd apps/playground && E2E_EMAIL=you@example.com E2E_PASSWORD='…' E2E_MATCHERS_
 
 ## Release
 
-From the repo root: `pnpm release` (runs `np` in the router package; see [NOTES.md](NOTES.md#np)).
+From the repo root on an up-to-date `main`: `pnpm release`. It runs `np` in the router package,
+which runs `check:release`, bumps the version, tags `vX.Y.Z`, pushes and opens a GitHub release
+draft, but doesn't publish. The tag starts the [Release workflow](.github/workflows/release.yml),
+which runs `check:release` again on the tagged commit and publishes to npm with provenance (npm
+trusted publishing). Publish the release draft once it's green. Details and the one-time setup:
+[NOTES.md](NOTES.md#releasing).

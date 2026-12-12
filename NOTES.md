@@ -444,16 +444,90 @@ caches both together (`.cache` plus `packages/*/dist`). The ESLint cache is per 
   already-signed URL the second time. Real providers re-sign from the URL path, so it's harmless;
   `test-provider-fs` now does the same.
 
-## np
+## Releasing
+
+Versions are published by GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml))
+with npm provenance, so each version on npm links to this repo, the tagged commit and the workflow
+run that built it. No one publishes from a laptop.
+
+1. On an up-to-date `main`, run `pnpm release` from the repo root. It runs np in the router package
+   (see [np](#np)): `check:release` locally, version bump, commit, tag `vX.Y.Z`, push, and a
+   prefilled GitHub release draft. np never publishes (`publish: false`).
+2. The tag push starts the Release workflow:
+   - `check` (`contents: read`): refuses a tag whose commit is not on `main` or whose name is not
+     `v` + the package's `version`, installs with `--frozen-lockfile` and **no caches**, runs
+     `pnpm check:release`, packs with `pnpm pack` (which rewrites `catalog:`/`workspace:`) and
+     uploads the tarball as an artifact.
+   - `publish` (environment `npm`, `contents: read` + `id-token: write`):
+     `npm publish <tarball> --provenance --access public --ignore-scripts`, under the dist-tag
+     `next` for a prerelease (`1.2.0-beta.1`) and `latest` otherwise.
+3. When the workflow is green, publish the GitHub release draft (GitHub releases are the changelog).
+
+If the workflow fails after np pushed, fix on `main` and release the next patch version; don't move
+a pushed tag.
+
+Guards against publishing something else:
+
+- Both jobs require `github.repository == 'all1ndev/strapi-provider-upload-router'`, so a fork's
+  tag push never publishes (and a fork has no OIDC trust or secrets for this package anyway).
+- `check` requires the tagged commit to be an ancestor of `origin/main`.
+- npm's trusted publisher is pinned to this repo, `release.yml` and the `npm` environment; the
+  environment only accepts `v*` tags (see the setup below).
+- Only `publish` can mint an OIDC token, and it runs no repo code: it installs Node from
+  `mise.toml` and publishes the tarball `check` tested. Nothing is cached or restored in the
+  workflow, so a cache saved by another run can't end up in the tarball.
+
+Why `npm publish` and not `pnpm publish`: npm trusted publishing needs npm CLI >= 11.5.1 (Node
+24.23.0 ships npm 11.21.3; the job checks it). pnpm 12.26.0's `publish` has `--provenance`, but its
+help says nothing about npm's OIDC token exchange, so it wasn't relied on.
+
+`NPM_TOKEN` is read from the `npm` environment only to bootstrap the first version (below). When it
+is unset the job has no token, and npm uses trusted publishing.
+
+### One-time setup (maintainer)
+
+npm can only add a trusted publisher to a package that exists, and
+`@all1ndev/strapi-provider-upload-router` was not on npm on 2026-12-12 (`npm view` → 404). So the
+first version goes out with a short-lived token, still from the workflow (it gets provenance too),
+and then the token is replaced by trusted publishing.
+
+1. **GitHub environment** (before the first tag; a job naming a missing environment creates it
+   without protection): repo **Settings → Environments → New environment** `npm`, then
+   - **Deployment branches and tags → Selected branches and tags → Add deployment branch or tag
+     rule → Ref type: Tag**, pattern `v*`.
+   - Optionally **Required reviewers**: yourself, so each publish waits for approval in Actions.
+2. **Tag ruleset** (so only admins can create release tags): **Settings → Rules → Rulesets → New
+   ruleset → New tag ruleset**, name `release tags`, enforcement **Active**, **Add target → Include
+   by pattern** `v*`, rules **Restrict creations**, **Restrict updates**, **Restrict deletions**,
+   bypass list **Repository admin**.
+3. **Bootstrap token** (first version only): npmjs.com → avatar → **Access Tokens → Generate New
+   Token → Granular Access Token**: expiration 7 days, **Packages and scopes**: Read and write, All
+   packages (the package doesn't exist yet), and tick **Bypass two-factor authentication** so CI can
+   publish. Add it on GitHub as environment secret `NPM_TOKEN` (**Settings → Environments → npm →
+   Add environment secret**).
+4. Release the first version (`pnpm release`), and check the workflow published it with provenance
+   (the version's page on npmjs.com shows a "Provenance" section).
+5. **Trusted publisher**: npmjs.com → the package → **Settings → Trusted Publisher → GitHub
+   Actions**: Organization or user `all1ndev`, Repository `strapi-provider-upload-router`, Workflow
+   filename `release.yml`, Environment name `npm`. Save. npm's docs say a new configuration
+   expires if it isn't used to publish within 2 days; if that happens, delete it and add it again.
+6. **Retire the token**: delete the `NPM_TOKEN` environment secret and revoke the token on npm.
+   Then on the package's **Settings → Publishing access**, choose **Require two-factor
+   authentication and disallow tokens** (trusted publishing still works).
+
+### np
 
 np doesn't support monorepos, so it runs from the package: root `pnpm release` →
 `pnpm --dir packages/strapi-provider-upload-router exec np`. Package config (`"np"` in its
 `package.json`):
 
+- `publish: false`: np tests, bumps, tags, pushes and opens the release draft; CI publishes.
+- `releaseDraft: true` (np's default, written out): the draft opens before CI has published; publish
+  it once the workflow is green.
 - `cleanup: false`: np's cleanup deletes `node_modules` and reinstalls, which is wrong inside a pnpm
   workspace.
 - `testScript: release:check` → root `check:release` (format:check, **uncached** lint, `tsc -b`,
-  tests with coverage, pack check).
+  tests with coverage, pack check), the same command the workflow runs.
 - `branch: main`: np can't infer the default branch without a remote.
 - `packageManager` is set in the package too, so np picks pnpm.
 - `prepack: tsc -b`, so the tarball always contains a fresh `dist`.
@@ -461,12 +535,9 @@ np doesn't support monorepos, so it runs from the package: root `pnpm release` �
 `np --preview patch` was run in a committed throwaway clone (before this repo's first commit). It passed
 the git and package checks, proposed 0.0.0 → 0.0.1, listed `LICENSE`, `package.json`, `README.md` (+
 `dist`, which is gitignored and built by `prepack`), and stopped at **"You must be logged in. Use `npm
-login`"**, expected without credentials. In the same clone, `release:check` and the playground's
-`strapi build` passed, and the tests and pack check also passed on Node 26.
-
-The first version of a scoped package has to be published interactively (`npm login`, then
-`pnpm release`), which `publishConfig.access: public` covers. Tags are plain `vX.Y.Z` (one published
-package). np opens a prefilled GitHub release draft; use GitHub releases as the changelog.
+login`"**, expected without credentials (that was with np still publishing). In the same clone,
+`release:check` and the playground's `strapi build` passed, and the tests and pack check also passed
+on Node 26. Tags are plain `vX.Y.Z` (one published package).
 
 ### Not verified here
 
@@ -475,3 +546,6 @@ package). np opens a prefilled GitHub release draft; use GitHub releases as the 
   everything else, including the playground's `strapi build`.
 - The Content API's generic error for router errors is covered by unit tests only: the playground's
   routes always give exactly one match, so a live upload can't trigger a routing error.
+- The Release workflow has not run yet (no `v*` tag as of 2026-12-12): the token bootstrap, the
+  trusted publisher's OIDC exchange and the provenance attestation are first exercised by the first
+  release. Its tag/`main`/version guards were only read, not triggered.

@@ -43,7 +43,9 @@
     "tests": true,
     "testScript": "release:check",
     "contents": ".",
-    "branch": "main"
+    "branch": "main",
+    "publish": false,
+    "releaseDraft": true
   },
   "scripts": {
     "prepack": "tsc -b",
