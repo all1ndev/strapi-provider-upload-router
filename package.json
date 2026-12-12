@@ -19,7 +19,7 @@
     "pack:check": "tsc -b && node scripts/pack-check.ts",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm pack:check",
     "check:release": "pnpm format:check && pnpm lint:nocache && pnpm typecheck && pnpm test:coverage && pnpm pack:check",
-    "release": "pnpm --dir packages/strapi-provider-upload-router exec np"
+    "release": "node scripts/release.ts"
   },
   "devDependencies": {
     "@tsconfig/node24": "catalog:",

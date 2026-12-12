@@ -23,7 +23,6 @@ ESLint stays on 10.16.0 because 10.17.0 was still inside `minimumReleaseAge`.
 | `@eslint/js`                                                                  | 10.0.1                     |                                                                                                                    |
 | Prettier                                                                      | 3.10.2                     |                                                                                                                    |
 | eslint-config-prettier                                                        | 10.2.0                     |                                                                                                                    |
-| np                                                                            | 12.1.1                     |                                                                                                                    |
 | `@tsconfig/strictest` / `@tsconfig/node24`                                    | 2.0.9 / 24.0.6             |                                                                                                                    |
 | `@types/node`                                                                 | 24.19.4                    | matches the Node 24 minimum                                                                                        |
 
@@ -398,7 +397,7 @@ package emitted, and `tsc -b` (TS 6.0.3 too) doesn't notice when they're gone: w
 build info present and `dist/` deleted it reports the packages as up to date and every dependant
 fails with TS6305 ("Output file … has not been built from source"). Delete both together, and CI
 caches both together (`.cache` plus `packages/*/dist`). The ESLint cache is per file, so the release
-`testScript` (`check:release`) and CI on `main` lint without it.
+script (`check:release`) and CI on `main` lint without it.
 
 ### Observations from the end-to-end run
 
@@ -453,29 +452,35 @@ caches both together (`.cache` plus `packages/*/dist`). The ESLint cache is per 
   already-signed URL the second time. Real providers re-sign from the URL path, so it's harmless;
   `test-provider-fs` now does the same.
 
-## np
+## Releasing
 
-np doesn't support monorepos, so it runs from the package: root `pnpm release` →
-`pnpm --dir packages/strapi-provider-upload-router exec np`. Package config (`"np"` in its
-`package.json`):
+`pnpm release <version> [--dry-run]` runs [scripts/release.ts](scripts/release.ts), from a terminal:
 
-- `cleanup: false`: np's cleanup deletes `node_modules` and reinstalls, which is wrong inside a pnpm
-  workspace.
-- `testScript: release:check` → root `check:release` (format:check, **uncached** lint, `tsc -b`,
-  tests with coverage, pack check).
-- `branch: main`: np can't infer the default branch without a remote.
-- `packageManager` is set in the package too, so np picks pnpm.
-- `prepack: tsc -b`, so the tarball always contains a fresh `dist`.
+1. Checks: on `main`, clean, at the same commit as `origin/main`; the version is valid, not on npm
+   yet and has no tag; then `pnpm check:release` (format:check, **uncached** lint, `tsc -b`, tests
+   with coverage, pack check).
+2. Commits the bump of `version` in the package's `package.json` (message: the version).
+3. `pnpm publish --access public --no-git-checks` in the package, attached to the terminal. A
+   prerelease (`x.y.z-pre.n`) goes to the `next` dist-tag. `prepack: tsc -b` builds a fresh `dist`,
+   and pnpm swaps `catalog:` / `workspace:*` for real versions and strips `prepack` from the published
+   manifest.
+4. Only after a successful publish: annotated tag `vX.Y.Z`, `git push --atomic origin main vX.Y.Z`,
+   and `gh release create vX.Y.Z --generate-notes` (GitHub releases are the changelog). If publishing
+   fails, the version commit is reset away and nothing was pushed. `--dry-run` publishes with
+   `--dry-run` and then resets the commit too.
 
-`np --preview patch` was run in a committed throwaway clone (before this repo's first commit). It passed
-the git and package checks, proposed 0.0.0 → 0.0.1, listed `LICENSE`, `package.json`, `README.md` (+
-`dist`, which is gitignored and built by `prepack`), and stopped at **"You must be logged in. Use `npm
-login`"**, expected without credentials. In the same clone, `release:check` and the playground's
-`strapi build` passed, and the tests and pack check also passed on Node 26.
+**Why not np.** np (12.1.1, the latest on 2026-12-12) publishes with `pnpm publish` in a subprocess
+without a terminal. Since pnpm 11, `pnpm publish` is pnpm's own code: it offers npm's browser login
+("Authenticate your account at: …", needed by accounts with only a passkey or security key) **only in an
+interactive terminal**, and otherwise fails with `ERR_PNPM_OTP_NON_INTERACTIVE`. np reads that as a
+request for an OTP and prompts for one, which such accounts don't have
+([np#805](https://github.com/sindresorhus/np/issues/805); the unreleased fix in np `707e759` still
+prompts for an OTP with pnpm). `np --package-manager=npm` would get npm's browser login, but
+`npm publish` doesn't replace `catalog:` / `workspace:*`, so the published `devDependencies` would
+keep them. Running `pnpm publish` attached to the terminal avoids both.
 
-The first version of a scoped package has to be published interactively (`npm login`, then
-`pnpm release`), which `publishConfig.access: public` covers. Tags are plain `vX.Y.Z` (one published
-package). np opens a prefilled GitHub release draft; use GitHub releases as the changelog.
+`--no-git-checks`: the script checks branch, clean tree and `origin/main` itself before committing;
+pnpm's checks would then run against the unpushed version commit.
 
 ### Not verified here
 
