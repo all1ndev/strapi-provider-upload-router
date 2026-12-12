@@ -50,8 +50,8 @@
     "release:check": "pnpm --dir ../.. check:release"
   },
   "peerDependencies": {
-    "@strapi/types": "^5.0.0",
-    "@strapi/utils": "^5.0.0"
+    "@strapi/types": "^5.65.0",
+    "@strapi/utils": "^5.65.0"
   },
   "devDependencies": {
     "@strapi/utils": "catalog:",
