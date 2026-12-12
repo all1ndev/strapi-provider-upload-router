@@ -10,6 +10,7 @@ The published package and its docs live in
 | [apps/playground](apps/playground)                                               | Private: a Strapi 5.66.0 app for the end-to-end check                             |
 | [tooling/eslint-config](tooling/eslint-config)                                   | Private: strict type-aware ESLint (typescript-eslint)                             |
 | [NOTES.md](NOTES.md)                                                             | Strapi internals (with sources), versions, workarounds, timings                   |
+| [SECURITY.md](SECURITY.md)                                                       | Supported versions and how to report a vulnerability privately                    |
 
 ## Develop
 
