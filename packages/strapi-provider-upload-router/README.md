@@ -23,6 +23,8 @@ forking any provider.
 - **Node.js 24 or newer.** The package is **ESM only**. Strapi loads upload providers with
   `require()`, which works because Node 24 can `require()` an ES module. Older Node versions are not
   supported, even where Strapi itself still runs on them.
+- **TypeScript 5.0 or newer**, if you use the types (tested with **5.0** and **6.0**). Older
+  versions get an empty placeholder instead of the types. TypeScript isn't needed at runtime.
 
 ## Install
 
@@ -574,6 +576,11 @@ Types are included. The router's file and provider types build on Strapi's own
 providers typed with `Providers.Upload.Factory` fit routes directly. Exports include
 `RouterProviderOptions`, `Route`, `AnyRoute`, `RouteTest`, `RouteTestContext`, `InFolderOptions`, `UploadProviderModule`, `ProviderOptionsOf`,
 `ProviderFile`, `RouterFile` and `RouterMetadata`.
+
+The types need **TypeScript 5.0 or newer** (they use `const` type parameters). TypeScript 4.x
+resolves the package to an empty placeholder, so imports fail with "has no exported member"
+instead of parse errors inside `dist/`. With `skipLibCheck: false`, your dependencies set their
+own floor: Strapi 5.66's `@strapi/utils` declarations need TypeScript 5.8 or newer.
 
 ## Possible future features
 

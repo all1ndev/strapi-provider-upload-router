@@ -1,11 +1,14 @@
 /**
  * Packs the router like `pnpm publish` would, installs the tarball into a throwaway app and checks:
- * - the tarball holds only package.json, README.md, LICENSE and dist/
+ * - the tarball holds only package.json, README.md, LICENSE, dist/ and the TypeScript < 5.0 stub
  * - dist/*.js only uses `.js` relative specifiers (tsc rewrote every `.ts`)
  * - the @strapi/* peer ranges are one `^X.Y.Z` range that the pnpm catalog's versions satisfy
  * - the package loads with `require()` (how Strapi loads providers) and with `import`
  * - its .d.ts files type-check in a consumer for `nodenext`, `node20` and `bundler` resolution,
  *   with `skipLibCheck: false`
+ * - the TypeScript floor (the `typesVersions` key `<X.Y`, matched by the `types@<X.Y` export
+ *   condition) holds: TypeScript X.Y type-checks the consumer with no errors in the package's own
+ *   files, and the newest version below X.Y resolves to the stub instead of dist/
  * Steps 3-6 run twice: with the oldest Strapi the peer range allows, and with the catalog's.
  *
  * Run with `pnpm pack:check` (after `tsc -b`).
@@ -19,6 +22,7 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..');
 const packageDir = path.join(root, 'packages/strapi-provider-upload-router');
 const packageName = '@all1ndev/strapi-provider-upload-router';
+const typesStub = 'ts-version-unsupported.d.ts';
 const work = mkdtempSync(path.join(tmpdir(), 'router-pack-check-'));
 const failures: string[] = [];
 
@@ -49,10 +53,11 @@ try {
     file === 'package.json' ||
     file === 'README.md' ||
     file === 'LICENSE' ||
+    file === typesStub ||
     file.startsWith('dist/');
   check(
     paths.every(allowed),
-    `tarball holds only package.json, README.md, LICENSE, dist/ (${String(paths.length)} files)`,
+    `tarball holds only package.json, README.md, LICENSE, ${typesStub}, dist/ (${String(paths.length)} files)`,
   );
   for (const required of [
     'package.json',
@@ -60,6 +65,7 @@ try {
     'LICENSE',
     'dist/index.js',
     'dist/index.d.ts',
+    typesStub,
   ]) {
     check(paths.includes(required), `tarball contains ${required}`);
   }
@@ -86,6 +92,8 @@ try {
   // 3. The peer range: one `^X.Y.Z` for every @strapi/* peer, satisfied by the catalog.
   const routerPackage = JSON.parse(readFileSync(path.join(packageDir, 'package.json'), 'utf8')) as {
     peerDependencies: Record<string, string>;
+    exports: { '.': Record<string, string> };
+    typesVersions?: Record<string, Record<string, readonly string[]>>;
   };
   const workspaceYaml = readFileSync(path.join(root, 'pnpm-workspace.yaml'), 'utf8');
   const catalogVersion = (name: string): string => {
@@ -119,6 +127,22 @@ try {
     check(satisfies, `catalog ${name}@${catalog} satisfies the peer range ${range}`);
   }
 
+  // The TypeScript floor: one `typesVersions` entry `<X.Y` sending everything to the stub, and the
+  // same `types@<X.Y` condition first in the export (node16/nodenext/bundler ignore typesVersions).
+  const [tsGate = ''] = Object.keys(routerPackage.typesVersions ?? {});
+  const tsFloor = /^<(\d+\.\d+)$/.exec(tsGate)?.[1] ?? '';
+  check(
+    Object.keys(routerPackage.typesVersions ?? {}).length === 1 &&
+      tsFloor !== '' &&
+      routerPackage.typesVersions?.[tsGate]?.['*']?.join() === typesStub,
+    `typesVersions sends TypeScript ${tsGate} to ${typesStub}`,
+  );
+  check(
+    Object.keys(routerPackage.exports['.'])[0] === `types@${tsGate}` &&
+      routerPackage.exports['.'][`types@${tsGate}`] === `./${typesStub}`,
+    `the export's first condition sends types@${tsGate} to ${typesStub}`,
+  );
+
   // The oldest Strapi the range allows, then the catalog's (what the repo develops against).
   const strapiVersions = [
     ...new Set([...(floorParts === undefined ? [] : [floor]), catalogVersion(peerNames[0] ?? '')]),
@@ -139,6 +163,9 @@ try {
             [packageName]: `file:${tarball}`,
             ...Object.fromEntries(peerNames.map((name) => [name, strapiVersion])),
             '@types/node': catalogVersion('@types/node'),
+            // The floor's newest patch, and the newest release below it.
+            'typescript-floor': `npm:typescript@~${tsFloor}.0`,
+            'typescript-below-floor': `npm:typescript@<${tsFloor}`,
           },
         },
         null,
@@ -232,6 +259,77 @@ try {
       check(
         output === '',
         `consumer type-checks (${module}/${resolution})${output === '' ? '' : `\n${output}`}`,
+      );
+    }
+
+    // 7. The TypeScript floor. Only errors in the consumer or this package count: with
+    // skipLibCheck: false, @types/node and @strapi/* declarations need newer versions of their own.
+    const typescriptAt = (alias: string): { tsc: string; version: string } => {
+      const dir = path.join(app, 'node_modules', alias);
+      const { version } = JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8')) as {
+        version: string;
+      };
+      return { tsc: path.join(dir, 'bin/tsc'), version };
+    };
+    const tscOutput = (tscPath: string, args: readonly string[]): string => {
+      try {
+        return run(process.execPath, [tscPath, ...args], app);
+      } catch (error) {
+        return String((error as { stdout?: unknown }).stdout ?? error);
+      }
+    };
+    const floorTypescript = typescriptAt('typescript-floor');
+    const ours = (line: string): boolean =>
+      line.startsWith('consumer.ts') || line.includes(`${packageName}/`);
+    for (const [module, resolution] of [
+      ['nodenext', 'nodenext'],
+      ['node16', 'node16'],
+      ['esnext', 'bundler'],
+    ] as const) {
+      const errors = tscOutput(floorTypescript.tsc, [
+        '--noEmit',
+        '--strict',
+        '--exactOptionalPropertyTypes',
+        '--skipLibCheck',
+        'false',
+        '--target',
+        'es2022',
+        '--module',
+        module,
+        '--moduleResolution',
+        resolution,
+        '--types',
+        'node',
+        'consumer.ts',
+      ])
+        .split('\n')
+        .filter((line) => line.includes('error TS') && ours(line));
+      check(
+        errors.length === 0,
+        `consumer type-checks with TypeScript ${floorTypescript.version} (${module}/${resolution})${
+          errors.length === 0 ? '' : `\n${errors.join('\n')}`
+        }`,
+      );
+    }
+    const below = typescriptAt('typescript-below-floor');
+    for (const [module, resolution] of [
+      ['commonjs', 'node'],
+      ['nodenext', 'nodenext'],
+    ] as const) {
+      const listed = tscOutput(below.tsc, [
+        '--noEmit',
+        '--listFilesOnly',
+        '--module',
+        module,
+        '--moduleResolution',
+        resolution,
+        '--types',
+        'node',
+        'consumer.ts',
+      ]);
+      check(
+        listed.includes(`${packageName}/${typesStub}`) && !listed.includes(`${packageName}/dist/`),
+        `TypeScript ${below.version} gets ${typesStub}, not dist/ (${module}/${resolution})`,
       );
     }
   }
