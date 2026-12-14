@@ -22,14 +22,23 @@
   "sideEffects": false,
   "exports": {
     ".": {
+      "types@<5.0": "./ts-version-unsupported.d.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "typesVersions": {
+    "<5.0": {
+      "*": [
+        "ts-version-unsupported.d.ts"
+      ]
+    }
+  },
   "files": [
-    "dist"
+    "dist",
+    "ts-version-unsupported.d.ts"
   ],
   "engines": {
     "node": ">=24"
