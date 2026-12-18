@@ -71,7 +71,12 @@ try {
     check(paths.includes(required), `tarball contains ${required}`);
   }
   check(
-    !paths.some((file) => file.includes('test') || file.endsWith('.tsbuildinfo')),
+    !paths.some(
+      (file) =>
+        /(^|\/)(test|tests|__tests__)\//.test(file) ||
+        /\.(test|spec)\.[cm]?[jt]s$/.test(file) ||
+        file.endsWith('.tsbuildinfo'),
+    ),
     'no tests or build info in the tarball',
   );
 
