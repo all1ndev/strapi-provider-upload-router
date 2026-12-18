@@ -27,6 +27,12 @@ export {
   fromContentApi,
 } from './matchers/uploader.ts';
 export type { Uploader } from './strapi/request.ts';
+export {
+  checkRouterSetup,
+  type CheckRouterSetupOptions,
+  type RouterSetupProblem,
+  type RouterSetupReport,
+} from './check-setup.ts';
 export { explainRoute } from './decide.ts';
 export { ensureFolder, type EnsureFolderReport } from './ensure-folder.ts';
 export { readRouterMetadata } from './metadata.ts';

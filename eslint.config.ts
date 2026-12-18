@@ -3,7 +3,7 @@ import { createConfig } from 'eslint-config';
 export default createConfig({
   tsconfigRootDir: import.meta.dirname,
   pureFiles: [
-    'packages/strapi-provider-upload-router/src/{guards,metadata,test-result,types,upload-kind}.ts',
+    'packages/strapi-provider-upload-router/src/{guards,metadata,test-info,test-result,types,upload-kind}.ts',
   ],
   ignores: [
     // What Strapi generates, and its scaffold's example files for customising the admin.

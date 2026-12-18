@@ -546,6 +546,35 @@ transfer between two router apps, delete and signing use the source's route name
 route names (and storage) on both sides. Strapi 5.67.0 and later store what the destination router sets
 ([strapi/strapi#28105](https://github.com/strapi/strapi/pull/28105)).
 
+## Checking the setup at startup: `checkRouterSetup()`
+
+Some mistakes only show up when an upload, delete or signed URL fails. `checkRouterSetup()` looks
+for them up front. It only reads:
+
+- every folder an `inFolder()` pattern names exists, including patterns inside `and()`, `or()` and
+  `not()` (tests you write yourself aren't looked into);
+- router files without router metadata have a route (`legacyRoute` or `fallback`);
+- no files were stored by a route that is no longer configured.
+
+```ts
+// src/index.ts
+import { checkRouterSetup, ensureFolder } from '@all1ndev/strapi-provider-upload-router';
+
+export default {
+  async bootstrap({ strapi }) {
+    await ensureFolder(strapi, '/private');
+    await checkRouterSetup(strapi, { throwOnProblems: true }); // refuse to start on a problem
+  },
+};
+```
+
+It returns `{ ok, problems }`, each problem with a `kind` and a `message` that says how to fix it,
+and logs each problem as a warning. With `throwOnProblems: true` it throws one error listing them
+all instead, so Strapi doesn't start. It runs only when you call it. The file checks page through
+every file the router stored (`batchSize`, default 100); on a large table, pass
+`checkFiles: false` to keep startup fast and run [`reportStoredRoutes()`](#whats-stored-where-reportstoredroutes)
+from a script instead.
+
 ## What's stored where: `reportStoredRoutes()`
 
 Each file's router metadata names the route that stored it, and deleting or signing the file later

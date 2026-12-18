@@ -10,6 +10,7 @@ const dist = path.join(import.meta.dirname, '../dist');
 const DECLARATIONS = [
   'index',
   'types',
+  'check-setup',
   'decide',
   'ensure-folder',
   'metadata',
@@ -45,6 +46,7 @@ describe('public API', () => {
         "byName",
         "byRole",
         "byUploader",
+        "checkRouterSetup",
         "default",
         "defineRoute",
         "defineRouter",

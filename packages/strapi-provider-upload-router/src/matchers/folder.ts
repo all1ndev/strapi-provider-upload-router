@@ -1,5 +1,6 @@
 import { routerError } from '../errors.ts';
 import { lookupFolderPath } from '../strapi/folders.ts';
+import { describeTest } from '../test-info.ts';
 import type { RouterFile, RouteTest, RouteTestContext } from '../types.ts';
 
 /**
@@ -152,15 +153,18 @@ export function inFolder(pattern: string, options: InFolderOptions = {}): RouteT
   }
   const lookup = cachedLookup(names, cacheMs);
   const key = names.join('/');
-  return async (file, context) => {
-    const { folderPath } = file;
-    if (typeof folderPath !== 'string' || folderPath === '/') return false;
-    const path = await folderPathFor(file, key, () => lookup(context));
-    if (path === null) {
-      throw new Error(
-        `inFolder(${JSON.stringify(pattern)}): the Media Library has no folder "/${key}" (names from the top). Create it, or change the pattern.`,
-      );
-    }
-    return inScope(folderPath, path, scope);
-  };
+  return describeTest(
+    async (file, context) => {
+      const { folderPath } = file;
+      if (typeof folderPath !== 'string' || folderPath === '/') return false;
+      const path = await folderPathFor(file, key, () => lookup(context));
+      if (path === null) {
+        throw new Error(
+          `inFolder(${JSON.stringify(pattern)}): the Media Library has no folder "/${key}" (names from the top). Create it, or change the pattern.`,
+        );
+      }
+      return inScope(folderPath, path, scope);
+    },
+    { kind: 'inFolder', pattern, names },
+  );
 }
