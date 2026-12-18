@@ -67,11 +67,13 @@ const createFolder = async (name: string, parent: number | null = null): Promise
 };
 
 // The config routes the top-level "private" folder (and its subfolders) to the private route.
-// Reuse it if it exists; otherwise create it and remove it afterwards.
+// The playground's bootstrap() creates it with ensureFolder(); if it is missing anyway, create it
+// so the rest of the run can go on, and remove it afterwards.
 const rootFolders: Json = await (
   await fetch(`${base}/upload/folders?filters[name]=private&populate=parent`, { headers: auth })
 ).json();
 const existingPrivate = rootFolders.data.find((f: Json) => f.name === 'private' && !f.parent);
+check(existingPrivate !== undefined, 'bootstrap() created the top-level "private" folder');
 const privateFolder = existingPrivate ?? (await createFolder('private'));
 const run = `e2e-${Date.now()}`;
 const nestedPrivate = await createFolder(run, privateFolder.id); // /private/e2e-…
@@ -226,10 +228,21 @@ const removed = await fetch(`${base}/upload/actions/bulk-delete`, {
 });
 check(removed.ok, `remove the ${createdFolders.length} folders this run created`);
 
-// With the "private" folder gone, inFolder('/private/**') can't tell private uploads from public
-// ones: an upload into any folder fails instead of going to the public route. Root uploads don't
-// look the folder up.
-if (!existingPrivate) {
+const renameFolder = async (id: number, name: string): Promise<void> => {
+  const response = await fetch(`${base}/upload/folders/${id}`, {
+    method: 'PUT',
+    headers: { ...auth, 'content-type': 'application/json' },
+    body: JSON.stringify({ name }),
+  });
+  if (!response.ok)
+    throw new Error(`rename folder ${id} to ${name}: ${response.status} ${await response.text()}`);
+};
+
+// With the "private" folder renamed, inFolder('/private/**') can't tell private uploads from
+// public ones: an upload into any folder fails instead of going to the public route. Root uploads
+// don't look the folder up. The folder gets its name back afterwards.
+if (existingPrivate) await renameFolder(existingPrivate.id, `${run}-renamed-private`);
+try {
   const elsewhere = await createFolder(`${run}-no-private`);
   const form = new FormData();
   form.append('files', new Blob(['x'], { type: 'text/plain' }), 'while-private-is-missing.txt');
@@ -254,6 +267,8 @@ if (!existingPrivate) {
     headers: { ...auth, 'content-type': 'application/json' },
     body: JSON.stringify({ fileIds: [], folderIds: [elsewhere.id] }),
   });
+} finally {
+  if (existingPrivate) await renameFolder(existingPrivate.id, 'private');
 }
 
 // A routing error: the admin sees the router's full message, a Content API client a generic one

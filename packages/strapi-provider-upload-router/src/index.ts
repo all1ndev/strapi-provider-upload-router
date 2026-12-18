@@ -28,6 +28,7 @@ export {
 } from './matchers/uploader.ts';
 export type { Uploader } from './strapi/request.ts';
 export { explainRoute } from './decide.ts';
+export { ensureFolder, type EnsureFolderReport } from './ensure-folder.ts';
 export { readRouterMetadata } from './metadata.ts';
 export {
   migrateLegacyFiles,

@@ -5,6 +5,7 @@ export { inFolder, type InFolderOptions } from './matchers/folder.ts';
 export { byRole, type ByRoleOptions, byUploader, fromAdmin, fromContentApi, } from './matchers/uploader.ts';
 export type { Uploader } from './strapi/request.ts';
 export { explainRoute } from './decide.ts';
+export { ensureFolder, type EnsureFolderReport } from './ensure-folder.ts';
 export { readRouterMetadata } from './metadata.ts';
 export { migrateLegacyFiles, type MigrateLegacyFilesOptions, type MigrateLegacyFilesReport, } from './migrate.ts';
 export type { ActionOptions, AnyRoute, Awaitable, CheckFileSizeOptions, ProviderFile, ProviderOptionsOf, Route, RouteActionOptions, RouteDecision, RouteEvent, RouterErrorEvent, RouterHooks, RouteBase, RouterMetadata, RouterProvider, RouterFile, RouterProviderOptions, RouteTest, RouteTestContext, SignableProviderFile, StoredProviderFile, UploadProviderInstance, UploadTimeFields, UploadProviderModule, } from './types.ts';

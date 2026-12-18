@@ -24,6 +24,7 @@ const NOT_HELPERS = new Set([
   'default',
   'defineRoute',
   'defineRouter',
+  'ensureFolder', // not a route test; scripts/e2e.mts checks what the playground's bootstrap() creates
   'explainRoute',
   'init',
   'migrateLegacyFiles',
