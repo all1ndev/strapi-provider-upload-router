@@ -8,6 +8,7 @@
  * - the package README states the peer range and names every verified Strapi release
  * - the Node floor is the same in the root, the published package and mise.toml
  * - `minimumReleaseAge` is at least a day
+ * - the packages' sources have no runtime import cycle (type-only imports are erased, so they don't count)
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -124,6 +125,43 @@ check(
 );
 const releaseAge = Number(/^minimumReleaseAge:\s*(\d+)\s*$/m.exec(workspaceYaml)?.[1]);
 check(releaseAge >= 1440, `minimumReleaseAge is at least 1440 minutes (${String(releaseAge)})`);
+
+console.log('import cycles');
+/** Each package source's relative runtime imports, as absolute paths. */
+function runtimeImports(file: string): string[] {
+  const text = readFileSync(file, 'utf8');
+  const specifier = /^(?:import|export)(?!\s+type\b)[^'";]*?from\s+'(\.{1,2}\/[^']+)'/gm;
+  return [...text.matchAll(specifier)].map((match) =>
+    path.resolve(path.dirname(file), match[1] ?? ''),
+  );
+}
+for (const directory of workspaceDirectories.filter((each) => each.startsWith('packages/'))) {
+  const src = path.join(root, directory, 'src');
+  if (!existsSync(src)) continue;
+  const files = readdirSync(src, { recursive: true, encoding: 'utf8' })
+    .filter((name) => name.endsWith('.ts'))
+    .map((name) => path.join(src, name));
+  const graph = new Map(files.map((file) => [file, runtimeImports(file)]));
+  const state = new Map<string, 'visiting' | 'done'>();
+  let cycle: string[] | undefined;
+  const visit = (file: string, trail: readonly string[]): void => {
+    if (cycle !== undefined || state.get(file) === 'done') return;
+    if (state.get(file) === 'visiting') {
+      cycle = [...trail.slice(trail.indexOf(file)), file];
+      return;
+    }
+    state.set(file, 'visiting');
+    for (const next of graph.get(file) ?? []) visit(next, [...trail, file]);
+    state.set(file, 'done');
+  };
+  for (const file of files) visit(file, []);
+  check(
+    cycle === undefined,
+    `${directory}/src has no runtime import cycle${
+      cycle === undefined ? '' : ` (${cycle.map((each) => path.relative(src, each)).join(' -> ')})`
+    }`,
+  );
+}
 
 if (failures.length > 0) {
   console.error(`\nconsistency failed: ${String(failures.length)} problem(s)`);

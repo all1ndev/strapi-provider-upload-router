@@ -1,0 +1,12 @@
+import type { RouteTest } from '../types.ts';
+export declare function byMime(...patterns: readonly string[]): RouteTest;
+export declare function byExt(...extensions: readonly string[]): RouteTest;
+export declare function byName(...patterns: readonly RegExp[]): RouteTest;
+export declare function largerThan(bytes: number): RouteTest;
+export declare function smallerThan(bytes: number): RouteTest;
+export type ImageSize = {
+        readonly width?: number;
+        readonly height?: number;
+};
+export declare function imageLargerThan(size: ImageSize): RouteTest;
+export declare function forRelation(uid: string, field?: string): RouteTest;

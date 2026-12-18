@@ -295,7 +295,7 @@ Providers never get the instance: `createProvider` calls `provider.init(provider
 nothing else (`upload/register.ts`), and `config/plugins` factories get only `{ env }`. Strapi 5
 sets `global.strapi` in `@strapi/core`'s `createStrapi` under `// TODO: deprecate and remove in
 next major` (no `@deprecated` tag), and `@strapi/upload`'s own services read it. The router reads
-it in one place (`currentStrapi()` in `src/strapi.ts`) and hands it to tests as
+it in one place (`currentStrapi()` in `src/strapi/runtime.ts`) and hands it to tests as
 `context.strapi`, lazily, so tests that don't use it run outside Strapi. If Strapi 6 removes the
 global, only that function changes (e.g. to an instance the app binds in its `register()`; plugin
 `register` runs before the app's, so the upload provider already exists by then).
@@ -331,13 +331,16 @@ has no line there:
   (tested in `tooling/eslint-config/test/esm-rules.test.ts`):
   - `@typescript-eslint/no-restricted-imports` with `allowTypeImports`: no runtime import from
     `@strapi/*`. Its `import` condition loads Strapi's broken ESM builds, a second copy beside the
-    CommonJS one Strapi runs; runtime code goes through `createRequire` in `src/strapi.ts`.
+    CommonJS one Strapi runs; runtime code goes through `createRequire` in `src/strapi/runtime.ts`.
     `no-import-type-side-effects` stops `import { type X }` from emitting `import {} from '@strapi/…'`.
   - `no-restricted-syntax`: no top-level `await` in `packages/*/src` (`require(esm)` throws
     `ERR_REQUIRE_ASYNC_MODULE`).
-  - In `packages/*/src`, only `src/strapi.ts` may read the global `strapi`, call `createRequire`
+  - In `packages/*/src`, only `src/strapi/` may read the global `strapi`, call `createRequire`
     (`node:module`) or use `console`: `no-restricted-globals`, `no-restricted-syntax`,
-    `no-restricted-imports` and `no-console`, with that one file exempt.
+    `no-restricted-imports` and `no-console`, with that directory exempt. Everything that touches
+    the running Strapi (instance, logger, request context, database, upload config) lives there.
+  - The modules listed as `pureFiles` in `eslint.config.ts` may not load Strapi's runtime at all,
+    even through `errors.ts`, so they stay usable without Strapi installed.
   - `pnpm pack:check` also runs a CommonJS host in plain Node (Vitest bundles and would hide these
     problems): `require()` gives the `__esModule` namespace and the router's errors are built from the
     host's CommonJS `@strapi/utils`.
@@ -359,7 +362,7 @@ has no line there:
   required), wider than Strapi's `ProviderFile`, because plugins, data-transfer and rich-text signing
   pass files with fewer fields; a type test proves it still satisfies `Providers.Upload.Provider`.
 - **Strapi runtime code is loaded with `require()`** (maintainer's note: Strapi's published ESM
-  builds are broken). `src/strapi.ts` does `createRequire(import.meta.url)('@strapi/utils')`, typed with
+  builds are broken). `src/strapi/runtime.ts` does `createRequire(import.meta.url)('@strapi/utils')`, typed with
   a type-only import. `@strapi/utils`' error classes brand `Symbol.hasInstance`, so `instanceof`
   also works across copies.
 - **Playground tsconfig** extends the strict base. Overrides, all for Strapi:

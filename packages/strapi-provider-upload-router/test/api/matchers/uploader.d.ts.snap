@@ -1,0 +1,10 @@
+import { type Uploader } from '../strapi/request.ts';
+import type { RouterFile, RouteTest } from '../types.ts';
+export declare function fromAdmin(...args: readonly never[]): RouteTest;
+export declare function fromContentApi(...args: readonly never[]): RouteTest;
+export type ByRoleOptions = {
+        readonly admin?: readonly string[];
+        readonly usersPermissions?: readonly string[];
+};
+export declare function byRole(roles: ByRoleOptions): RouteTest;
+export declare function byUploader(test: (uploader: Uploader, file: Readonly<RouterFile>) => boolean | Promise<boolean>): RouteTest;

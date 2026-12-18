@@ -1,4 +1,4 @@
-import { strapiUtils } from '../src/strapi.ts';
+import { strapiUtils } from '../src/strapi/runtime.ts';
 import { describe, expect, test, vi } from 'vitest';
 
 import { init, readRouterMetadata, type RouterFile, type RouteTest } from '../src/index.ts';

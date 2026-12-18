@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { migrateLegacyFiles, readRouterMetadata } from '../src/index.ts';
 
-// Through its CommonJS entry, like Strapi itself (see src/strapi.ts).
+// Through its CommonJS entry, like Strapi itself (see src/strapi/runtime.ts).
 const strapiDatabase = createRequire(import.meta.url)('@strapi/database') as typeof StrapiDatabase;
 
 const ROUTER = '@all1ndev/strapi-provider-upload-router';

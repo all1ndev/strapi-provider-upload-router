@@ -1,7 +1,8 @@
 import { Readable } from 'node:stream';
 import { buffer as readStream } from 'node:stream/consumers';
 
-import { type BoundMethod, type ChildRoute, isRecord } from './child.ts';
+import type { BoundMethod, ChildRoute } from './child.ts';
+import { isRecord } from './guards.ts';
 import { type RouterConfig, readConfig } from './config.ts';
 import { displayName, evaluateRoutes, routeList, testContext } from './decide.ts';
 import {
@@ -12,9 +13,10 @@ import {
   routerError,
 } from './errors.ts';
 import { FormatRoutes } from './format-routes.ts';
-import { uploaderOf } from './matchers.ts';
 import { childMetadata, readRouterMetadata, routerProviderMetadata } from './metadata.ts';
-import { currentStrapi, log, strapiUtils } from './strapi.ts';
+import { inContentApiRequest } from './strapi/request.ts';
+import { log, strapiUtils } from './strapi/runtime.ts';
+import { formatKeys } from './strapi/upload-config.ts';
 import { classifyUpload } from './upload-kind.ts';
 import type {
   CheckFileSizeOptions,
@@ -44,31 +46,6 @@ function hookSnapshot(file: RouterFile): Readonly<RouterFile> {
 function logger(debug: RouterHooks['debug']): ((message: string) => void) | undefined {
   if (typeof debug === 'function') return debug;
   return debug === true ? log.info : undefined;
-}
-
-/** Whether the request in progress came through the Content API (`/api/upload`, `/api/...`). */
-function inContentApiRequest(): boolean {
-  const strapi = currentStrapi();
-  if (strapi === undefined) return false;
-  try {
-    return uploaderOf(strapi)?.api === 'content-api';
-  } catch {
-    return false;
-  }
-}
-
-/** Strapi's default image breakpoints (`upload/services/image-manipulation.ts:219-226`). */
-const DEFAULT_BREAKPOINTS = ['large', 'medium', 'small'];
-
-/** The format keys Strapi can generate: `thumbnail` plus the configured breakpoints. */
-function formatKeys(): string[] {
-  let breakpoints: unknown;
-  try {
-    breakpoints = currentStrapi()?.config.get('plugin::upload.breakpoints');
-  } catch {
-    breakpoints = undefined;
-  }
-  return ['thumbnail', ...(isRecord(breakpoints) ? Object.keys(breakpoints) : DEFAULT_BREAKPOINTS)];
 }
 
 /** Calls a hook without awaiting it; a hook that throws or rejects is logged, never rethrown. */

@@ -8,14 +8,16 @@ import { createConfig } from '../index.ts';
 const root = path.resolve(import.meta.dirname, '../../..');
 /** Real source files, so the project service type-checks the text as part of the router. */
 const srcFile = path.join(root, 'packages/strapi-provider-upload-router/src/errors.ts');
-const strapiFile = path.join(root, 'packages/strapi-provider-upload-router/src/strapi.ts');
+const strapiFile = path.join(root, 'packages/strapi-provider-upload-router/src/strapi/runtime.ts');
+const pureFile = path.join(root, 'packages/strapi-provider-upload-router/src/metadata.ts');
+const pureFiles = ['packages/strapi-provider-upload-router/src/metadata.ts'];
 /** A real file outside the packages' sources. */
 const scriptFile = path.join(root, 'scripts/release.ts');
 
 const eslint = new ESLint({
   cwd: root,
   overrideConfigFile: true,
-  overrideConfig: createConfig({ tsconfigRootDir: root }),
+  overrideConfig: createConfig({ tsconfigRootDir: root, pureFiles }),
 });
 
 async function ruleIds(code: string, filePath = srcFile): Promise<readonly (string | null)[]> {
@@ -66,7 +68,7 @@ describe('ESM-only rules', () => {
   });
 });
 
-describe('Strapi runtime access is confined to src/strapi.ts', () => {
+describe('Strapi runtime access is confined to src/strapi/', () => {
   const readsGlobal =
     'export const a: unknown = (globalThis as { strapi?: unknown }).strapi;\nexport const b: unknown = strapi;\n';
   const requires =
@@ -86,7 +88,7 @@ describe('Strapi runtime access is confined to src/strapi.ts', () => {
     expect(await ruleIds("console.info('x');\nexport {};\n")).toContain('no-console');
   });
 
-  test('src/strapi.ts may do all three, but still not import the Strapi runtime', async () => {
+  test('src/strapi/ may do all three, but still not import the Strapi runtime', async () => {
     const ids = await ruleIds(
       `${requires}${readsGlobal}console.info('x');\nimport { errors } from '@strapi/utils';\nexport const e = errors;\n`,
       strapiFile,
@@ -96,5 +98,23 @@ describe('Strapi runtime access is confined to src/strapi.ts', () => {
     expect(ids).not.toContain('no-console');
     expect(ids).toEqual(expect.arrayContaining(['@typescript-eslint/no-restricted-imports']));
     expect(ids.filter((id) => id === '@typescript-eslint/no-restricted-imports')).toHaveLength(1);
+  });
+});
+
+describe('pure modules', () => {
+  test.each([
+    "import { log } from './strapi/runtime.ts';\nexport const l = log;\n",
+    "import { routerError } from './errors.ts';\nexport const e = routerError;\n",
+  ])('may not load the Strapi runtime: %s', async (code) => {
+    expect(await ruleIds(code, pureFile)).toContain('@typescript-eslint/no-restricted-imports');
+  });
+
+  test('may import other pure modules and types', async () => {
+    expect(
+      await ruleIds(
+        "import { isRecord } from './guards.ts';\nimport type { RouterFile } from './types.ts';\nexport const f = (x: RouterFile): boolean => isRecord(x);\n",
+        pureFile,
+      ),
+    ).not.toContain('@typescript-eslint/no-restricted-imports');
   });
 });

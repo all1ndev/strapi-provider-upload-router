@@ -1,4 +1,5 @@
 import { routerError } from './errors.ts';
+import { isRecord } from './guards.ts';
 import type { RouteActionOptions, RouteTest } from './types.ts';
 
 /** A provider method, bound to its instance. Results are awaited and checked by the caller. */
@@ -27,10 +28,6 @@ export type ChildRoute = {
   readonly delete: BoundMethod;
 };
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
 function isThenable(value: unknown): boolean {
   return (
     (isRecord(value) || typeof value === 'function') &&
@@ -38,7 +35,7 @@ function isThenable(value: unknown): boolean {
   );
 }
 
-function describeValue(value: unknown): string {
+function describeModule(value: unknown): string {
   if (typeof value === 'string') return `string ${JSON.stringify(value)}`;
   if (value === null) return 'null';
   if (Array.isArray(value)) return 'an array';
@@ -71,7 +68,7 @@ export function resolveInit(routeName: string, module: unknown): (options: unkno
   }
 
   throw routerError(
-    `route "${routeName}": "provider" must be an imported upload provider module (an object with an init() function); got ${describeValue(module)}. Import the provider in config/plugins and pass the module.`,
+    `route "${routeName}": "provider" must be an imported upload provider module (an object with an init() function); got ${describeModule(module)}. Import the provider in config/plugins and pass the module.`,
   );
 }
 
@@ -115,7 +112,7 @@ export function initChild(
   }
   if (!isRecord(instance)) {
     throw routerError(
-      `route "${routeName}": the provider's init() must return an object; got ${describeValue(instance)}.`,
+      `route "${routeName}": the provider's init() must return an object; got ${describeModule(instance)}.`,
     );
   }
 

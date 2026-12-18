@@ -1,0 +1,4 @@
+import type { RouteTest } from '../types.ts';
+export declare function and(...tests: readonly RouteTest[]): RouteTest;
+export declare function or(...tests: readonly RouteTest[]): RouteTest;
+export declare function not(test: RouteTest): RouteTest;

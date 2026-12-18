@@ -1,4 +1,5 @@
-import { type ChildRoute, initChild, isRecord, resolveInit } from './child.ts';
+import { type ChildRoute, initChild, resolveInit } from './child.ts';
+import { isRecord } from './guards.ts';
 import { routerError } from './errors.ts';
 import type {
   AnyRoute,

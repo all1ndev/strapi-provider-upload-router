@@ -1,8 +1,9 @@
 import type { Core } from '@strapi/types';
 
-import { isRecord } from './child.ts';
+import { isRecord } from './guards.ts';
 import { routerError } from './errors.ts';
 import { readRouterMetadata, routerProviderMetadata } from './metadata.ts';
+import { readUploadConfig } from './strapi/upload-config.ts';
 
 const FILE_UID = 'plugin::upload.file';
 
@@ -56,24 +57,6 @@ function fileRows(value: unknown): readonly FileRow[] {
       formats: row['formats'],
     };
   });
-}
-
-/** The upload plugin's configured provider name and the router's route names. */
-function readUploadConfig(strapi: Core.Strapi): { provider: string; routes: Set<string> } {
-  const config: unknown = strapi.config.get('plugin::upload');
-  const provider = isRecord(config) ? config['provider'] : undefined;
-  const providerOptions = isRecord(config) ? config['providerOptions'] : undefined;
-  const routes = isRecord(providerOptions) ? providerOptions['routes'] : undefined;
-  if (typeof provider !== 'string' || !Array.isArray(routes)) {
-    throw routerError(
-      'migrateLegacyFiles(): the upload plugin is not configured with the router (config/plugins: upload.config.provider and providerOptions.routes).',
-    );
-  }
-  const names = new Set<string>();
-  for (const route of routes) {
-    if (isRecord(route) && typeof route['name'] === 'string') names.add(route['name']);
-  }
-  return { provider, routes: names };
 }
 
 /** The router metadata for a stored file or format that `route` holds, keeping any it has. */
