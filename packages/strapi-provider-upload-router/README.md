@@ -546,6 +546,32 @@ transfer between two router apps, delete and signing use the source's route name
 route names (and storage) on both sides. Strapi 5.67.0 and later store what the destination router sets
 ([strapi/strapi#28105](https://github.com/strapi/strapi/pull/28105)).
 
+## What's stored where: `reportStoredRoutes()`
+
+Each file's router metadata names the route that stored it, and deleting or signing the file later
+goes to that route. Before you rename or remove a route, count what it holds. Run it from a script
+(like the migration script above) or `bootstrap()`. It only reads, and pages through the files
+table in batches (`batchSize`, default 100):
+
+```js
+console.log(await reportStoredRoutes(strapi));
+// {
+//   routes: {
+//     public: { configured: true, files: 1200, formats: 3400 },
+//     private: { configured: true, files: 0, formats: 0 },
+//     archive: { configured: false, files: 3, formats: 0 },   <- removed from the config, files remain
+//   },
+//   withoutMetadata: { files: 2, formats: 0, route: 'public' }, <- legacyRoute, else fallback
+//   otherProviders: { 'aws-s3': 12 },                          <- see migrateLegacyFiles()
+// }
+```
+
+- A route with `files: 0` and `formats: 0` can be removed or renamed freely.
+- A route with `configured: false` and files was renamed or removed while it held files: put it
+  back in the config, or those files can't be deleted or signed.
+- `withoutMetadata` counts router rows without router metadata (handed over by hand). They go to
+  `route`; when it is `undefined` (no `legacyRoute` or `fallback`), deleting or signing them fails.
+
 ## Security headers (CSP)
 
 Strapi's `strapi::security` middleware only allows images and media from listed origins. Add

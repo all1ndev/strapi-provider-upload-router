@@ -1,11 +1,12 @@
 import type { Core } from '@strapi/types';
 
+import { providerNotIn, readBatchSize, readDryRun, scanFiles, updateFile } from './file-scan.ts';
 import { isRecord } from './guards.ts';
 import { routerError } from './errors.ts';
 import { readRouterMetadata, routerProviderMetadata } from './metadata.ts';
 import { readUploadConfig } from './strapi/upload-config.ts';
 
-const FILE_UID = 'plugin::upload.file';
+const CALLER = 'migrateLegacyFiles()';
 
 export type MigrateLegacyFilesOptions = {
   /**
@@ -28,44 +29,6 @@ export type MigrateLegacyFilesReport = {
    */
   readonly unmapped: Readonly<Record<string, number>>;
 };
-
-type FileRow = {
-  readonly id: number;
-  readonly provider: unknown;
-  readonly provider_metadata: unknown;
-  readonly formats: unknown;
-};
-
-/**
- * The rows a query returned. Strapi types query results loosely, and `id` drives the pagination
- * cursor, so a row without a numeric id stops the migration instead of looping or skipping rows.
- */
-function fileRows(value: unknown): readonly FileRow[] {
-  if (!Array.isArray(value)) {
-    throw routerError('migrateLegacyFiles(): the files query did not return a list of rows.');
-  }
-  return value.map((row: unknown): FileRow => {
-    if (!isRecord(row) || typeof row['id'] !== 'number') {
-      throw routerError(
-        'migrateLegacyFiles(): the files query returned a row without a numeric id.',
-      );
-    }
-    return {
-      id: row['id'],
-      provider: row['provider'],
-      provider_metadata: row['provider_metadata'],
-      formats: row['formats'],
-    };
-  });
-}
-
-/**
- * A filter for rows whose provider is none of `providers`. SQL's `NOT IN` never matches `NULL`, so
- * rows without a provider need their own condition.
- */
-function providerNotIn(providers: readonly string[]): { $or: readonly Record<string, unknown>[] } {
-  return { $or: [{ provider: { $notIn: [...providers] } }, { provider: { $null: true } }] };
-}
 
 /** The router metadata for a stored file or format that `route` holds, keeping any it has. */
 function wrap(route: string, providerMetadata: unknown): unknown {
@@ -107,15 +70,9 @@ export async function migrateLegacyFiles(
   providers: Readonly<Record<string, string>>,
   options: MigrateLegacyFilesOptions = {},
 ): Promise<MigrateLegacyFilesReport> {
-  const dryRun = options.dryRun ?? true;
-  const batchSize = options.batchSize ?? 100;
-  if (typeof dryRun !== 'boolean') {
-    throw routerError('migrateLegacyFiles(): "dryRun" must be true or false.');
-  }
-  if (!Number.isInteger(batchSize) || batchSize < 1) {
-    throw routerError('migrateLegacyFiles(): "batchSize" must be a positive integer.');
-  }
-  const { provider: router, routes } = readUploadConfig(strapi);
+  const dryRun = readDryRun(CALLER, options.dryRun);
+  const batchSize = readBatchSize(CALLER, options.batchSize);
+  const { provider: router, routes } = readUploadConfig(strapi, CALLER);
   const mapping = isRecord(providers) ? Object.entries(providers) : [];
   if (mapping.length === 0) {
     throw routerError(
@@ -135,59 +92,48 @@ export async function migrateLegacyFiles(
     }
   }
 
-  const files = strapi.db.query(FILE_UID);
   const routeOf = new Map(mapping);
   const migrated: Record<string, { route: string; files: number }> = {};
   for (const [old, route] of mapping) migrated[old] = { route, files: 0 };
 
-  let lastId = 0;
-  for (;;) {
-    const rows = fileRows(
-      await files.findMany({
-        select: ['id', 'provider', 'provider_metadata', 'formats'],
-        where: { provider: { $in: [...routeOf.keys()] }, id: { $gt: lastId } },
-        orderBy: { id: 'asc' },
-        limit: batchSize,
-      }),
-    );
-    if (rows.length === 0) break;
-    for (const row of rows) {
-      lastId = row.id;
-      const old = typeof row.provider === 'string' ? row.provider : '';
+  await scanFiles(
+    strapi,
+    {
+      caller: CALLER,
+      select: ['provider', 'provider_metadata', 'formats'],
+      where: { provider: { $in: [...routeOf.keys()] } },
+      batchSize,
+    },
+    async (row) => {
+      const old = typeof row['provider'] === 'string' ? row['provider'] : '';
       const route = routeOf.get(old);
       const counter = migrated[old];
-      if (route === undefined || counter === undefined) continue;
+      if (route === undefined || counter === undefined) return;
       counter.files += 1;
-      if (dryRun) continue;
-      await files.update({
-        where: { id: row.id },
-        data: {
-          provider: router,
-          provider_metadata: wrap(route, row.provider_metadata),
-          formats: wrapFormats(route, row.formats),
-        },
+      if (dryRun) return;
+      await updateFile(strapi, row.id, {
+        provider: router,
+        provider_metadata: wrap(route, row['provider_metadata']),
+        formats: wrapFormats(route, row['formats']),
       });
-    }
-  }
+    },
+  );
 
   const unmapped: Record<string, number> = {};
-  lastId = 0;
-  for (;;) {
-    const rows = fileRows(
-      await files.findMany({
-        select: ['id', 'provider'],
-        where: { ...providerNotIn([router, ...routeOf.keys()]), id: { $gt: lastId } },
-        orderBy: { id: 'asc' },
-        limit: batchSize,
-      }),
-    );
-    if (rows.length === 0) break;
-    for (const row of rows) {
-      lastId = row.id;
-      const name = typeof row.provider === 'string' ? row.provider : String(row.provider);
+  await scanFiles(
+    strapi,
+    {
+      caller: CALLER,
+      select: ['provider'],
+      where: providerNotIn([router, ...routeOf.keys()]),
+      batchSize,
+    },
+    (row) => {
+      const provider = row['provider'];
+      const name = typeof provider === 'string' ? provider : String(provider);
       unmapped[name] = (unmapped[name] ?? 0) + 1;
-    }
-  }
+    },
+  );
 
   const total = Object.values(migrated).reduce((sum, { files: count }) => sum + count, 0);
   strapi.log.info(

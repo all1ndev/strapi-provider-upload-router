@@ -29,6 +29,7 @@ const NOT_HELPERS = new Set([
   'init',
   'migrateLegacyFiles',
   'readRouterMetadata',
+  'reportStoredRoutes',
 ]);
 const probeSource = readFileSync(path.join(process.cwd(), 'src/e2e/matcher-probe.ts'), 'utf8');
 const unprobed = Object.keys(await import('@all1ndev/strapi-provider-upload-router')).filter(

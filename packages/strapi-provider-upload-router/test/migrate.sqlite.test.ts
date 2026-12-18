@@ -1,144 +1,22 @@
-// migrateLegacyFiles against a real SQLite database through Strapi's own query engine
-// (@strapi/database, the layer behind `strapi.db.query()`), so the `select`, `where`, `orderBy`
-// and `limit` shapes and the JSON columns are checked by Strapi, not by a fake.
-import { mkdtemp, rm } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-
-import type { Core } from '@strapi/types';
-import type * as StrapiDatabase from '@strapi/database';
-import type { Database, Model } from '@strapi/database';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+// migrateLegacyFiles against a real SQLite database through Strapi's own query engine (see
+// sqlite.ts).
+import type { Database } from '@strapi/database';
+import { describe, expect, test, vi } from 'vitest';
 
 import { migrateLegacyFiles, readRouterMetadata } from '../src/index.ts';
+import {
+  FILE_UID,
+  ROUTER,
+  type Seed,
+  readRows as readRowsOf,
+  seed as seedInto,
+  strapiWith,
+  useFilesDatabase,
+} from './sqlite.ts';
 
-// Through its CommonJS entry, like Strapi itself (see src/strapi/runtime.ts).
-const strapiDatabase = createRequire(import.meta.url)('@strapi/database') as typeof StrapiDatabase;
-
-const ROUTER = '@all1ndev/strapi-provider-upload-router';
-const FILE_UID = 'plugin::upload.file';
-
-/**
- * The scalar columns of the upload plugin's `plugin::upload.file` content type
- * (@strapi/upload 5.66.0, server/src/content-types/file/schema.ts), as @strapi/core turns them
- * into a database model (transformContentTypesToModels adds `id` and `documentId`). The
- * `related` and `folder` relations are left out: migrateLegacyFiles doesn't read them.
- */
-const fileModel: Model = {
-  uid: FILE_UID,
-  singularName: 'file',
-  tableName: 'files',
-  attributes: {
-    id: { type: 'increments' },
-    documentId: { type: 'string' },
-    name: { type: 'string' },
-    alternativeText: { type: 'text' },
-    caption: { type: 'text' },
-    focalPoint: { type: 'json' },
-    width: { type: 'integer' },
-    height: { type: 'integer' },
-    formats: { type: 'json' },
-    hash: { type: 'string' },
-    ext: { type: 'string' },
-    mime: { type: 'string' },
-    size: { type: 'decimal' },
-    url: { type: 'text' },
-    previewUrl: { type: 'text' },
-    provider: { type: 'string' },
-    provider_metadata: { type: 'json' },
-    folderPath: { type: 'string' },
-    createdAt: { type: 'datetime' },
-    updatedAt: { type: 'datetime' },
-    publishedAt: { type: 'datetime' },
-  },
-};
-
-type Seed = {
-  readonly provider: string | null;
-  readonly provider_metadata?: unknown;
-  readonly formats?: unknown;
-};
-
-type FileRow = {
-  readonly id: number;
-  readonly hash: string;
-  readonly provider: string | null;
-  readonly provider_metadata: unknown;
-  readonly formats: unknown;
-};
-
-let dir: string;
-let db: Database;
-
-beforeEach(async () => {
-  dir = await mkdtemp(path.join(tmpdir(), 'upload-router-migrate-'));
-  db = new strapiDatabase.Database({
-    connection: {
-      client: 'sqlite',
-      connection: { filename: path.join(dir, 'data.db') },
-      useNullAsDefault: true,
-    },
-    settings: { migrations: { dir: path.join(dir, 'migrations') }, runMigrations: false },
-    logger: { info: () => undefined, debug: () => undefined, warn: vi.fn(), error: vi.fn() },
-  });
-  await db.init({ models: [fileModel] });
-  await db.schema.sync();
-  // The entity manager's create/update open their transaction through the global `strapi`, as
-  // in a running Strapi.
-  vi.stubGlobal('strapi', { db });
-});
-
-afterEach(async () => {
-  await db.destroy();
-  await rm(dir, { recursive: true, force: true });
-});
-
-/** The Strapi pieces migrateLegacyFiles uses, with the real database behind `db`. */
-function strapiWith(database: Pick<Database, 'query'>): Core.Strapi {
-  const strapi = {
-    config: {
-      get: (key: string) =>
-        key === 'plugin::upload'
-          ? {
-              provider: ROUTER,
-              providerOptions: { routes: [{ name: 'archive' }, { name: 'public' }] },
-            }
-          : undefined,
-    },
-    log: { info: vi.fn() },
-    db: database,
-  };
-  return strapi as unknown as Core.Strapi;
-}
-
-async function seed(files: readonly Seed[]): Promise<void> {
-  let index = 0;
-  for (const file of files) {
-    index += 1;
-    await db.query(FILE_UID).create({
-      data: {
-        name: `file-${String(index)}.png`,
-        hash: `file_${String(index)}`,
-        ext: '.png',
-        mime: 'image/png',
-        size: 1.5,
-        url: `/uploads/file_${String(index)}.png`,
-        folderPath: '/',
-        provider: file.provider,
-        provider_metadata: file.provider_metadata ?? null,
-        formats: file.formats ?? null,
-      },
-    });
-  }
-}
-
-async function readRows(): Promise<FileRow[]> {
-  return (await db.query(FILE_UID).findMany({
-    select: ['id', 'hash', 'provider', 'provider_metadata', 'formats'],
-    orderBy: { id: 'asc' },
-  })) as FileRow[];
-}
+const database = useFilesDatabase();
+const seed = (files: readonly Seed[]) => seedInto(database(), files);
+const readRows = () => readRowsOf(database());
 
 const routerMetadata = (metadata: unknown) =>
   readRouterMetadata({ hash: '', provider_metadata: metadata as never });
@@ -171,7 +49,7 @@ describe('migrateLegacyFiles on SQLite through @strapi/database', () => {
   test('a dry run counts through the real query engine and writes nothing', async () => {
     await seed(legacyFiles());
     const before = await readRows();
-    const report = await migrateLegacyFiles(strapiWith(db), mapping, { batchSize: 2 });
+    const report = await migrateLegacyFiles(strapiWith(database()), mapping, { batchSize: 2 });
     expect(report).toEqual({
       dryRun: true,
       migrated: { 'aws-s3': { route: 'archive', files: 2 }, local: { route: 'public', files: 2 } },
@@ -183,7 +61,7 @@ describe('migrateLegacyFiles on SQLite through @strapi/database', () => {
   test('migrates rows and their formats in batches, and JSON columns round-trip', async () => {
     await seed(legacyFiles());
     const before = await readRows();
-    const report = await migrateLegacyFiles(strapiWith(db), mapping, {
+    const report = await migrateLegacyFiles(strapiWith(database()), mapping, {
       dryRun: false,
       batchSize: 2,
     });
@@ -231,7 +109,7 @@ describe('migrateLegacyFiles on SQLite through @strapi/database', () => {
     let fail = true;
     const failing: Pick<Database, 'query'> = {
       query: (uid) => {
-        const repository = db.query(uid);
+        const repository = database().query(uid);
         return {
           ...repository,
           update: async (params) => {
@@ -269,14 +147,14 @@ describe('migrateLegacyFiles on SQLite through @strapi/database', () => {
     const resumed = await readRows();
 
     // The same rows as one clean run on a fresh database.
-    await db.query(FILE_UID).deleteMany({});
-    await db.connection.raw(`DELETE FROM sqlite_sequence WHERE name = 'files'`);
+    await database().query(FILE_UID).deleteMany({});
+    await database().connection.raw(`DELETE FROM sqlite_sequence WHERE name = 'files'`);
     await seed(legacyFiles());
-    await migrateLegacyFiles(strapiWith(db), mapping, { dryRun: false });
+    await migrateLegacyFiles(strapiWith(database()), mapping, { dryRun: false });
     expect(resumed).toEqual(await readRows());
 
     // Once done, another run finds nothing to migrate and changes nothing.
-    const again = await migrateLegacyFiles(strapiWith(db), mapping, { dryRun: false });
+    const again = await migrateLegacyFiles(strapiWith(database()), mapping, { dryRun: false });
     expect(again.migrated).toEqual({
       'aws-s3': { route: 'archive', files: 0 },
       local: { route: 'public', files: 0 },
@@ -291,7 +169,7 @@ describe('migrateLegacyFiles on SQLite through @strapi/database', () => {
       { provider: 'cloudinary' },
       { provider: null },
     ]);
-    const strapi = strapiWith(db);
+    const strapi = strapiWith(database());
     const report = await migrateLegacyFiles(strapi, mapping, { dryRun: false, batchSize: 1 });
     expect(report).toEqual({
       dryRun: false,

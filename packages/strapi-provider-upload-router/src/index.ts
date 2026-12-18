@@ -31,6 +31,12 @@ export { explainRoute } from './decide.ts';
 export { ensureFolder, type EnsureFolderReport } from './ensure-folder.ts';
 export { readRouterMetadata } from './metadata.ts';
 export {
+  reportStoredRoutes,
+  type ReportStoredRoutesOptions,
+  type StoredRouteCount,
+  type StoredRoutesReport,
+} from './report-routes.ts';
+export {
   migrateLegacyFiles,
   type MigrateLegacyFilesOptions,
   type MigrateLegacyFilesReport,

@@ -17,6 +17,14 @@ export function readRouterMetadata(file: RouterFile): RouterMetadata | undefined
   return { v: 1, primary, targets: parsed };
 }
 
+/** The route a stored file's (or format's) `provider_metadata` names, if it has router metadata. */
+export function storedRoute(providerMetadata: unknown): string | undefined {
+  return readRouterMetadata({
+    hash: '',
+    provider_metadata: isRecord(providerMetadata) ? providerMetadata : null,
+  })?.primary;
+}
+
 /** A child's `provider_metadata` as the router keeps it: an object, or null. */
 export function childMetadata(value: unknown): Record<string, unknown> | null {
   return isRecord(value) ? value : null;

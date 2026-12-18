@@ -1,5 +1,6 @@
 import type { RouterFile, RouterMetadata } from './types.ts';
 export declare function readRouterMetadata(file: RouterFile): RouterMetadata | undefined;
+export declare function storedRoute(providerMetadata: unknown): string | undefined;
 export declare function childMetadata(value: unknown): Record<string, unknown> | null;
 export declare function routerProviderMetadata(route: string, childProviderMetadata: unknown): {
     router: RouterMetadata;
