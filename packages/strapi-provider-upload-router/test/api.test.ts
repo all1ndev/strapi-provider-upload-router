@@ -34,6 +34,7 @@ describe('public API', () => {
         "byUploader",
         "default",
         "defineRoute",
+        "defineRouter",
         "explainRoute",
         "forRelation",
         "fromAdmin",

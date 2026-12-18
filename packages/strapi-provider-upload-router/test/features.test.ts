@@ -620,6 +620,25 @@ describe('migrateLegacyFiles', () => {
     });
   });
 
+  test('stops on rows it cannot page through, before writing anything', async () => {
+    const { strapi, updates } = fakeStrapi([
+      { id: '1' as unknown as number, provider: 'local', provider_metadata: null, formats: null },
+    ]);
+    await expect(
+      migrateLegacyFiles(strapi, { local: 'public' }, { dryRun: false }),
+    ).rejects.toThrow('migrateLegacyFiles(): the files query returned a row without a numeric id.');
+    expect(updates).toEqual([]);
+
+    const notAList = {
+      config: strapi.config,
+      log: strapi.log,
+      db: { query: () => ({ findMany: () => Promise.resolve(null) }) },
+    } as unknown as Core.Strapi;
+    await expect(migrateLegacyFiles(notAList, { local: 'public' })).rejects.toThrow(
+      'migrateLegacyFiles(): the files query did not return a list of rows.',
+    );
+  });
+
   test('rejects providers that are not an object', async () => {
     const { strapi, updates } = fakeStrapi(legacyRows());
     for (const providers of [null, undefined, 'aws-s3', 42]) {

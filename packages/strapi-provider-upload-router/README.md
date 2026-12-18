@@ -39,12 +39,7 @@ pnpm add @strapi/provider-upload-aws-s3
 ```ts
 // config/plugins.ts
 import awsS3 from '@strapi/provider-upload-aws-s3';
-import {
-  defineRoute,
-  inFolder,
-  not,
-  type RouterProviderOptions,
-} from '@all1ndev/strapi-provider-upload-router';
+import { defineRoute, defineRouter, inFolder, not } from '@all1ndev/strapi-provider-upload-router';
 
 // Everything uploaded into the Media Library's top-level "private" folder, or any folder inside
 // it, goes to the private bucket; everything else to the public one.
@@ -55,7 +50,7 @@ export default ({ env }) => ({
     config: {
       // The full package name: Strapi's short-name lookup doesn't apply to scoped packages.
       provider: '@all1ndev/strapi-provider-upload-router',
-      providerOptions: {
+      providerOptions: defineRouter({
         routes: [
           defineRoute({
             name: 'private',
@@ -89,15 +84,16 @@ export default ({ env }) => ({
         ],
         fallback: 'public', // optional: used when no route matches
         legacyRoute: 'public', // optional: files stored before the router; defaults to fallback
-      } satisfies RouterProviderOptions,
+      }),
     },
   },
 });
 ```
 
-`defineRoute()` returns the route unchanged. It's there so TypeScript checks each route's
-`providerOptions` against that provider's `init()` parameter, which catches a typo in a child's
-options at compile time. Plain route objects work too.
+`defineRoute()` and `defineRouter()` return what you pass them unchanged. They're there for
+TypeScript: `defineRoute()` checks each route's `providerOptions` against that provider's `init()`
+parameter, and `defineRouter()` checks that `fallback` and `legacyRoute` name a configured route,
+so a typo in either fails at compile time instead of at startup. Plain objects work too.
 
 ### `routes[].provider` is the imported module
 
@@ -448,6 +444,9 @@ The router stores its decision in the file's `provider_metadata`:
 Each child's own `provider_metadata` is kept under its target and handed back to that child.
 Deleting and signing read this and **never run the tests again**, so changing the rules later
 doesn't orphan existing files. Formats carry their own copy.
+
+`readRouterMetadata(file)` reads it from a file row or format, for your own scripts and reports:
+`{ v: 1, primary, targets }`, or `undefined` for a file the router didn't store.
 
 - `isPrivate()` is `true` if **any** route's provider is private. Strapi then asks the router to sign
   URLs, and the router answers with the stored route's signed URL for private routes and the plain

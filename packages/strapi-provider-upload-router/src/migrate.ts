@@ -35,6 +35,29 @@ type FileRow = {
   readonly formats: unknown;
 };
 
+/**
+ * The rows a query returned. Strapi types query results loosely, and `id` drives the pagination
+ * cursor, so a row without a numeric id stops the migration instead of looping or skipping rows.
+ */
+function fileRows(value: unknown): readonly FileRow[] {
+  if (!Array.isArray(value)) {
+    throw routerError('migrateLegacyFiles(): the files query did not return a list of rows.');
+  }
+  return value.map((row: unknown): FileRow => {
+    if (!isRecord(row) || typeof row['id'] !== 'number') {
+      throw routerError(
+        'migrateLegacyFiles(): the files query returned a row without a numeric id.',
+      );
+    }
+    return {
+      id: row['id'],
+      provider: row['provider'],
+      provider_metadata: row['provider_metadata'],
+      formats: row['formats'],
+    };
+  });
+}
+
 /** The upload plugin's configured provider name and the router's route names. */
 function readUploadConfig(strapi: Core.Strapi): { provider: string; routes: Set<string> } {
   const config: unknown = strapi.config.get('plugin::upload');
@@ -128,13 +151,14 @@ export async function migrateLegacyFiles(
 
   let lastId = 0;
   for (;;) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Strapi types query results loosely; FileRow is the selected columns
-    const rows = (await files.findMany({
-      select: ['id', 'provider', 'provider_metadata', 'formats'],
-      where: { provider: { $in: [...routeOf.keys()] }, id: { $gt: lastId } },
-      orderBy: { id: 'asc' },
-      limit: batchSize,
-    })) as unknown as readonly FileRow[];
+    const rows = fileRows(
+      await files.findMany({
+        select: ['id', 'provider', 'provider_metadata', 'formats'],
+        where: { provider: { $in: [...routeOf.keys()] }, id: { $gt: lastId } },
+        orderBy: { id: 'asc' },
+        limit: batchSize,
+      }),
+    );
     if (rows.length === 0) break;
     for (const row of rows) {
       lastId = row.id;
@@ -158,17 +182,21 @@ export async function migrateLegacyFiles(
   const unmapped: Record<string, number> = {};
   lastId = 0;
   for (;;) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Strapi types query results loosely; FileRow is the selected columns
-    const rows = (await files.findMany({
-      select: ['id', 'provider'],
-      // SQL's NOT IN never matches NULL, so rows without a provider need their own condition.
-      where: {
-        $or: [{ provider: { $notIn: [router, ...routeOf.keys()] } }, { provider: { $null: true } }],
-        id: { $gt: lastId },
-      },
-      orderBy: { id: 'asc' },
-      limit: batchSize,
-    })) as unknown as readonly FileRow[];
+    const rows = fileRows(
+      await files.findMany({
+        select: ['id', 'provider'],
+        // SQL's NOT IN never matches NULL, so rows without a provider need their own condition.
+        where: {
+          $or: [
+            { provider: { $notIn: [router, ...routeOf.keys()] } },
+            { provider: { $null: true } },
+          ],
+          id: { $gt: lastId },
+        },
+        orderBy: { id: 'asc' },
+        limit: batchSize,
+      }),
+    );
     if (rows.length === 0) break;
     for (const row of rows) {
       lastId = row.id;

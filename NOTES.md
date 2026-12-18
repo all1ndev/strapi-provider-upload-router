@@ -414,8 +414,3 @@ keep them. Running `pnpm publish` attached to the terminal avoids both.
 
 `--no-git-checks`: the script checks branch, clean tree and `origin/main` itself before committing;
 pnpm's checks would then run against the unpushed version commit.
-
-### Not verified here
-
-- The Content API's generic error for router errors is covered by unit tests only: the playground's
-  routes always give exactly one match, so a live upload can't trigger a routing error.
