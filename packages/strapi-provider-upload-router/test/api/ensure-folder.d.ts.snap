@@ -1,0 +1,6 @@
+import type { Core } from '@strapi/types';
+export type EnsureFolderReport = {
+        readonly path: string;
+        readonly created: readonly string[];
+};
+export declare function ensureFolder(strapi: Core.Strapi, path: string): Promise<EnsureFolderReport>;

@@ -307,6 +307,30 @@ Which one fits depends on whether a file uploaded without a folder should be pub
   [`explainRoute()`](#checking-a-config-explainroute) after a move.
 - **Renaming or deleting the folder** fails uploads into folders until a folder with that name
   exists again (see above). Files already stored stay where they are.
+- **Creating the folder at startup.** `ensureFolder(strapi, '/private')` creates the folder, and
+  any missing folders above it, through Strapi's folder service, and does nothing when it exists.
+  Call it from your app's `bootstrap()` so a fresh install works before anyone creates the folder
+  in the admin:
+
+  ```ts
+  // src/index.ts
+  import { ensureFolder } from '@all1ndev/strapi-provider-upload-router';
+
+  export default {
+    async bootstrap({ strapi }) {
+      await ensureFolder(strapi, '/private'); // { path: '/1', created: ['/private'] } the first time
+    },
+  };
+  ```
+
+  It takes the same names as `inFolder()`, without a wildcard. It writes by default, since it only
+  adds folders. It's deliberately not an `inFolder()` option: a missing folder fails uploads so
+  that a renamed private folder can't send files to the public route, and a test that created it
+  would hide that. For the same reason, after someone renames `private`, the next restart creates
+  a new, empty `private`: uploads work again, and the renamed folder's files stay where they are.
+  Instances starting at the same moment can each create the folder, leaving two folders with one
+  name (the Media Library has the same race); on a cluster, call it from one instance.
+
 - **Caching across uploads (`cacheMs`).** By default every upload queries the folders table again
   (one small query per name in the path). `inFolder('/private/**', { cacheMs: 60_000 })` reuses the
   answer for a minute instead. Renaming, moving, deleting or creating the folder then takes up to
