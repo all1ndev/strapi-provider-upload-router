@@ -116,7 +116,7 @@ export type RouteTest = (
 
 /** The fields every route has, whatever its provider. */
 export type RouteBase<TModule> = {
-  /** Unique, non-empty. Stored in each file's `provider_metadata`, so don't rename it later. */
+  /** Unique, non-empty. Stored in each file's `provider_metadata`: to rename a route with files, use `renameRoute()`. */
   readonly name: string;
   readonly test: RouteTest;
   /** The imported provider module, never a package name. */
