@@ -1,0 +1,28 @@
+import type { Core } from '@strapi/types';
+export type CheckRouterSetupOptions = {
+        readonly throwOnProblems?: boolean;
+        readonly checkFiles?: boolean;
+        readonly batchSize?: number;
+};
+export type RouterSetupProblem = {
+        readonly kind: 'missing-folder';
+        readonly folder: string;
+        readonly routes: readonly string[];
+    readonly message: string;
+} | {
+        readonly kind: 'files-without-route';
+    readonly files: number;
+    readonly formats: number;
+    readonly message: string;
+} | {
+        readonly kind: 'unconfigured-route';
+    readonly route: string;
+    readonly files: number;
+    readonly formats: number;
+    readonly message: string;
+};
+export type RouterSetupReport = {
+        readonly ok: boolean;
+    readonly problems: readonly RouterSetupProblem[];
+};
+export declare function checkRouterSetup(strapi: Core.Strapi, options?: CheckRouterSetupOptions): Promise<RouterSetupReport>;

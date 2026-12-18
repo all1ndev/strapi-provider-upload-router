@@ -21,6 +21,7 @@ const UID = 'api::e2e-entry.e2e-entry';
 
 // Every route-test helper the package exports must have a probe, or it ships unchecked.
 const NOT_HELPERS = new Set([
+  'checkRouterSetup',
   'default',
   'defineRoute',
   'defineRouter',
