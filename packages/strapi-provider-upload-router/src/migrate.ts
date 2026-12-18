@@ -1,8 +1,9 @@
 import type { Core } from '@strapi/types';
 
-import { isRecord } from './child.ts';
+import { isRecord } from './guards.ts';
 import { routerError } from './errors.ts';
 import { readRouterMetadata, routerProviderMetadata } from './metadata.ts';
+import { readUploadConfig } from './strapi/upload-config.ts';
 
 const FILE_UID = 'plugin::upload.file';
 
@@ -58,22 +59,12 @@ function fileRows(value: unknown): readonly FileRow[] {
   });
 }
 
-/** The upload plugin's configured provider name and the router's route names. */
-function readUploadConfig(strapi: Core.Strapi): { provider: string; routes: Set<string> } {
-  const config: unknown = strapi.config.get('plugin::upload');
-  const provider = isRecord(config) ? config['provider'] : undefined;
-  const providerOptions = isRecord(config) ? config['providerOptions'] : undefined;
-  const routes = isRecord(providerOptions) ? providerOptions['routes'] : undefined;
-  if (typeof provider !== 'string' || !Array.isArray(routes)) {
-    throw routerError(
-      'migrateLegacyFiles(): the upload plugin is not configured with the router (config/plugins: upload.config.provider and providerOptions.routes).',
-    );
-  }
-  const names = new Set<string>();
-  for (const route of routes) {
-    if (isRecord(route) && typeof route['name'] === 'string') names.add(route['name']);
-  }
-  return { provider, routes: names };
+/**
+ * A filter for rows whose provider is none of `providers`. SQL's `NOT IN` never matches `NULL`, so
+ * rows without a provider need their own condition.
+ */
+function providerNotIn(providers: readonly string[]): { $or: readonly Record<string, unknown>[] } {
+  return { $or: [{ provider: { $notIn: [...providers] } }, { provider: { $null: true } }] };
 }
 
 /** The router metadata for a stored file or format that `route` holds, keeping any it has. */
@@ -185,14 +176,7 @@ export async function migrateLegacyFiles(
     const rows = fileRows(
       await files.findMany({
         select: ['id', 'provider'],
-        // SQL's NOT IN never matches NULL, so rows without a provider need their own condition.
-        where: {
-          $or: [
-            { provider: { $notIn: [router, ...routeOf.keys()] } },
-            { provider: { $null: true } },
-          ],
-          id: { $gt: lastId },
-        },
+        where: { ...providerNotIn([router, ...routeOf.keys()]), id: { $gt: lastId } },
         orderBy: { id: 'asc' },
         limit: batchSize,
       }),

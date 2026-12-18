@@ -172,7 +172,7 @@ export function format(key: string, of: RouterFile): RouterFile {
   };
 }
 
-/** Uploads like Strapi's provider service (`services/provider.ts:12-34`). */
+/** Uploads like Strapi's provider service: https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/provider.ts#L12-L34 */
 export async function strapiUpload(router: RouterProvider, file: RouterFile): Promise<void> {
   const getStream = file['getStream'];
   if (typeof getStream !== 'function') throw new Error('test file has no getStream');
@@ -196,7 +196,7 @@ export async function strapiUploadImage(
   return formats;
 }
 
-/** Replaces like Strapi's provider service (`services/provider.ts:36-66`). */
+/** Replaces like Strapi's provider service: https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/provider.ts#L36-L66 */
 export async function strapiReplace(
   router: RouterProvider,
   newFile: RouterFile,

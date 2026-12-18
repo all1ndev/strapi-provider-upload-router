@@ -84,7 +84,8 @@ try {
   const distDir = path.join(packageDir, 'dist');
   const specifier = /(?:from\s+|import\s*\(\s*|import\s+)['"](\.{1,2}\/[^'"]+)['"]/g;
   const bad: string[] = [];
-  for (const file of readdirSync(distDir).filter((name) => name.endsWith('.js'))) {
+  const distFiles = readdirSync(distDir, { recursive: true, encoding: 'utf8' });
+  for (const file of distFiles.filter((name) => name.endsWith('.js'))) {
     for (const match of readFileSync(path.join(distDir, file), 'utf8').matchAll(specifier)) {
       const spec = match[1] ?? '';
       if (!spec.endsWith('.js')) bad.push(`${file}: ${spec}`);

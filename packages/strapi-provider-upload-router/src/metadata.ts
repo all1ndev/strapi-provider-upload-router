@@ -1,4 +1,4 @@
-import { isRecord } from './child.ts';
+import { isRecord } from './guards.ts';
 import type { RouterFile, RouterMetadata } from './types.ts';
 
 /** Reads the router's metadata from a stored file (or format), if it has any. */

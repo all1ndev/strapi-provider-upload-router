@@ -1,6 +1,6 @@
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
-import type { Linter } from 'eslint';
+import type { ESLint, Linter, Rule } from 'eslint';
 import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
@@ -9,6 +9,11 @@ export type Options = {
   readonly tsconfigRootDir: string;
   /** Extra global ignores (dist, coverage, …). */
   readonly ignores?: readonly string[];
+  /**
+   * Package sources that must not load Strapi's runtime at all, even through `errors.ts`, so they
+   * stay usable and testable without Strapi installed.
+   */
+  readonly pureFiles?: readonly string[];
 };
 
 const noJsSpecifier = {
@@ -27,15 +32,76 @@ const noTopLevelAwait = {
 const noStrapiGlobalProperty = {
   selector:
     "MemberExpression[property.name='strapi'][object.name=/^(globalThis|global)$/], MemberExpression[property.name='strapi'][object.type='TSAsExpression'][object.expression.name=/^(globalThis|global)$/]",
-  message: 'Read the running Strapi instance through currentStrapi() in src/strapi.ts.',
+  message: 'Read the running Strapi instance through currentStrapi() in src/strapi/runtime.ts.',
 };
 
 const noStrapiRuntimeImport = {
   group: ['@strapi/*'],
   allowTypeImports: true,
   message:
-    "Strapi's ESM builds are broken and a second copy beside the CommonJS one Strapi runs: load its runtime with require() in src/strapi.ts (createRequire); import only types from @strapi/*.",
+    "Strapi's ESM builds are broken and a second copy beside the CommonJS one Strapi runs: load its runtime with require() in src/strapi/runtime.ts (createRequire); import only types from @strapi/*.",
 };
+
+/** Comments a package's sources may hold besides JSDoc: tool directives. */
+const DIRECTIVE = /^\s*(eslint[\s-]|@ts-|v8 ignore|c8 ignore|istanbul ignore|prettier-ignore)/;
+
+/**
+ * Package sources keep knowledge in types, tests and names, not in comments that drift. A comment
+ * there is a JSDoc block (on the declaration it documents), a link to where the knowledge lives
+ * (`https://…`, such as an upstream issue or the Strapi source it follows), or a tool directive.
+ */
+const commentPolicy: Rule.RuleModule = {
+  meta: {
+    type: 'suggestion',
+    schema: [],
+    messages: {
+      prose:
+        'Package sources take JSDoc, a link (https://…) or a directive as comments. Put a rule in a type, a test or a name, and an explanation in the JSDoc of what it explains.',
+    },
+  },
+  create(context) {
+    return {
+      Program(): void {
+        for (const comment of context.sourceCode.getAllComments()) {
+          const isJsDoc = comment.type === 'Block' && comment.value.startsWith('*');
+          if (isJsDoc || /https?:\/\//.test(comment.value) || DIRECTIVE.test(comment.value)) {
+            continue;
+          }
+          const { loc } = comment;
+          if (loc !== undefined && loc !== null) context.report({ loc, messageId: 'prose' });
+        }
+      },
+    };
+  },
+};
+
+const localPlugin: ESLint.Plugin = { rules: { 'comment-policy': commentPolicy } };
+
+/** Keeps the given package sources from loading Strapi's runtime, even through another module. */
+function pureModuleRules(files: readonly string[]): Linter.Config[] {
+  if (files.length === 0) return [];
+  return [
+    {
+      files: [...files],
+      rules: {
+        '@typescript-eslint/no-restricted-imports': [
+          'error',
+          {
+            paths: [{ name: 'node:module', message: 'A pure module loads nothing at runtime.' }],
+            patterns: [
+              noStrapiRuntimeImport,
+              {
+                group: ['**/strapi/*', '**/errors.ts', '**/child.ts', '**/router.ts'],
+                message:
+                  "A pure module must not load Strapi's runtime, even through another module: keep it usable without Strapi installed.",
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ];
+}
 
 /** The shared flat config: strict, type-aware, with Prettier last. */
 export function createConfig(options: Options): Linter.Config[] {
@@ -127,13 +193,16 @@ export function createConfig(options: Options): Linter.Config[] {
     },
     {
       files: ['packages/*/src/**/*.ts'],
+      plugins: { local: localPlugin },
       rules: {
+        'local/comment-policy': 'error',
         'no-restricted-syntax': ['error', noJsSpecifier, noTopLevelAwait, noStrapiGlobalProperty],
         'no-restricted-globals': [
           'error',
           {
             name: 'strapi',
-            message: 'Read the running Strapi instance through currentStrapi() in src/strapi.ts.',
+            message:
+              'Read the running Strapi instance through currentStrapi() in src/strapi/runtime.ts.',
           },
         ],
         '@typescript-eslint/no-restricted-imports': [
@@ -142,7 +211,7 @@ export function createConfig(options: Options): Linter.Config[] {
             paths: [
               {
                 name: 'node:module',
-                message: 'Only src/strapi.ts loads CommonJS modules (createRequire).',
+                message: 'Only src/strapi/ loads CommonJS modules (createRequire).',
               },
             ],
             patterns: [noStrapiRuntimeImport],
@@ -151,7 +220,8 @@ export function createConfig(options: Options): Linter.Config[] {
       },
     },
     {
-      files: ['packages/*/src/strapi.ts'],
+      // The one place that touches the running Strapi: its instance, logger, request and database.
+      files: ['packages/*/src/strapi/**/*.ts'],
       rules: {
         'no-restricted-syntax': ['error', noJsSpecifier, noTopLevelAwait],
         'no-restricted-globals': 'off',
@@ -162,6 +232,7 @@ export function createConfig(options: Options): Linter.Config[] {
         'no-console': 'off',
       },
     },
+    ...pureModuleRules(options.pureFiles ?? []),
     {
       // Scripts report on stdout and cast the JSON they parse.
       files: ['scripts/**/*.ts'],

@@ -1,4 +1,4 @@
-import { strapiUtils } from './strapi.ts';
+import { strapiUtils } from './strapi/runtime.ts';
 import type { RouterErrorEvent } from './types.ts';
 
 const { errors } = strapiUtils;

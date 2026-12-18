@@ -1,0 +1,8 @@
+import type { Core } from '@strapi/types';
+export type Uploader = {
+        readonly api: 'admin' | 'content-api';
+        readonly strategy: string | undefined;
+        readonly user: Readonly<Record<string, unknown>> | undefined;
+};
+export declare function uploaderOf(strapi: Core.Strapi): Uploader | undefined;
+export declare function inContentApiRequest(): boolean;

@@ -13,9 +13,11 @@ type Entry = {
 /** How long a data-transfer format waits for its original to be routed. */
 export const FORMAT_WAIT_MS = 60_000;
 
+/**
+ * Keeps a stored promise's rejection from surfacing as an unhandled rejection: it may never be
+ * awaited (an original without formats). Callers that await it still see the error.
+ */
 function swallow(promise: Promise<unknown>): void {
-  // The stored promise may never be awaited (an original without formats); keep its rejection
-  // from surfacing as an unhandled rejection. Callers that await it still see the error.
   promise.catch(() => undefined);
 }
 

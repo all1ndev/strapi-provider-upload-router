@@ -7,27 +7,26 @@ import type {
   UploadProviderModule,
 } from './types.ts';
 
+export { and, not, or } from './matchers/combine.ts';
 export {
-  and,
   byExt,
   byMime,
   byName,
+  forRelation,
+  imageLargerThan,
+  type ImageSize,
+  largerThan,
+  smallerThan,
+} from './matchers/file.ts';
+export { inFolder, type InFolderOptions } from './matchers/folder.ts';
+export {
   byRole,
   type ByRoleOptions,
   byUploader,
-  forRelation,
   fromAdmin,
   fromContentApi,
-  imageLargerThan,
-  type ImageSize,
-  inFolder,
-  type InFolderOptions,
-  largerThan,
-  not,
-  or,
-  smallerThan,
-  type Uploader,
-} from './matchers.ts';
+} from './matchers/uploader.ts';
+export type { Uploader } from './strapi/request.ts';
 export { explainRoute } from './decide.ts';
 export { readRouterMetadata } from './metadata.ts';
 export {

@@ -1,0 +1,5 @@
+import type { RouteTest } from '../types.ts';
+export type InFolderOptions = {
+        readonly cacheMs?: number;
+};
+export declare function inFolder(pattern: string, options?: InFolderOptions): RouteTest;

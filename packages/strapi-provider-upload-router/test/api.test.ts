@@ -7,7 +7,18 @@ import * as api from '../src/index.ts';
 
 const dist = path.join(import.meta.dirname, '../dist');
 /** The modules whose declarations `index.d.ts` re-exports: together, the published types. */
-const DECLARATIONS = ['index', 'types', 'matchers', 'decide', 'metadata', 'migrate'];
+const DECLARATIONS = [
+  'index',
+  'types',
+  'decide',
+  'metadata',
+  'migrate',
+  'matchers/combine',
+  'matchers/file',
+  'matchers/folder',
+  'matchers/uploader',
+  'strapi/request',
+];
 
 /** A declaration file without its doc comments and blank lines: the signatures alone. */
 function signatures(file: string): string {

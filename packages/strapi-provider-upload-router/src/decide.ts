@@ -2,7 +2,7 @@ import type { Core } from '@strapi/types';
 
 import { readRouterOptions } from './config.ts';
 import { describeError, routerError } from './errors.ts';
-import { currentStrapi } from './strapi.ts';
+import { currentStrapi } from './strapi/runtime.ts';
 import { checkResult } from './test-result.ts';
 import type {
   RouteDecision,
