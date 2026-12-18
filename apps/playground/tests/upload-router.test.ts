@@ -1,21 +1,27 @@
-// Unit tests of the playground's router config, the way an app would test its own: explainRoute()
-// runs the routes' tests without initialising any provider, and fakeStrapi() / uploadedFile()
-// stand in for Strapi's folders and the uploaded file.
+// Unit tests of the playground's router config, the way an app would test its own: the router is
+// built from the same { env } Strapi passes config files, explainRoute() runs the routes' tests
+// without initialising any provider, and fakeStrapi() / uploadedFile() stand in for Strapi's
+// folders and the uploaded file.
 import {
   explainRoute,
   fakeStrapi,
   uploadedFile,
+  type RouterProviderOptions,
   type UploadedFileFields,
 } from '@all1ndev/strapi-provider-upload-router';
-import { describe, expect, test } from 'vitest';
+import { env } from '@strapi/utils';
+import { describe, expect, test, vi } from 'vitest';
 
-import { uploadRouter } from '../src/upload-router';
+import { createUploadRouter } from '../src/upload-router';
+
+/** The router as Strapi builds it, reading the environment through Strapi's own env(). */
+const uploadRouter = (): RouterProviderOptions => createUploadRouter({ env });
 
 /** The Media Library: a top-level "private" folder with a subfolder, and an unrelated tree. */
 const strapi = fakeStrapi({ folders: ['/private/reports/2026', '/docs/private'] });
 
 const routeOf = async (file: UploadedFileFields): Promise<string | undefined> =>
-  (await explainRoute(uploadRouter, uploadedFile(file), { strapi })).route;
+  (await explainRoute(uploadRouter(), uploadedFile(file), { strapi })).route;
 
 describe('the playground router', () => {
   test('files in the top-level "private" folder, at any depth, are private', async () => {
@@ -31,11 +37,21 @@ describe('the playground router', () => {
 
   test('without a "private" folder, uploads into folders fail instead of going public', async () => {
     const decision = await explainRoute(
-      uploadRouter,
+      uploadRouter(),
       uploadedFile({ name: 'payroll.pdf', folder: '/docs' }),
       { strapi: fakeStrapi({ folders: ['/docs'] }) },
     );
     expect(decision.route).toBeUndefined();
     expect(decision.error).toMatch(/the Media Library has no folder "\/private"/);
+  });
+
+  test('E2E_ROUTING_ERRORS=true adds a route that conflicts with the public one', async () => {
+    const conflict = uploadedFile({ name: 'e2e-conflict-a.txt' });
+    expect((await explainRoute(uploadRouter(), conflict, { strapi })).route).toBe('public');
+
+    vi.stubEnv('E2E_ROUTING_ERRORS', 'true');
+    const decision = await explainRoute(uploadRouter(), conflict, { strapi });
+    expect(decision.reason).toBe('several-matches');
+    expect(decision.matched).toEqual(['public', 'conflict']);
   });
 });

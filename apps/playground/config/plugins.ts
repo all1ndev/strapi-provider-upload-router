@@ -1,5 +1,5 @@
 import type { Core } from '@strapi/strapi';
-import { uploadRouter } from '../src/upload-router';
+import { createUploadRouter } from '../src/upload-router';
 
 const allowedMediaTypes = [
   'image/*',
@@ -24,7 +24,7 @@ const deniedTypes = [
   'application/x-mach-binary',
 ];
 
-const config = (): Core.Config.Plugin => ({
+const config = (params: Core.Config.Shared.ConfigParams): Core.Config.Plugin => ({
   'users-permissions': {
     config: {
       jwtManagement: 'refresh',
@@ -36,7 +36,7 @@ const config = (): Core.Config.Plugin => ({
   upload: {
     config: {
       provider: '@all1ndev/strapi-provider-upload-router',
-      providerOptions: uploadRouter,
+      providerOptions: createUploadRouter(params),
       security: {
         allowedTypes: allowedMediaTypes,
         deniedTypes,
