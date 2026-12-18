@@ -256,5 +256,56 @@ if (!existingPrivate) {
   });
 }
 
+// A routing error: the admin sees the router's full message, a Content API client a generic one
+// (the full message names the routes and can carry a route test's own error). The playground has
+// a conflicting route only when Strapi runs with E2E_ROUTING_ERRORS=true (pnpm e2e sets it).
+if (process.env['E2E_ROUTING_ERRORS'] === 'true') {
+  const conflictForm = (): FormData => {
+    const form = new FormData();
+    form.append('files', new Blob(['x'], { type: 'text/plain' }), 'e2e-conflict-a.txt');
+    return form;
+  };
+  const viaAdmin = await fetch(`${base}/upload`, {
+    method: 'POST',
+    headers: auth,
+    body: conflictForm(),
+  });
+  const adminMessage: string = ((await viaAdmin.json()) as Json).error?.message ?? '';
+  check(
+    viaAdmin.status === 400 &&
+      adminMessage ===
+        'Upload router: "e2e-conflict-a.txt" matched 2 routes (public, conflict); exactly one is required.',
+    `a routing error: the admin gets the full message (${viaAdmin.status}: ${adminMessage})`,
+  );
+
+  const created: Json = await (
+    await fetch(`${base}/admin/api-tokens`, {
+      method: 'POST',
+      headers: { ...auth, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: `e2e-routing-${Date.now()}`,
+        type: 'full-access',
+        lifespan: null,
+      }),
+    })
+  ).json();
+  try {
+    const viaApi = await fetch(`${base}/api/upload`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${created.data.accessKey}` },
+      body: conflictForm(),
+    });
+    const apiMessage: string = ((await viaApi.json()) as Json).error?.message ?? '';
+    check(
+      viaApi.status === 400 &&
+        apiMessage ===
+          'Upload router: this file could not be uploaded. The server log has the details.',
+      `a routing error: a Content API client gets the generic message (${viaApi.status}: ${apiMessage})`,
+    );
+  } finally {
+    await fetch(`${base}/admin/api-tokens/${created.data.id}`, { method: 'DELETE', headers: auth });
+  }
+}
+
 console.log(failures.length === 0 ? '\ne2e passed' : `\ne2e failed: ${failures.length}`);
 process.exit(failures.length === 0 ? 0 : 1);

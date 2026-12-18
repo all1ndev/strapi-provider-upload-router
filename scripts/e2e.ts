@@ -104,6 +104,7 @@ const env: NodeJS.ProcessEnv = {
   E2E_EMAIL: email,
   E2E_PASSWORD: password,
   E2E_MATCHERS_LOG: path.join(artifacts, 'matchers.jsonl'),
+  E2E_ROUTING_ERRORS: 'true',
 };
 
 let passed = false;
