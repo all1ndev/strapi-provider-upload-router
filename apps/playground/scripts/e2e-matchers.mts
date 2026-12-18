@@ -30,6 +30,7 @@ const NOT_HELPERS = new Set([
   'init',
   'migrateLegacyFiles',
   'readRouterMetadata',
+  'renameRoute',
   'reportStoredRoutes',
 ]);
 const probeSource = readFileSync(path.join(process.cwd(), 'src/e2e/matcher-probe.ts'), 'utf8');

@@ -102,7 +102,7 @@ describe('checkRouterSetup', () => {
         files: 1,
         formats: 1,
         message:
-          '1 files and 1 formats were stored by route "old", which is no longer configured: deleting or signing them fails. Put the route back in the config under that name.',
+          '1 files and 1 formats were stored by route "old", which is no longer configured: deleting or signing them fails. Put the route back in the config, or if you renamed it, run renameRoute().',
       },
     ]);
 

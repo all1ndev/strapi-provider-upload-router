@@ -114,7 +114,7 @@ two independent instances.
 
 | Option            | Required                | Description                                                                                                                                                                    |
 | ----------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`            | yes                     | Unique, non-empty. Stored with every file, so **don't rename a route that has files**.                                                                                         |
+| `name`            | yes                     | Unique, non-empty. Stored with every file: to rename a route that has files, see [`renameRoute()`](#renaming-a-route-renameroute).                                             |
 | `test`            | yes                     | `(file, { strapi }) => boolean`, or a promise of one. Anything but `true` or `false` fails the upload. See [Writing tests](#writing-tests).                                    |
 | `provider`        | yes                     | The imported provider module.                                                                                                                                                  |
 | `providerOptions` | depends on the provider | Passed to the provider's `init()`.                                                                                                                                             |
@@ -597,9 +597,33 @@ console.log(await reportStoredRoutes(strapi));
 
 - A route with `files: 0` and `formats: 0` can be removed or renamed freely.
 - A route with `configured: false` and files was renamed or removed while it held files: put it
-  back in the config, or those files can't be deleted or signed.
+  back in the config, or those files can't be deleted or signed. If you renamed it, run
+  [`renameRoute()`](#renaming-a-route-renameroute).
 - `withoutMetadata` counts router rows without router metadata (handed over by hand). They go to
   `route`; when it is `undefined` (no `legacyRoute` or `fallback`), deleting or signing them fails.
+
+## Renaming a route: `renameRoute()`
+
+Every stored file names its route, so renaming a route in the config alone strands its files.
+To rename one:
+
+1. Rename the route in the config. Keep its provider and options the same: only the name changes,
+   and the files stay where they are.
+2. Run `renameRoute()` once, from a script like the migration script above. It rewrites the router
+   metadata (`primary` and the `targets` key) on each file and format that names the old route.
+   The provider's own metadata inside is kept. It's a **dry run by default**:
+
+   ```js
+   console.log(await renameRoute(strapi, 'secret', 'private')); // dry run
+   // { dryRun: true, from: 'secret', to: 'private', files: 120, formats: 340, conflicts: [] }
+   await renameRoute(strapi, 'secret', 'private', { dryRun: false });
+   ```
+
+The new name must be a configured route and the old one must not be, so it can't move files
+between two existing routes: that would change only metadata, not where the files are. Rows whose
+metadata already has a target under the new name are left alone and listed in `conflicts` by id.
+It pages through the files table in batches (`batchSize`, default 100), so a run that fails
+partway can be run again. Back up the database first.
 
 ## Security headers (CSP)
 

@@ -15,6 +15,7 @@ const DECLARATIONS = [
   'ensure-folder',
   'metadata',
   'migrate',
+  'rename-route',
   'report-routes',
   'matchers/combine',
   'matchers/file',
@@ -63,6 +64,7 @@ describe('public API', () => {
         "not",
         "or",
         "readRouterMetadata",
+        "renameRoute",
         "reportStoredRoutes",
         "smallerThan",
       ]

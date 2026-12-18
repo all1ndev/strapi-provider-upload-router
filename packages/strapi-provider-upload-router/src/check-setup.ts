@@ -134,7 +134,7 @@ export async function checkRouterSetup(
         route: name,
         files: count.files,
         formats: count.formats,
-        message: `${String(count.files)} files and ${String(count.formats)} formats were stored by route "${name}", which is no longer configured: deleting or signing them fails. Put the route back in the config under that name.`,
+        message: `${String(count.files)} files and ${String(count.formats)} formats were stored by route "${name}", which is no longer configured: deleting or signing them fails. Put the route back in the config, or if you renamed it, run renameRoute().`,
       });
     }
   }
