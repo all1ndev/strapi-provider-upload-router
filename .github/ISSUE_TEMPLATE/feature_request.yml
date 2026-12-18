@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest a new option, test helper or tool.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [Possible future features](https://github.com/all1ndev/strapi-provider-upload-router/blob/main/packages/strapi-provider-upload-router/README.md#possible-future-features) first: if your idea is there, say how you'd use it.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you're trying to do
+      description: The situation in your app, not the solution. For example "editors upload invoices from the Content Manager and they must stay private".
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help
+      description: The option, helper or behaviour you have in mind, and how you work around it today.

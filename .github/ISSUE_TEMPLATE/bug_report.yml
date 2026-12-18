@@ -1,0 +1,56 @@
+name: Bug report
+description: Something doesn't work as the docs say.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **A file landed on the wrong provider, or a private file became public?** Please don't file it here.
+        Report it privately as described in [SECURITY.md](https://github.com/all1ndev/strapi-provider-upload-router/blob/main/SECURITY.md).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Include the full error message if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Router config
+      description: Your routes, tests, `fallback` and `legacyRoute`. **Remove credentials and bucket names.**
+      render: ts
+    validations:
+      required: true
+  - type: input
+    id: package-version
+    attributes:
+      label: Package version
+      placeholder: '0.1.2'
+    validations:
+      required: true
+  - type: input
+    id: strapi-version
+    attributes:
+      label: Strapi version
+      placeholder: '5.67.0'
+    validations:
+      required: true
+  - type: input
+    id: node-version
+    attributes:
+      label: Node.js version
+      placeholder: '24.x'
+    validations:
+      required: true
+  - type: input
+    id: providers
+    attributes:
+      label: Child providers
+      description: The upload providers your routes use, with versions.
+      placeholder: '@strapi/provider-upload-aws-s3 5.67.0'
+  - type: dropdown
+    id: package-manager
+    attributes:
+      label: Package manager
+      options: [pnpm, npm, yarn, bun]
