@@ -44,6 +44,12 @@ export {
 } from './misrouted.ts';
 export { renameRoute, type RenameRouteOptions, type RenameRouteReport } from './rename-route.ts';
 export {
+  fakeStrapi,
+  type FakeStrapiOptions,
+  uploadedFile,
+  type UploadedFileFields,
+} from './test-doubles.ts';
+export {
   reportStoredRoutes,
   type ReportStoredRoutesOptions,
   type StoredRouteCount,

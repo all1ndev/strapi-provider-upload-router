@@ -202,8 +202,8 @@ test: async (file, { strapi }) => {
 
 Strapi doesn't pass its instance to upload providers, so the router supplies it here; your config
 doesn't need the global `strapi`, which Strapi plans to remove in its next major version. Reading
-`context.strapi` outside a running Strapi (in a unit test, say) throws; tests that don't read it
-work anywhere.
+`context.strapi` outside a running Strapi throws; tests that don't read it work anywhere, and
+[`fakeStrapi()`](#checking-a-config-explainroute) stands in for Strapi in unit tests.
 
 ## Test helpers
 
@@ -416,9 +416,39 @@ const decision = await explainRoute(uploadRouter, { name: 'invoice.pdf', ext: '.
 ```
 
 `file` needs only the fields your tests read. Tests that use `context.strapi` (`inFolder()`, the
-uploader helpers) need Strapi: pass it as `explainRoute(options, file, { strapi })` from a script that loads
-Strapi (see below), with `folderPath` set to a real folder's `path`. Without it, those tests report
-`{ threw: 'the Strapi instance is not available…' }`.
+uploader helpers) need a Strapi instance: pass it as `explainRoute(options, file, { strapi })`.
+Without one, those tests report `{ threw: 'the Strapi instance is not available…' }`.
+
+**In unit tests, use the test doubles** instead of a running Strapi. `fakeStrapi()` answers the
+folder lookups `inFolder()` makes and the request the uploader helpers read, and `uploadedFile()`
+builds a file the way Strapi does (`ext`, `hash`, `mime` from the extension, `size` in kilobytes
+and `sizeInBytes`), in a folder of `fakeStrapi()`'s Media Library:
+
+```ts
+import { explainRoute, fakeStrapi, uploadedFile } from '@all1ndev/strapi-provider-upload-router';
+
+const strapi = fakeStrapi({
+  folders: ['/private/reports'], // also creates /private
+  uploader: { api: 'admin', strategy: 'admin', user: { roles: [{ code: 'strapi-editor' }] } },
+});
+const file = uploadedFile({ name: 'q3.pdf', folder: '/private/reports', size: 2_000_000 });
+expect((await explainRoute(uploadRouter, file, { strapi })).route).toBe('private');
+```
+
+- `folders` are paths of names. The fake folders' paths are made of names too, so `uploadedFile()`
+  gives `folderPath: '/private/reports'` where Strapi would give path ids such as `'/1/4'`; build
+  files with `uploadedFile()` rather than setting `folderPath` yourself.
+- `uploader` is what [`byUploader()`](#who-uploaded-fromadmin-fromcontentapi-byrole-byuploader)
+  receives: `api`, `strategy` and `user`. Without it, the upload has no request, as in a script.
+- `uploadedFile({ related: [{ uid: 'api::invoice.invoice', field: 'files' }] })` attaches the
+  upload to an entry, for [`forRelation()`](#forrelation). Any other field you pass (`caption`,
+  `alternativeText`…) is kept.
+- Anything else on `fakeStrapi()` throws, naming what was read (`strapi.db.query('api::tag.tag')`),
+  so a test of your own that queries the database needs its own stand-in.
+
+To check against real folders, run `explainRoute()` from a script that loads Strapi (see the
+[migration script](#fallback-legacy-files-and-migrating-an-existing-app)), with `folderPath` set
+to a real folder's `path`.
 
 ## Hooks and logging
 

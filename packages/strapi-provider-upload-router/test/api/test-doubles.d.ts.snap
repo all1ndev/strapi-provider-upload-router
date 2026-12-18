@@ -1,0 +1,23 @@
+import type { Core } from '@strapi/types';
+import type { Uploader } from './strapi/request.ts';
+import type { RouterFile } from './types.ts';
+export type FakeStrapiOptions = {
+        readonly folders?: readonly string[];
+        readonly uploader?: Uploader;
+};
+export declare function fakeStrapi(options?: FakeStrapiOptions): Core.Strapi;
+export type UploadedFileFields = {
+        readonly name: string;
+        readonly mime?: string;
+        readonly folder?: string;
+        readonly size?: number;
+    readonly width?: number;
+    readonly height?: number;
+        readonly related?: readonly {
+        readonly uid: string;
+        readonly id?: number;
+        readonly field?: string;
+    }[];
+        readonly [field: string]: unknown;
+};
+export declare function uploadedFile(fields: UploadedFileFields): RouterFile;
