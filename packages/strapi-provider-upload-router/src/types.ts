@@ -175,9 +175,12 @@ export type RouterProviderOptions = {
 export type RouteDecision = {
   /** Names of the routes whose test returned `true`, in config order. */
   readonly matched: readonly string[];
-  /** Each route's test outcome: what it returned (only a literal `true` matches), or what it threw. */
+  /**
+   * Each route's test outcome: what it returned, or what it threw. A test that returns anything
+   * but `true` or `false` counts as having thrown.
+   */
   readonly tests: Readonly<
-    Record<string, { readonly result: unknown } | { readonly threw: string }>
+    Record<string, { readonly result: boolean } | { readonly threw: string }>
   >;
 } & (
   | {

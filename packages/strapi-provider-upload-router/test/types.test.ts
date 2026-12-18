@@ -110,7 +110,7 @@ describe('exported config types (checked by tsc -b)', () => {
   });
 
   test('a decision has a route or an error, never both and never neither', () => {
-    type Outcomes = { matched: readonly string[]; tests: Record<string, { result: unknown }> };
+    type Outcomes = { matched: readonly string[]; tests: Record<string, { result: boolean }> };
     expectTypeOf<
       Outcomes & { reason: 'match'; route: string; error: undefined }
     >().toExtend<RouteDecision>();

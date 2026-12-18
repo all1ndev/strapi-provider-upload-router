@@ -3,6 +3,7 @@ import type { Core } from '@strapi/types';
 import { readRouterOptions } from './config.ts';
 import { describeError, routerError } from './errors.ts';
 import { currentStrapi } from './strapi.ts';
+import { checkResult } from './test-result.ts';
 import type {
   RouteDecision,
   RouterFile,
@@ -50,14 +51,13 @@ export async function evaluateRoutes(
   const outcomes = await Promise.all(
     routes.map(async (route) => {
       try {
-        const result: unknown = await route.test(snapshot, context);
-        return { result };
+        return { result: checkResult(await route.test(snapshot, context), 'test()') };
       } catch (error) {
         return { threw: describeError(error) };
       }
     }),
   );
-  const tests: Record<string, { result: unknown } | { threw: string }> = {};
+  const tests: Record<string, { result: boolean } | { threw: string }> = {};
   routes.forEach((route, index) => {
     const outcome = outcomes[index];
     if (outcome !== undefined) tests[route.name] = outcome;
@@ -73,7 +73,7 @@ export async function evaluateRoutes(
   const matched = routes
     .filter((route) => {
       const outcome = tests[route.name];
-      return outcome !== undefined && 'result' in outcome && outcome.result === true;
+      return outcome !== undefined && 'result' in outcome && outcome.result;
     })
     .map((route) => route.name);
   const thrower = routes.find((route) => {

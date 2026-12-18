@@ -59,14 +59,22 @@ const probes: Readonly<Record<string, RouteTest>> = {
 
 /**
  * With `E2E_MATCHERS_LOG` set, wraps a route test so every upload also runs all the helpers above
- * and appends `{ name, results }` as one JSON line to that file. Without it, returns the test as is.
+ * and appends `{ name, results }` as one JSON line to that file (`'threw'` for a helper that threw). Without it, returns the test as is.
  */
 export function withMatcherProbe(test: RouteTest): RouteTest {
   const log = process.env['E2E_MATCHERS_LOG'];
   if (log === undefined || log === '') return test;
   return async (file, context) => {
-    const results: Record<string, boolean> = {};
-    for (const [key, probe] of Object.entries(probes)) results[key] = await probe(file, context);
+    // A probe that throws (inFolder() of a missing folder) is recorded, not passed on: it must not
+    // fail the upload that the other probes are checking.
+    const results: Record<string, boolean | 'threw'> = {};
+    for (const [key, probe] of Object.entries(probes)) {
+      try {
+        results[key] = await probe(file, context);
+      } catch {
+        results[key] = 'threw';
+      }
+    }
     appendFileSync(log, `${JSON.stringify({ name: file.name, results })}\n`);
     return test(file, context);
   };

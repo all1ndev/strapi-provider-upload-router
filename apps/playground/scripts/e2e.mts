@@ -226,5 +226,35 @@ const removed = await fetch(`${base}/upload/actions/bulk-delete`, {
 });
 check(removed.ok, `remove the ${createdFolders.length} folders this run created`);
 
+// With the "private" folder gone, inFolder('/private/**') can't tell private uploads from public
+// ones: an upload into any folder fails instead of going to the public route. Root uploads don't
+// look the folder up.
+if (!existingPrivate) {
+  const elsewhere = await createFolder(`${run}-no-private`);
+  const form = new FormData();
+  form.append('files', new Blob(['x'], { type: 'text/plain' }), 'while-private-is-missing.txt');
+  form.append(
+    'fileInfo',
+    JSON.stringify({ name: 'while-private-is-missing.txt', folder: elsewhere.id }),
+  );
+  const response = await fetch(`${base}/upload`, { method: 'POST', headers: auth, body: form });
+  const message: string = ((await response.json()) as Json).error?.message ?? '';
+  check(
+    response.status === 400 && message.includes('the Media Library has no folder "/private"'),
+    `with no "private" folder, an upload into another folder fails (${response.status}: ${message})`,
+  );
+  const rootUpload = await upload('at-root-while-private-is-missing.png', await image(10, 10, 10));
+  check(
+    rootUpload.provider_metadata?.router?.primary === 'public',
+    'a root upload still goes to the public route',
+  );
+  await fetch(`${base}/upload/files/${rootUpload.id}`, { method: 'DELETE', headers: auth });
+  await fetch(`${base}/upload/actions/bulk-delete`, {
+    method: 'POST',
+    headers: { ...auth, 'content-type': 'application/json' },
+    body: JSON.stringify({ fileIds: [], folderIds: [elsewhere.id] }),
+  });
+}
+
 console.log(failures.length === 0 ? '\ne2e passed' : `\ne2e failed: ${failures.length}`);
 process.exit(failures.length === 0 ? 0 : 1);

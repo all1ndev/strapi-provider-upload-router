@@ -93,6 +93,10 @@ const folderNamed = async (name: string, parent: number | null): Promise<number>
     )
   ).data.id;
 };
+// The playground routes by inFolder('/private/**'), which fails uploads into folders while the
+// top-level "private" folder is missing. Make sure it exists; remove it afterwards if this run made it.
+const privateExisted = folders.some((f) => f.name === 'private' && (f.parent?.id ?? null) === null);
+const privateFolder = await folderNamed('private', null);
 const F = await folderNamed('e2e-matchers', null);
 const A = await folderNamed('a', F);
 const B = await folderNamed('b', A);
@@ -242,6 +246,8 @@ const apiUpload = async (
   )[0];
 };
 
+/** What a helper returned for an upload, or that it threw. */
+type Outcome = boolean | 'threw';
 type Case = {
   via: 'admin' | 'token' | 'user';
   role?: string;
@@ -315,7 +321,7 @@ try {
     folder,
     relation,
     file,
-  }: Case): Record<string, boolean> => {
+  }: Case): Record<string, Outcome> => {
     const bytes = file.size * 1000;
     const image = file.mime.startsWith('image/');
     const inTree = ['F', 'a', 'b'].includes(folder);
@@ -326,7 +332,9 @@ try {
       folderTree: inTree,
       folderTreeCached: inTree,
       folderA: folder === 'a',
-      folderMissing: false,
+      // A missing folder fails uploads into any folder, including the "API Uploads" folder Strapi
+      // puts Content API uploads in; only admin uploads at the root never look it up.
+      folderMissing: folder === 'root' ? false : 'threw',
       mimeImage: image,
       mimePdf: file.mime === 'application/pdf',
       extPdf,
@@ -353,19 +361,19 @@ try {
     };
   };
 
-  const logged = new Map<string, Record<string, boolean>>();
+  const logged = new Map<string, Record<string, Outcome>>();
   for (const line of readFileSync(probeLog, 'utf8').split('\n')) {
     if (line === '') continue;
     const { name, results } = JSON.parse(line) as {
       name: string;
-      results: Record<string, boolean>;
+      results: Record<string, Outcome>;
     };
     logged.set(name, results);
   }
   if (logged.size === 0)
     throw new Error(`${probeLog} is empty: is Strapi running with E2E_MATCHERS_LOG set to it?`);
 
-  const coverage: Record<string, Set<boolean>> = {};
+  const coverage: Record<string, Set<Outcome>> = {};
   for (const c of cases) {
     const actual = logged.get(c.file.name);
     const want = expected(c);
@@ -402,7 +410,10 @@ try {
   await call(
     'delete files',
     '/upload/actions/bulk-delete',
-    jsonInit('POST', admin, { fileIds: cases.map((c) => c.file.id), folderIds: [F] }),
+    jsonInit('POST', admin, {
+      fileIds: cases.map((c) => c.file.id),
+      folderIds: privateExisted ? [F] : [F, privateFolder],
+    }),
   );
   await call('delete editor', `/admin/users/${invited.id}`, { method: 'DELETE', headers: admin });
   await call('delete entry', `/content-manager/collection-types/${UID}/${entry.documentId}`, {

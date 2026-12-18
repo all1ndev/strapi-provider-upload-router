@@ -65,7 +65,7 @@ export type RouterProviderOptions = {
 export type RouteDecision = {
         readonly matched: readonly string[];
         readonly tests: Readonly<Record<string, {
-        readonly result: unknown;
+        readonly result: boolean;
     } | {
         readonly threw: string;
     }>>;
