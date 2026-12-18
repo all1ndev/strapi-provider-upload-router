@@ -100,9 +100,12 @@ async function sendUpload(child: ChildRoute, view: RouterFile): Promise<void> {
     await uploadStream(view, child.actionOptions.uploadStream);
     return;
   }
-  // `initChild` guarantees one of the two exists.
   const method = upload ?? uploadStream;
-  if (method === undefined) throw routerError(`route "${child.name}" cannot upload.`);
+  if (method === undefined) {
+    throw routerError(
+      `route "${child.name}": the provider has neither upload() nor uploadStream().`,
+    );
+  }
   view.buffer = await toBuffer(view);
   delete view.stream;
   await method(view, child.actionOptions.upload);
@@ -309,7 +312,9 @@ export function createRouter(options: unknown): RouterProvider {
 
   /**
    * Runs a router action; when it fails, reports it (`onError`, debug log) with the route it had
-   * reached, then rethrows.
+   * reached, then rethrows. A Content API client gets a generic message instead of a router error,
+   * which names routes and can carry a route test's own error; the full message goes to the log,
+   * and the admin keeps it.
    */
   async function guard<T>(
     action: RouterErrorEvent['action'],
@@ -324,8 +329,6 @@ export function createRouter(options: unknown): RouterProvider {
     } catch (error) {
       failed(action, file, route, error);
       if (isRouterError(error) && inContentApiRequest()) {
-        // Router messages name routes and can carry a route test's own error: log them, and give
-        // the Content API client a generic message. The admin keeps the full message.
         log.error(describeError(error));
         throw publicRouterError(action);
       }
@@ -363,7 +366,7 @@ export function createRouter(options: unknown): RouterProvider {
     const view = uploadView(newFile);
     const { replaceStream: childReplaceStream, replace: childReplace } = route.methods;
 
-    // Options go third, as Strapi passes them since strapi/strapi#28105.
+    // Options go third, as Strapi passes them: https://github.com/strapi/strapi/pull/28105
     if (old.route === route && childReplaceStream !== undefined) {
       view.stream = toStream(view);
       delete view.buffer;
@@ -373,34 +376,58 @@ export function createRouter(options: unknown): RouterProvider {
       delete view.stream;
       await childReplace(view, old.view, route.actionOptions.replace);
     } else if (old.route === route) {
-      // Same route without replace support: Strapi's own fallback. The new file keeps the old
-      // file's hash, so it can take the old file's key: delete first.
-      await old.route.delete(old.view, old.route.actionOptions.delete);
-      await sendUpload(route, view);
+      await replaceByDeleteThenUpload(route, view, old);
     } else {
-      // Different route: upload first, so a failed upload leaves the old file in place.
-      await sendUpload(route, view);
-      try {
-        await old.route.delete(old.view, old.route.actionOptions.delete);
-      } catch (error) {
-        // The replace fails and Strapi keeps the row on the old file, so remove the new copy.
-        try {
-          await route.delete(view, route.actionOptions.delete);
-        } catch (cleanupError) {
-          log.error(
-            `Upload router: could not remove the new copy of "${displayName(view)}" from route "${routeName}" after the replace failed: ${describeError(cleanupError)}`,
-          );
-        }
-        throw error;
-      }
+      await replaceAcrossRoutes(route, view, old);
     }
     adoptUpload(newFile, view, routeName);
   }
 
+  /**
+   * A replacement in the same route, whose provider can't replace: Strapi's own fallback. The new
+   * file keeps the old file's hash, so it can take the old file's key: delete first.
+   */
+  async function replaceByDeleteThenUpload(
+    route: ChildRoute,
+    view: RouterFile,
+    old: StoredLocation,
+  ): Promise<void> {
+    await old.route.delete(old.view, old.route.actionOptions.delete);
+    await sendUpload(route, view);
+  }
+
+  /**
+   * A replacement that moves to another route: upload first, so a failed upload leaves the old file
+   * in place. If deleting the old file then fails, the replace fails and Strapi keeps the row on the
+   * old file, so the new copy is removed (a failure there is only logged).
+   */
+  async function replaceAcrossRoutes(
+    route: ChildRoute,
+    view: RouterFile,
+    old: StoredLocation,
+  ): Promise<void> {
+    await sendUpload(route, view);
+    try {
+      await old.route.delete(old.view, old.route.actionOptions.delete);
+    } catch (error) {
+      try {
+        await route.delete(view, route.actionOptions.delete);
+      } catch (cleanupError) {
+        log.error(
+          `Upload router: could not remove the new copy of "${displayName(view)}" from route "${route.name}" after the replace failed: ${describeError(cleanupError)}`,
+        );
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Signs a file without router metadata: a pre-router file, or a URL found in rich text or blocks
+   * (Strapi passes only `{ url, hash, ext, provider }`). It is offered to the legacy route first,
+   * then to every other private route; a route owns the URL if it changes it, which is Strapi's own
+   * rule for those URLs.
+   */
   async function signUnknown(file: RouterFile): Promise<{ url: string }> {
-    // No router metadata: a pre-router file, or a URL found in richtext/blocks (Strapi passes only
-    // { url, hash, ext, provider }). Offer it to the legacy route first, then every other private
-    // route; a route owns the URL if it changes it (Strapi's own rule for richtext URLs).
     const url = file.url ?? '';
     const legacy = config.legacyRoute === undefined ? [] : [getRoute(config.legacyRoute)];
     const candidates = [...legacy, ...routes.filter((route) => !legacy.includes(route))];
@@ -413,7 +440,10 @@ export function createRouter(options: unknown): RouterProvider {
     return { url };
   }
 
-  /** The route's own size check, or Strapi's default one. */
+  /**
+   * The route's own size check, or Strapi's default one:
+   * https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/register.ts#L141-L148
+   */
   async function checkSize(
     route: ChildRoute,
     file: RouterFile,
@@ -424,7 +454,6 @@ export function createRouter(options: unknown): RouterProvider {
       await childCheck(uploadView(file), sizeOptions ?? {});
       return;
     }
-    // Strapi's default check (packages/core/upload/server/src/register.ts:141-148).
     const sizeLimit = sizeOptions?.sizeLimit;
     const sizeInKb = file.size ?? 0;
     if (

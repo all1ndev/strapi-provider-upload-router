@@ -118,3 +118,23 @@ describe('pure modules', () => {
     ).not.toContain('@typescript-eslint/no-restricted-imports');
   });
 });
+
+describe('comments in package sources', () => {
+  test.each([
+    ['a line comment', '// the new file takes the old key, so delete first\nexport {};\n'],
+    ['a plain block comment', '/* explains nothing a name could not */\nexport {};\n'],
+  ])('%s is an error', async (_name, code) => {
+    expect(await ruleIds(code)).toContain('local/comment-policy');
+  });
+
+  test.each([
+    ['JSDoc', '/** Deletes first: the new file takes the old key. */\nexport const a = 1;\n'],
+    ['a link', '// Options go third: https://github.com/strapi/strapi/pull/28105\nexport {};\n'],
+    [
+      'a directive',
+      '// eslint-disable-next-line no-console -- outside Strapi there is no logger\nconsole.info(1);\nexport {};\n',
+    ],
+  ])('%s is allowed', async (_name, code) => {
+    expect(await ruleIds(code, strapiFile)).not.toContain('local/comment-policy');
+  });
+});

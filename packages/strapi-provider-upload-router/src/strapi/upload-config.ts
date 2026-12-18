@@ -4,7 +4,7 @@ import { routerError } from '../errors.ts';
 import { isRecord } from '../guards.ts';
 import { currentStrapi } from './runtime.ts';
 
-/** Strapi's default image breakpoints (`upload/services/image-manipulation.ts:219-226`). */
+/** Strapi's default image breakpoints: https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/image-manipulation.ts#L219-L226 */
 const DEFAULT_BREAKPOINTS = ['large', 'medium', 'small'];
 
 /** The format keys Strapi can generate: `thumbnail` plus the configured breakpoints. */

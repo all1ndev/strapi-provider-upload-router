@@ -80,8 +80,11 @@ function rejectUnknownKeys(
   }
 }
 
+/**
+ * A route's `actionOptions`, checked. A `null` entry, or a `null` value for the whole option, counts
+ * as missing, as in Strapi (an `env.json()` that isn't set gives `null`).
+ */
 function readActionOptions(routeName: string, value: unknown): RouteActionOptions {
-  // `null` counts as missing, as in Strapi (an `env.json()` that isn't set gives null).
   if (value === undefined || value === null) return {};
   if (!isRecord(value) || Array.isArray(value)) {
     throw routerError(`route "${routeName}": "actionOptions" must be an object.`);

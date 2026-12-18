@@ -40,7 +40,7 @@ is in [Changes in 5.67.0](#changes-in-5670).
 
 ### 1. Loading and wrapping the provider
 
-`upload/register.ts:68-134`:
+[`upload/register.ts:68-134`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/register.ts#L68-L134):
 
 - `providerName = String(config.provider ?? '').toLowerCase()` (`:71`).
 - It tries `require.resolve()` of `@strapi/provider-upload-<providerName>`; on `MODULE_NOT_FOUND`
@@ -62,7 +62,7 @@ is in [Changes in 5.67.0](#changes-in-5670).
 - The wrapper object's prototype is `baseProvider` (`:134`, `:137-155`): `extend`,
   `checkFileSize` (below), `getSignedUrl(file) { return file; }`, `isPrivate() { return false; }`.
 
-Default `checkFileSize` (`upload/register.ts:141-148`):
+Default `checkFileSize` ([`upload/register.ts:141-148`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/register.ts#L141-L148)):
 
 ```ts
 checkFileSize(file: InputFile, { sizeLimit }: { sizeLimit: number }) {
@@ -76,28 +76,28 @@ checkFileSize(file: InputFile, { sizeLimit }: { sizeLimit: number }) {
 ```
 
 `file.size` is in KB, `sizeLimit` in bytes. In v5.65.0 the files passed to `checkFileSize`
-(`upload.ts:496`, `:572`) come from `formatFileInfo` and have **no `originalFilename`**, so the
+([`upload.ts:496`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/upload.ts#L496), `:572`) come from `formatFileInfo` and have **no `originalFilename`**, so the
 default prints `"undefined exceeds size limit of …"`. The router reproduces the check and error
 (class, `code`, `limit`) but names the file with `file.name` when `originalFilename` is missing,
-as `@strapi/provider-upload-local` does (`packages/providers/upload-local/src/index.ts:62-77`).
+as `@strapi/provider-upload-local` does ([`packages/providers/upload-local/src/index.ts:62-77`](https://github.com/strapi/strapi/blob/v5.65.0/packages/providers/upload-local/src/index.ts#L62-L77)).
 
 ### 2. `require()` vs `import()`, export shape
 
-`require()` (`register.ts:95`), reading **only `mod.init`** with no `.default` interop. The type
-docs say the same (`packages/core/types/src/providers/upload.ts:120-121`). On Node 24,
+`require()` ([`register.ts:95`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/register.ts#L95)), reading **only `mod.init`** with no `.default` interop. The type
+docs say the same ([`packages/core/types/src/providers/upload.ts:120-121`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/types/src/providers/upload.ts#L120-L121)). On Node 24,
 `require()` of an ESM module returns its namespace object, so the named `export function init`
 is what Strapi sees. `export default { init }` is also exported for tools that read `default`.
 No `module.exports` interop export is needed.
 
 ### 3. Is `init` async?
 
-No. `register.ts:106` calls it synchronously and immediately reads `.delete` off the result, so
+No. [`register.ts:106`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/register.ts#L106) calls it synchronously and immediately reads `.delete` off the result, so
 an async `init` fails with "doesn't implement the delete method". The router's `init` and every
 child's `init` are synchronous; a child `init` that returns a thenable makes the router throw.
 
 ### 4. `upload` vs `uploadStream`
 
-`upload/services/provider.ts:12-34`: if the provider has `uploadStream`, Strapi sets
+[`upload/services/provider.ts:12-34`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/provider.ts#L12-L34): if the provider has `uploadStream`, Strapi sets
 `file.stream = file.getStream()` and calls it; otherwise it sets
 `file.buffer = await streamToBuffer(file.getStream())` and calls `upload`. Afterwards it deletes
 `stream`/`buffer`/`filepath`. Data-transfer restore (see 8) also calls `uploadStream` if present,
@@ -105,7 +105,7 @@ else `upload`, with `stream` or `buffer` on the object.
 
 ### 5. Image formats
 
-`upload/services/upload.ts:368-417` (`uploadImage`):
+[`upload/services/upload.ts:368-417`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/upload.ts#L368-L417) (`uploadImage`):
 
 1. `queueConcurrentOperation(uploadPromises, getService('provider').upload(fileData))` (`:398`).
    This starts the original's upload **synchronously, before any format exists**. The service's
@@ -121,7 +121,7 @@ Hash patterns (`upload/services/image-manipulation.ts`): thumbnail `thumbnail_${
 `_`). Original hashes are `${slug(name)}_${10 random hex chars}` (`:336-341`), so an original can
 itself start with `thumbnail_` / `small_` etc.
 
-Format file objects (`resizeFileTo`, `image-manipulation.ts:115-130`) have only `name`, `hash`,
+Format file objects (`resizeFileTo`, [`image-manipulation.ts:115-130`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/image-manipulation.ts#L115-L130)) have only `name`, `hash`,
 `ext`, `mime`, `filepath`, `path`, `getStream`, `width`, `height`, `size`, `sizeInBytes`.
 **No `folder`, no `folderPath`**, no `alternativeText`/`caption`.
 
@@ -129,52 +129,52 @@ Format file objects (`resizeFileTo`, `image-manipulation.ts:115-130`) have only 
 records `originalHash → Promise<routeName>` synchronously when the original arrives, and a format
 finds its original by trying every `_`-split suffix of its hash against that map (handles
 breakpoint keys containing `_`). Originals are recognised by carrying a `folderPath` key, which
-`formatFileInfo` always sets (`upload.ts:228`) and formats never have. A file without `folderPath`
+`formatFileInfo` always sets ([`upload.ts:228`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/upload.ts#L228)) and formats never have. A file without `folderPath`
 whose original isn't known is still routed by the tests (a plugin may call the provider directly),
 unless it has the shape of a format: numeric `width`, and `name` and `hash` both starting with
 `thumbnail_` or a configured breakpoint key (`plugin::upload.breakpoints`, default
-`large`/`medium`/`small`, `image-manipulation.ts:219-226`). Such a file fails instead, since a
+`large`/`medium`/`small`, [`image-manipulation.ts:219-226`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/image-manipulation.ts#L219-L226)). Such a file fails instead, since a
 format routed by the tests could leave a private image's thumbnail in a public bucket.
 
 ### 6. Formats' `provider_metadata`
 
-Yes. `setFormat` (`upload.ts:358-360`) stores the very object the provider received, so everything
+Yes. `setFormat` ([`upload.ts:358-360`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/upload.ts#L358-L360)) stores the very object the provider received, so everything
 the router sets on it (`url`, `provider_metadata`) lands in the `formats` JSON. `remove`
-(`upload.ts:768-784`) calls `provider.delete(file)` and then `provider.delete(format)` for each
+([`upload.ts:768-784`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/upload.ts#L768-L784)) calls `provider.delete(file)` and then `provider.delete(format)` for each
 stored format, **only if `file.provider === config.provider`** (`:772`).
 
 ### 7. `folder` / `folderPath` at upload time
 
-`formatFileInfo` (`upload.ts:222-234`): `folder: fileInfo.folder` (numeric folder id or undefined),
+`formatFileInfo` ([`upload.ts:222-234`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/upload.ts#L222-L234)): `folder: fileInfo.folder` (numeric folder id or undefined),
 `folderPath: await fileService.getFolderPath(fileInfo.folder)`. `getFolderPath`
-(`upload/services/file.ts:272-283`) returns `'/'` for the root or the folder's `path`. Folder
-paths are built from `pathId`s (`upload/services/folder.ts:32-50`): `pathId` is a global
+([`upload/services/file.ts:272-283`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/file.ts#L272-L283)) returns `'/'` for the root or the folder's `path`. Folder
+paths are built from `pathId`s ([`upload/services/folder.ts:32-50`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/folder.ts#L32-L50)): `pathId` is a global
 `max + 1` counter (not the db id), and the path is `/<pathId>/<pathId>…`, e.g. `/1/4`. Folder
 **names never appear**. README documents this.
 
 ### 8. Every provider method this version calls
 
-- `checkFileSize(file, { sizeLimit })`: `upload/services/provider.ts:9`, only for originals
-  (`upload.ts:496` upload, `:572` replace). Never for formats, never in data-transfer. It gets the
-  same object later passed to `upload`/`uploadStream` (`upload.ts:496-501`).
-- `uploadStream` / `upload`: `provider.ts:15-26`; data-transfer
-  `packages/core/data-transfer/src/strapi/providers/local-destination/assets-destination-writable.ts:78-95`.
-- `replaceStream(newFile, oldFile)` / `replace(newFile, oldFile)`: `provider.ts:36-66`; preferred
+- `checkFileSize(file, { sizeLimit })`: [`upload/services/provider.ts:9`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/provider.ts#L9), only for originals
+  ([`upload.ts:496`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/upload.ts#L496) upload, `:572` replace). Never for formats, never in data-transfer. It gets the
+  same object later passed to `upload`/`uploadStream` ([`upload.ts:496-501`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/upload.ts#L496-L501)).
+- `uploadStream` / `upload`: [`provider.ts:15-26`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/provider.ts#L15-L26); data-transfer
+  [`packages/core/data-transfer/src/strapi/providers/local-destination/assets-destination-writable.ts:78-95`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/data-transfer/src/strapi/providers/local-destination/assets-destination-writable.ts#L78-L95).
+- `replaceStream(newFile, oldFile)` / `replace(newFile, oldFile)`: [`provider.ts:36-66`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/provider.ts#L36-L66); preferred
   order `replaceStream` > `replace` > fallback `delete(old)` then `upload(new)`.
 - `delete`: `upload.ts:478, 603, 773, 780`; data-transfer `local-destination/index.ts:163,166`.
-- `getSignedUrl(file)`: `upload/services/file.ts:296-321` (`signFileUrls`), only when
+- `getSignedUrl(file)`: [`upload/services/file.ts:296-321`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/file.ts#L296-L321) (`signFileUrls`), only when
   `isPrivate()` and `file.provider === config.provider`; also for each format. Richtext/blocks
   URLs are signed through the same function with a stub file `{ url, hash, ext, provider }`
-  built from the URL (`upload/services/extensions/utils.ts:148-152`); a URL counts as "ours" only
+  built from the URL ([`upload/services/extensions/utils.ts:148-152`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/extensions/utils.ts#L148-L152)); a URL counts as "ours" only
   if `getSignedUrl` returns a different URL (`:178`).
-- `isPrivate()`: `file.ts:299`; `services/extensions/index.ts:6` (read **once at bootstrap** to
+- `isPrivate()`: [`file.ts:299`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/file.ts#L299); `services/extensions/index.ts:6` (read **once at bootstrap** to
   decide whether to register the richtext/blocks signing middleware); `services/metrics.ts:5`;
   `migrations/unsign-richtext-and-blocks-urls.ts:144`; data-transfer
   `local-source/assets.ts:77`, `utils/project-settings-logos.ts:92-94`.
 - `extend`: base provider only.
 
 No other optional hooks. Members must be omitted rather than set to `undefined`
-(`packages/core/types/src/providers/upload.ts:95-96`). The router always defines `uploadStream`
+([`packages/core/types/src/providers/upload.ts:95-96`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/types/src/providers/upload.ts#L95-L96)). The router always defines `uploadStream`
 (converting to a buffer for a child with only `upload`), never `replace`, and `replaceStream` only
 when at least one child has `replace` or `replaceStream`.
 
@@ -209,7 +209,7 @@ the configured routes and can carry a test's error. In a Content API request
 logs the full message and throws a generic `ApplicationError`; admin requests and requests outside
 HTTP keep the full message. Errors from a child provider pass through unchanged.
 
-`packages/core/core/src/middlewares/errors.ts:22-47` and `src/services/errors.ts:4-75`:
+[`packages/core/core/src/middlewares/errors.ts:22-47`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/core/src/middlewares/errors.ts#L22-L47) and `src/services/errors.ts:4-75`:
 `errors.ApplicationError` (and subclasses) from `@strapi/utils` are returned with their message
 (status 400, or the mapped status, e.g. `PayloadTooLargeError` → 413). Anything else becomes a
 generic 500. `instanceof` needs the **same** `@strapi/utils` copy as the app, so it is a
@@ -224,7 +224,7 @@ version that has had the same checks.
 
 ### Data-transfer (`strapi transfer` / `strapi import`)
 
-- Restore (`assets-destination-writable.ts:53-136`, through 5.66.0) calls the wrapped `uploadStream`/`upload`
+- Restore ([`assets-destination-writable.ts:53-136`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/data-transfer/src/strapi/providers/local-destination/assets-destination-writable.ts#L53-L136), through 5.66.0) calls the wrapped `uploadStream`/`upload`
   directly with the **source row** as the file (main files carry `folderPath`, `mime`, the
   source's `provider` and `provider_metadata`; formats carry the stored format object plus
   `type`, `id` and `mainHash`). It writes back **only `url`** (and `provider`), so the
@@ -284,8 +284,8 @@ Unchanged: the provider service (`services/provider.ts`), image formats
 
 ### Files whose `provider` column is not the router
 
-Strapi never calls the current provider for them in the normal flows (`upload.ts:772` delete,
-`file.ts:303` sign, `upload.ts:592`/`608-613` replace). So `legacyRoute` only takes effect for
+Strapi never calls the current provider for them in the normal flows ([`upload.ts:772`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/upload.ts#L772) delete,
+[`file.ts:303`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/file.ts#L303) sign, [`upload.ts:592`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/upload.ts#L592)/`608-613` replace). So `legacyRoute` only takes effect for
 rows whose `provider` column has been changed to `@all1ndev/strapi-provider-upload-router`; the
 README's migration section says to update that column.
 
@@ -341,6 +341,9 @@ has no line there:
     the running Strapi (instance, logger, request context, database, upload config) lives there.
   - The modules listed as `pureFiles` in `eslint.config.ts` may not load Strapi's runtime at all,
     even through `errors.ts`, so they stay usable without Strapi installed.
+- **Comments in package sources** are JSDoc on what they document, a link (`https://…`, such as
+  the Strapi source a function follows, pinned to a tag) or a tool directive: `local/comment-policy`
+  in the shared ESLint config. A rule goes in a type, a test or a name instead of a comment.
   - `pnpm pack:check` also runs a CommonJS host in plain Node (Vitest bundles and would hide these
     problems): `require()` gives the `__esModule` namespace and the router's errors are built from the
     host's CommonJS `@strapi/utils`.

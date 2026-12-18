@@ -18,7 +18,9 @@ type FolderPattern = { readonly names: readonly string[]; readonly scope: Folder
  * Parses `inFolder()`'s pattern: the shape of Strapi's `folderPath` (`'/3/7'`) with folder names
  * in place of path ids (`'/clients/acme'`), each a name Strapi would accept for a folder, plus an
  * optional last segment `*` (folders directly inside) or `**` (the folder and everything below).
- * Anything else throws at startup instead of silently matching nothing.
+ * Anything else throws at startup instead of silently matching nothing. Strapi allows `*` in
+ * folder names, but here it's a glob attempt that would look for a folder literally named `*`, and
+ * like Strapi, a name may not start or end with a space.
  */
 function parseFolderPattern(pattern: string): FolderPattern {
   const fail = (problem: string): never => {
@@ -47,8 +49,6 @@ function parseFolderPattern(pattern: string): FolderPattern {
   const last = segments.at(-1);
   const scope: FolderScope = last === '**' ? 'tree' : last === '*' ? 'children' : 'folder';
   const names = scope === 'folder' ? segments : segments.slice(0, -1);
-  // Strapi allows `*` in folder names, but here it's a glob attempt that would otherwise look for
-  // a folder literally named "*" and silently match nothing.
   if (names.some((name) => name.includes('*'))) {
     const plain = names.filter((name) => !name.includes('*'));
     const base = plain.length === 0 ? '/private' : `/${plain.join('/')}`;
@@ -56,7 +56,6 @@ function parseFolderPattern(pattern: string): FolderPattern {
       `"*" and "**" are only allowed as the last segment: inFolder('${base}/*') for the folders directly inside, inFolder('${base}/**') for the folder and everything below.`,
     );
   }
-  // Strapi's own folder-name rule: no spaces at the start or end.
   const spaced = names.find((name) => name.trim() !== name);
   if (spaced !== undefined) {
     fail(

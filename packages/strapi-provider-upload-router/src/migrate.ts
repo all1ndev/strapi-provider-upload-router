@@ -59,6 +59,14 @@ function fileRows(value: unknown): readonly FileRow[] {
   });
 }
 
+/**
+ * A filter for rows whose provider is none of `providers`. SQL's `NOT IN` never matches `NULL`, so
+ * rows without a provider need their own condition.
+ */
+function providerNotIn(providers: readonly string[]): { $or: readonly Record<string, unknown>[] } {
+  return { $or: [{ provider: { $notIn: [...providers] } }, { provider: { $null: true } }] };
+}
+
 /** The router metadata for a stored file or format that `route` holds, keeping any it has. */
 function wrap(route: string, providerMetadata: unknown): unknown {
   const existing = readRouterMetadata({
@@ -168,14 +176,7 @@ export async function migrateLegacyFiles(
     const rows = fileRows(
       await files.findMany({
         select: ['id', 'provider'],
-        // SQL's NOT IN never matches NULL, so rows without a provider need their own condition.
-        where: {
-          $or: [
-            { provider: { $notIn: [router, ...routeOf.keys()] } },
-            { provider: { $null: true } },
-          ],
-          id: { $gt: lastId },
-        },
+        where: { ...providerNotIn([router, ...routeOf.keys()]), id: { $gt: lastId } },
         orderBy: { id: 'asc' },
         limit: batchSize,
       }),

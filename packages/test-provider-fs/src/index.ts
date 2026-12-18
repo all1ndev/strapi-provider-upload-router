@@ -80,10 +80,12 @@ export function init(options: FsProviderOptions): FsProvider {
       record('delete', file, callOptions);
       await rm(path.join(directory, fileName(file)), { force: true });
     },
+    /**
+     * Signs from the bare URL, as real providers do: Strapi 5.65.0 signs list results twice,
+     * passing the already-signed URL the second time.
+     */
     getSignedUrl(file, callOptions) {
       record('getSignedUrl', file, callOptions);
-      // Strapi 5.65.0 signs list results twice, passing the already-signed URL the second
-      // time; sign from the bare URL so the result stays valid (as real providers do).
       const url = (file.url ?? '').split('?')[0] ?? '';
       if (!url.startsWith(`${baseUrl}/`)) return { url: file.url ?? '' };
       signCount += 1;
