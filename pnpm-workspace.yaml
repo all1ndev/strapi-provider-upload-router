@@ -67,7 +67,7 @@ trustPolicyExclude:
   - webpack-dev-middleware@7.4.6 # via @strapi/strapi; published by its usual webpack maintainer
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
-# None needed right now: Strapi 5.66.0 is older than 1 day. If a brand-new Strapi is needed, add
+# None needed right now: Strapi 5.67.0 is older than 1 day. If a brand-new Strapi is needed, add
 # a scoped exclude here (e.g. '@strapi/*'), never a lower global minimumReleaseAge.
 minimumReleaseAgeExclude: []
 
@@ -82,12 +82,12 @@ catalog:
   prettier: 3.10.2
   vite: 8.4.1
   vitest: 5.1.2
-  '@strapi/strapi': 5.66.0
-  '@strapi/utils': 5.66.0
-  '@strapi/types': 5.66.0
-  '@strapi/provider-upload-local': 5.66.0
-  '@strapi/database': 5.66.0
-  '@strapi/plugin-users-permissions': 5.66.0
+  '@strapi/strapi': 5.67.0
+  '@strapi/utils': 5.67.0
+  '@strapi/types': 5.67.0
+  '@strapi/provider-upload-local': 5.67.0
+  '@strapi/database': 5.67.0
+  '@strapi/plugin-users-permissions': 5.67.0
   better-sqlite3: 12.11.1
   react: 18.3.1
   react-dom: 18.3.1
@@ -144,7 +144,7 @@ packageExtensions:
   # as @strapi/admin's.
   '@strapi/strapi@5':
     dependencies:
-      '@strapi/design-system': 2.3.1
+      '@strapi/design-system': 2.6.0
   # Three of those CodeMirror singletons are only transitive deps of @strapi/design-system
   # (via @uiw/react-codemirror / @codemirror/lang-json). Declare them with the versions already
   # in the tree so they get aliased too.
@@ -153,19 +153,6 @@ packageExtensions:
       '@codemirror/language': 6.13.1
       '@codemirror/commands': 6.11.2
       '@codemirror/lint': 6.9.8
-  # @strapi/core resolves Strapi's internal plugins from require.resolve('@strapi/strapi/package.json')
-  # (dist/loaders/plugins/get-enabled-plugins.js:64-69) without declaring @strapi/strapi (a
-  # cycle: @strapi/strapi depends on @strapi/core). A peer, so it links the app's own copy.
-  # It also finds the app's plugins with require('<dep>/package.json') from its own location
-  # (get-enabled-plugins.js:84-91) and silently skips any it can't resolve, so the playground's
-  # users-permissions plugin never loaded. An optional peer links the app's copy.
-  '@strapi/core@5':
-    peerDependencies:
-      '@strapi/strapi': 5.66.0
-      '@strapi/plugin-users-permissions': 5.66.0
-    peerDependenciesMeta:
-      '@strapi/plugin-users-permissions':
-        optional: true
   # Strapi require()s the upload provider from @strapi/upload's own location
   # (packages/core/upload/server/src/register.ts:80-95). With the global virtual store that
   # location is outside the app, so declare the router as an optional peer: pnpm then links the

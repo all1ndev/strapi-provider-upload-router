@@ -3,11 +3,14 @@
  * - every catalog entry is used: as `catalog:` in a package.json, or pinned there at the same version
  * - the catalog's @strapi/* packages share one version, which is on the verified list
  * - versions pinned for catalog packages inside `packageExtensions` equal the catalog
+ * - the `@strapi/design-system` pinned for `@strapi/strapi` is the one the installed `@strapi/admin`
+ *   depends on
  * - the package README states the peer range and names every verified Strapi release
  * - the Node floor is the same in the root, the published package and mise.toml
  * - `minimumReleaseAge` is at least a day
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 
 import { verifiedStrapi } from './strapi-versions.ts';
@@ -80,6 +83,21 @@ for (const [name, version] of entries(section('packageExtensions'), 6)) {
   if (expected === undefined || !/^\d/.test(version)) continue;
   check(version === expected, `packageExtensions pins ${name} at the catalog's ${expected}`);
 }
+
+const designSystemPin = entries(section('packageExtensions'), 6).get('@strapi/design-system');
+const strapiRequire = createRequire(
+  createRequire(path.join(root, 'apps/playground/package.json')).resolve(
+    '@strapi/strapi/package.json',
+  ),
+);
+const admin = JSON.parse(
+  readFileSync(strapiRequire.resolve('@strapi/admin/package.json'), 'utf8'),
+) as Manifest & { readonly version: string };
+const adminDesignSystem = admin.dependencies?.['@strapi/design-system'];
+check(
+  designSystemPin === adminDesignSystem,
+  `packageExtensions pins @strapi/design-system ${designSystemPin ?? '?'} for @strapi/strapi, as @strapi/admin ${admin.version} depends on (${adminDesignSystem ?? '?'})`,
+);
 
 console.log('published package');
 const routerDirectory = 'packages/strapi-provider-upload-router';
