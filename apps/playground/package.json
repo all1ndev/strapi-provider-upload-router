@@ -15,7 +15,6 @@
   "dependencies": {
     "@all1ndev/strapi-provider-upload-router": "workspace:*",
     "@strapi/database": "catalog:",
-    "@strapi/plugin-cloud": "catalog:",
     "@strapi/plugin-users-permissions": "catalog:",
     "@strapi/provider-upload-local": "catalog:",
     "@strapi/strapi": "catalog:",
