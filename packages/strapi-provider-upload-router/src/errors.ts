@@ -1,4 +1,5 @@
 import { strapiUtils } from './strapi.ts';
+import type { RouterErrorEvent } from './types.ts';
 
 const { errors } = strapiUtils;
 
@@ -20,16 +21,24 @@ export function isRouterError(error: unknown): boolean {
   return typeof error === 'object' && error !== null && routerErrors.has(error);
 }
 
+const NOT_UPLOADED =
+  'Upload router: this file could not be uploaded. The server log has the details.';
+const NOT_PROCESSED =
+  'Upload router: this file could not be processed. The server log has the details.';
+const PUBLIC_MESSAGES: Readonly<Record<RouterErrorEvent['action'], string>> = {
+  upload: NOT_UPLOADED,
+  replace: NOT_UPLOADED,
+  checkFileSize: NOT_UPLOADED,
+  delete: NOT_PROCESSED,
+  getSignedUrl: NOT_PROCESSED,
+};
+
 /**
  * What a Content API client sees instead of a router error: the details stay in the server log
  * and `onError`, since they name routes and can carry a route test's own error.
  */
-export function publicRouterError(uploading: boolean): Error {
-  return new errors.ApplicationError(
-    uploading
-      ? 'Upload router: this file could not be uploaded. The server log has the details.'
-      : 'Upload router: this file could not be processed. The server log has the details.',
-  );
+export function publicRouterError(action: RouterErrorEvent['action']): Error {
+  return new errors.ApplicationError(PUBLIC_MESSAGES[action]);
 }
 
 /** The error Strapi's default size check throws (status 413). */

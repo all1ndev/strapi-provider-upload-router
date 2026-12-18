@@ -1,0 +1,10 @@
+{
+  "stored": {
+    "router": {
+      "v": 2,
+      "primary": "private",
+      "targets": {}
+    }
+  },
+  "read": null
+}

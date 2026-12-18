@@ -1,0 +1,12 @@
+import type { Core } from '@strapi/types';
+import type { RouteDecision, RouterFile, RouterProviderOptions, RouteTest, RouteTestContext } from './types.ts';
+export declare function displayName(file: Readonly<RouterFile>): string;
+export declare function routeList(names: readonly string[]): string;
+export declare function testContext(strapi?: Core.Strapi): RouteTestContext;
+export declare function evaluateRoutes(routes: readonly {
+    readonly name: string;
+    readonly test: RouteTest;
+}[], fallback: string | undefined, file: Readonly<RouterFile>, context: RouteTestContext): Promise<RouteDecision>;
+export declare function explainRoute(options: RouterProviderOptions, file: Partial<RouterFile>, context?: {
+    readonly strapi?: Core.Strapi;
+}): Promise<RouteDecision>;

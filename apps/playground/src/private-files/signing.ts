@@ -23,7 +23,9 @@ function key(): Buffer {
 }
 
 function signature(pathname: string, expires: number): string {
-  return createHmac('sha256', key()).update(`${pathname}\n${String(expires)}`).digest('hex');
+  return createHmac('sha256', key())
+    .update(`${pathname}\n${String(expires)}`)
+    .digest('hex');
 }
 
 /** `/uploads-private/x.png` → `/uploads-private/x.png?expires=<unix s>&signature=<hmac>`. */

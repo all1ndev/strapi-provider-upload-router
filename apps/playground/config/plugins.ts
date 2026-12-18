@@ -21,7 +21,7 @@ const uploadRouter = {
     defineRoute({
       name: 'private',
       // withMatcherProbe changes nothing unless Strapi runs with E2E_MATCHERS_LOG
-      // (scripts/e2e-matchers.mjs).
+      // (scripts/e2e-matchers.mts).
       test: withMatcherProbe(inPrivateFolder),
       // Namespace import with a named init(): one of the module shapes the router accepts.
       // test-provider-fs with checked signed URLs; files live outside public/ (.tmp/) and are

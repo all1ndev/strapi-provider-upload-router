@@ -1,0 +1,17 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": true,
+    "declaration": false,
+    "declarationMap": false,
+    "isolatedDeclarations": false,
+    "tsBuildInfoFile": "../../../.cache/tsc/playground-scripts.tsbuildinfo"
+  },
+  "include": ["*.mts"],
+  "references": [
+    {
+      "path": "../../../packages/strapi-provider-upload-router"
+    }
+  ]
+}

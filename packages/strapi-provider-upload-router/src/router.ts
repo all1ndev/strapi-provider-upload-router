@@ -14,7 +14,8 @@ import {
 import { FormatRoutes } from './format-routes.ts';
 import { uploaderOf } from './matchers.ts';
 import { childMetadata, readRouterMetadata, routerProviderMetadata } from './metadata.ts';
-import { currentStrapi, strapiUtils } from './strapi.ts';
+import { currentStrapi, log, strapiUtils } from './strapi.ts';
+import { classifyUpload } from './upload-kind.ts';
 import type {
   CheckFileSizeOptions,
   RouteEvent,
@@ -39,23 +40,10 @@ function hookSnapshot(file: RouterFile): Readonly<RouterFile> {
   return Object.freeze(snapshot);
 }
 
-/** Where log messages go: the `debug` option's function, or Strapi's logger. */
+/** Where debug messages go: the `debug` option's function, or Strapi's logger. */
 function logger(debug: RouterHooks['debug']): ((message: string) => void) | undefined {
   if (typeof debug === 'function') return debug;
-  if (debug !== true) return undefined;
-  return (message) => {
-    const strapi = currentStrapi();
-    // eslint-disable-next-line no-console -- outside Strapi (tests, scripts) there is no logger
-    if (strapi === undefined) console.info(message);
-    else strapi.log.info(message);
-  };
-}
-
-function logError(message: string): void {
-  const strapi = currentStrapi();
-  // eslint-disable-next-line no-console -- outside Strapi (tests, scripts) there is no logger
-  if (strapi === undefined) console.error(message);
-  else strapi.log.error(message);
+  return debug === true ? log.info : undefined;
 }
 
 /** Whether the request in progress came through the Content API (`/api/upload`, `/api/...`). */
@@ -83,16 +71,6 @@ function formatKeys(): string[] {
   return ['thumbnail', ...(isRecord(breakpoints) ? Object.keys(breakpoints) : DEFAULT_BREAKPOINTS)];
 }
 
-/**
- * Whether a file without `folderPath` has the shape of a Strapi image format: dimensions, and a
- * name and hash both prefixed with a format key (`resizeFileTo`, `image-manipulation.ts:115-130`).
- */
-function looksLikeFormat(file: RouterFile): boolean {
-  const { name } = file;
-  if (typeof file.width !== 'number' || typeof name !== 'string') return false;
-  return formatKeys().some((key) => file.hash.startsWith(`${key}_`) && name.startsWith(`${key}_`));
-}
-
 /** Calls a hook without awaiting it; a hook that throws or rejects is logged, never rethrown. */
 function notify<TEvent>(
   name: string,
@@ -101,7 +79,7 @@ function notify<TEvent>(
 ): void {
   if (hook === undefined) return;
   const report = (error: unknown): void => {
-    logError(`Upload router: the ${name} hook threw: ${describeError(error)}`);
+    log.error(`Upload router: the ${name} hook threw: ${describeError(error)}`);
   };
   try {
     const result: unknown = hook(event);
@@ -182,6 +160,8 @@ export function createRouter(options: unknown): RouterProvider {
   const formatRoutes = new FormatRoutes(config.formatRouteTtlMs);
   /** Route decided per file *object*: `checkFileSize` and `upload` get the same object. */
   const decisions = new WeakMap<object, Promise<string>>();
+  /** Files the route tests placed. Only these are originals that formats can follow. */
+  const routedByTests = new WeakSet<object>();
 
   function getRoute(name: string): ChildRoute {
     const route = config.routes.get(name);
@@ -194,10 +174,10 @@ export function createRouter(options: unknown): RouterProvider {
   }
 
   const { hooks } = config;
-  const log = logger(hooks.debug);
+  const debugLog = logger(hooks.debug);
 
   function routed(event: RouteEvent): void {
-    log?.(
+    debugLog?.(
       `Upload router: "${displayName(event.file)}" -> route "${event.route}" (${
         event.reason === 'format'
           ? 'image format, follows its original'
@@ -218,7 +198,7 @@ export function createRouter(options: unknown): RouterProvider {
     error: unknown,
   ): void {
     const snapshot = hookSnapshot(file);
-    log?.(
+    debugLog?.(
       `Upload router: ${action} failed for "${displayName(snapshot)}"${
         route === undefined ? '' : ` (route "${route}")`
       }: ${describeError(error).replace(/^Upload router: /, '')}`,
@@ -227,70 +207,86 @@ export function createRouter(options: unknown): RouterProvider {
   }
 
   async function runTests(file: RouterFile): Promise<string> {
+    routedByTests.add(file);
     const snapshot: Readonly<RouterFile> = Object.freeze({ ...file });
     const decision = await evaluateRoutes(routes, config.fallback, snapshot, testContext());
-    if (decision.route === undefined) throw routerError(decision.error ?? 'no route.');
+    if (decision.route === undefined) throw routerError(decision.error);
     routed({
       file: hookSnapshot(snapshot),
       route: decision.route,
-      reason: decision.reason === 'fallback' ? 'fallback' : 'match',
+      reason: decision.reason,
       decision,
     });
     return decision.route;
   }
 
-  /**
-   * The route of an original (tests, memoised per file object) or of an image format (its
-   * original's route). Synchronous up to returning the promise.
-   */
-  function decide(file: RouterFile): Promise<string> {
-    const decided = decisions.get(file);
-    if (decided !== undefined) return decided;
-
-    let route: Promise<string> | undefined;
-    let reason: 'format' | 'restore' | undefined;
-    if (typeof file.mainHash === 'string') {
-      // Data-transfer restore of a format: it names its original.
-      route = formatRoutes.waitFor(file.mainHash, displayName(file));
-      reason = 'restore';
-    } else if (!('folderPath' in file)) {
-      // Strapi's original files always carry `folderPath`; its image formats never do.
-      route = formatRoutes.findByFormatHash(file.hash);
-      reason = 'format';
-      if (route === undefined && looksLikeFormat(file)) {
-        // Never run the tests on a format: without folder information it could match a route its
-        // original didn't (a private image's thumbnail in the public bucket).
-        route = Promise.reject(
-          routerError(
-            `cannot route the image format "${displayName(file)}": the router doesn't know where its original went (it remembers that for "formatRouteTtlMs", ${String(config.formatRouteTtlMs)} ms, in this process).`,
-          ),
-        );
-      }
-    }
-    if (route !== undefined && reason !== undefined) {
-      const formatReason = reason;
-      const snapshot = hookSnapshot(file);
-      route.then(
-        (name) => {
-          routed({ file: snapshot, route: name, reason: formatReason });
-        },
-        () => undefined,
-      );
-    }
-    route ??= runTests(file);
-    decisions.set(file, route);
+  /** Reports a format that follows its original, once the original's route is known. */
+  function follow(
+    file: RouterFile,
+    route: Promise<string>,
+    reason: 'format' | 'restore',
+  ): Promise<string> {
+    const snapshot = hookSnapshot(file);
+    route.then(
+      (name) => {
+        routed({ file: snapshot, route: name, reason });
+      },
+      () => undefined,
+    );
     return route;
   }
 
-  /** Decides the route and, for originals, records it so the formats can follow. */
+  function routeOf(file: RouterFile): Promise<string> {
+    const uploaded = classifyUpload(file, formatKeys);
+    switch (uploaded.kind) {
+      case 'original':
+        return runTests(file);
+      case 'restored-format':
+        return follow(file, formatRoutes.waitFor(uploaded.mainHash, displayName(file)), 'restore');
+      case 'format':
+        return follow(
+          file,
+          formatRoutes.findByFormatHash(file.hash) ??
+            Promise.reject(
+              routerError(
+                `cannot route the image format "${displayName(file)}": the router doesn't know where its original went (it remembers that for "formatRouteTtlMs", ${String(config.formatRouteTtlMs)} ms, in this process).`,
+              ),
+            ),
+          'format',
+        );
+      case 'untagged':
+        break;
+    }
+    const original = formatRoutes.findByFormatHash(file.hash);
+    return original === undefined ? runTests(file) : follow(file, original, 'format');
+  }
+
+  /**
+   * The route of an uploaded file, memoised per file object. Synchronous up to returning the
+   * promise.
+   */
+  function decide(file: RouterFile): Promise<string> {
+    let route = decisions.get(file);
+    if (route === undefined) {
+      route = routeOf(file);
+      decisions.set(file, route);
+    }
+    return route;
+  }
+
+  /**
+   * Decides the route and, for a file the tests placed, records it so its formats can follow. A
+   * format is never recorded: a later format whose key ends in this one's (`x_large`, `large`)
+   * would follow it instead of the original, to the old route after a replace that changed route.
+   */
   function decideForUpload(file: RouterFile): Promise<string> {
     const route = decide(file);
-    formatRoutes.remember(file.hash, route);
+    if (routedByTests.has(file)) formatRoutes.remember(file.hash, route);
     return route;
   }
 
   /** Where a stored file (or format) lives: its router metadata, or the legacy route. */
-  function locate(file: RouterFile, action: string): StoredLocation {
+  function locate(file: RouterFile, action: 'replace' | 'delete' | 'sign'): StoredLocation {
     const metadata = readRouterMetadata(file);
     if (metadata !== undefined) {
       const route = config.routes.get(metadata.primary);
@@ -353,10 +349,8 @@ export function createRouter(options: unknown): RouterProvider {
       if (isRouterError(error) && inContentApiRequest()) {
         // Router messages name routes and can carry a route test's own error: log them, and give
         // the Content API client a generic message. The admin keeps the full message.
-        logError(describeError(error));
-        throw publicRouterError(
-          action === 'upload' || action === 'replace' || action === 'checkFileSize',
-        );
+        log.error(describeError(error));
+        throw publicRouterError(action);
       }
       throw error;
     }
@@ -416,7 +410,7 @@ export function createRouter(options: unknown): RouterProvider {
         try {
           await route.delete(view, route.actionOptions.delete);
         } catch (cleanupError) {
-          logError(
+          log.error(
             `Upload router: could not remove the new copy of "${displayName(view)}" from route "${routeName}" after the replace failed: ${describeError(cleanupError)}`,
           );
         }

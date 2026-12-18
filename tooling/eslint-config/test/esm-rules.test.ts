@@ -6,8 +6,11 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import { createConfig } from '../index.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
-/** A real source file, so the project service type-checks the text as part of the router. */
-const srcFile = path.join(root, 'packages/strapi-provider-upload-router/src/strapi.ts');
+/** Real source files, so the project service type-checks the text as part of the router. */
+const srcFile = path.join(root, 'packages/strapi-provider-upload-router/src/errors.ts');
+const strapiFile = path.join(root, 'packages/strapi-provider-upload-router/src/strapi.ts');
+/** A real file outside the packages' sources. */
+const scriptFile = path.join(root, 'scripts/release.ts');
 
 const eslint = new ESLint({
   cwd: root,
@@ -15,8 +18,8 @@ const eslint = new ESLint({
   overrideConfig: createConfig({ tsconfigRootDir: root }),
 });
 
-async function ruleIds(code: string): Promise<readonly (string | null)[]> {
-  const [result] = await eslint.lintText(code, { filePath: srcFile });
+async function ruleIds(code: string, filePath = srcFile): Promise<readonly (string | null)[]> {
+  const [result] = await eslint.lintText(code, { filePath });
   return result?.messages.map((message) => message.ruleId) ?? [];
 }
 
@@ -54,5 +57,44 @@ describe('ESM-only rules', () => {
 
   test('a .js relative specifier is an error in package sources', async () => {
     expect(await ruleIds("export { init } from './index.js';\n")).toContain('no-restricted-syntax');
+  });
+
+  test('a .js relative specifier is an error outside package sources too', async () => {
+    expect(await ruleIds("export { init } from './index.js';\n", scriptFile)).toContain(
+      'no-restricted-syntax',
+    );
+  });
+});
+
+describe('Strapi runtime access is confined to src/strapi.ts', () => {
+  const readsGlobal =
+    'export const a: unknown = (globalThis as { strapi?: unknown }).strapi;\nexport const b: unknown = strapi;\n';
+  const requires =
+    "import { createRequire } from 'node:module';\nexport const load: NodeJS.Require = createRequire(import.meta.url);\n";
+
+  test('reading the global strapi is an error in package sources', async () => {
+    const ids = await ruleIds(readsGlobal);
+    expect(ids).toContain('no-restricted-syntax');
+    expect(ids).toContain('no-restricted-globals');
+  });
+
+  test('createRequire is an error in package sources', async () => {
+    expect(await ruleIds(requires)).toContain('@typescript-eslint/no-restricted-imports');
+  });
+
+  test('console is an error in package sources', async () => {
+    expect(await ruleIds("console.info('x');\nexport {};\n")).toContain('no-console');
+  });
+
+  test('src/strapi.ts may do all three, but still not import the Strapi runtime', async () => {
+    const ids = await ruleIds(
+      `${requires}${readsGlobal}console.info('x');\nimport { errors } from '@strapi/utils';\nexport const e = errors;\n`,
+      strapiFile,
+    );
+    expect(ids).not.toContain('no-restricted-syntax');
+    expect(ids).not.toContain('no-restricted-globals');
+    expect(ids).not.toContain('no-console');
+    expect(ids).toEqual(expect.arrayContaining(['@typescript-eslint/no-restricted-imports']));
+    expect(ids.filter((id) => id === '@typescript-eslint/no-restricted-imports')).toHaveLength(1);
   });
 });

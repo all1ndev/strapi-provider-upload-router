@@ -7,6 +7,8 @@ import {
   type AnyRoute,
   type ProviderOptionsOf,
   type Route,
+  type RouteDecision,
+  type RouteEvent,
   type RouterProvider,
   type RouterProviderOptions,
   type UploadProviderInstance,
@@ -105,5 +107,33 @@ describe('exported config types (checked by tsc -b)', () => {
     expectTypeOf<{
       routes: [{ name: 'x'; test: true; provider: typeof s3Like }];
     }>().not.toExtend<RouterProviderOptions>();
+  });
+
+  test('a decision has a route or an error, never both and never neither', () => {
+    type Outcomes = { matched: readonly string[]; tests: Record<string, { result: unknown }> };
+    expectTypeOf<
+      Outcomes & { reason: 'match'; route: string; error: undefined }
+    >().toExtend<RouteDecision>();
+    expectTypeOf<
+      Outcomes & { reason: 'no-match'; route: undefined; error: string }
+    >().toExtend<RouteDecision>();
+    expectTypeOf<
+      Outcomes & { reason: 'match'; route: undefined; error: undefined }
+    >().not.toExtend<RouteDecision>();
+    expectTypeOf<
+      Outcomes & { reason: 'several-matches'; route: string; error: undefined }
+    >().not.toExtend<RouteDecision>();
+  });
+
+  test('only events for originals carry a decision', () => {
+    type Routed = Extract<RouteDecision, { route: string }>;
+    type Base = { file: { hash: string }; route: string };
+    expectTypeOf<Base & { reason: 'fallback'; decision: Routed }>().toExtend<RouteEvent>();
+    expectTypeOf<Base & { reason: 'format' }>().toExtend<RouteEvent>();
+    expectTypeOf<Base & { reason: 'match' }>().not.toExtend<RouteEvent>();
+    expectTypeOf<Base & { reason: 'restore'; decision: Routed }>().not.toExtend<RouteEvent>();
+    expectTypeOf<
+      Extract<RouteEvent, { decision: object }>['decision']['route']
+    >().toEqualTypeOf<string>();
   });
 });

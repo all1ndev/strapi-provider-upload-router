@@ -1,0 +1,34 @@
+import type { Core } from '@strapi/types';
+import type { RouterFile, RouteTest } from './types.ts';
+export type InFolderOptions = {
+        readonly cacheMs?: number;
+};
+export declare function inFolder(pattern: string, options?: InFolderOptions): RouteTest;
+export declare function byMime(...patterns: readonly string[]): RouteTest;
+export declare function byExt(...extensions: readonly string[]): RouteTest;
+export declare function byName(...patterns: readonly RegExp[]): RouteTest;
+export declare function largerThan(bytes: number): RouteTest;
+export declare function smallerThan(bytes: number): RouteTest;
+export type ImageSize = {
+        readonly width?: number;
+        readonly height?: number;
+};
+export declare function imageLargerThan(size: ImageSize): RouteTest;
+export declare function forRelation(uid: string, field?: string): RouteTest;
+export declare function and(...tests: readonly RouteTest[]): RouteTest;
+export declare function or(...tests: readonly RouteTest[]): RouteTest;
+export declare function not(test: RouteTest): RouteTest;
+export type Uploader = {
+        readonly api: 'admin' | 'content-api';
+        readonly strategy: string | undefined;
+        readonly user: Readonly<Record<string, unknown>> | undefined;
+};
+export declare function uploaderOf(strapi: Core.Strapi): Uploader | undefined;
+export declare function fromAdmin(...args: readonly never[]): RouteTest;
+export declare function fromContentApi(...args: readonly never[]): RouteTest;
+export type ByRoleOptions = {
+        readonly admin?: readonly string[];
+        readonly usersPermissions?: readonly string[];
+};
+export declare function byRole(roles: ByRoleOptions): RouteTest;
+export declare function byUploader(test: (uploader: Uploader, file: Readonly<RouterFile>) => boolean | Promise<boolean>): RouteTest;

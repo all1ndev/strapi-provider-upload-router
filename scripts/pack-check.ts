@@ -19,7 +19,8 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-const root = path.resolve(import.meta.dirname, '..');
+import { catalogVersion, packageExtensionsYaml, root } from './workspace.ts';
+
 const packageDir = path.join(root, 'packages/strapi-provider-upload-router');
 const packageName = '@all1ndev/strapi-provider-upload-router';
 const typesStub = 'ts-version-unsupported.d.ts';
@@ -95,13 +96,6 @@ try {
     exports: { '.': Record<string, string> };
     typesVersions?: Record<string, Record<string, readonly string[]>>;
   };
-  const workspaceYaml = readFileSync(path.join(root, 'pnpm-workspace.yaml'), 'utf8');
-  const catalogVersion = (name: string): string => {
-    const line = workspaceYaml.split('\n').find((entry) => entry.trim().startsWith(`'${name}':`));
-    const version = line?.split(':')[1]?.trim();
-    if (version === undefined || version === '') throw new Error(`${name} is not in the catalog`);
-    return version;
-  };
   const parseVersion = (version: string): readonly number[] | undefined =>
     /^\d+\.\d+\.\d+$/.test(version) ? version.split('.').map(Number) : undefined;
   const peerNames = Object.keys(routerPackage.peerDependencies);
@@ -175,7 +169,7 @@ try {
     writeFileSync(
       path.join(app, 'pnpm-workspace.yaml'),
       // Same extensions as the repo, so @strapi/* declarations type-check with skipLibCheck: false.
-      workspaceYaml.split('\npackageExtensions:\n')[1]?.replace(/^/, 'packageExtensions:\n') ?? '',
+      packageExtensionsYaml(),
     );
     run('pnpm', ['install'], app);
     check(true, `tarball installs into a fresh app (@strapi/* ${strapiVersion})`);

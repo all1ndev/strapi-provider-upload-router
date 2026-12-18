@@ -1,0 +1,28 @@
+{
+  "stored": {
+    "router": {
+      "v": 1,
+      "primary": "private",
+      "targets": {
+        "private": {
+          "provider_metadata": {
+            "bucket": "b",
+            "key": "a.png"
+          }
+        }
+      }
+    }
+  },
+  "read": {
+    "v": 1,
+    "primary": "private",
+    "targets": {
+      "private": {
+        "provider_metadata": {
+          "bucket": "b",
+          "key": "a.png"
+        }
+      }
+    }
+  }
+}

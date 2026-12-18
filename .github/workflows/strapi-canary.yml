@@ -1,0 +1,29 @@
+name: Strapi canary
+
+# Fails when npm has a Strapi release newer than the newest one the router was verified against
+# (scripts/strapi-versions.ts). The failure message lists the steps to verify it.
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  canary:
+    name: Latest Strapi is verified
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install: true
+          cache: true
+
+      - name: Compare npm's latest Strapi with the verified list
+        run: node scripts/strapi-canary.ts

@@ -5,7 +5,7 @@
     "singularName": "e2e-entry",
     "pluralName": "e2e-entries",
     "displayName": "E2E entry",
-    "description": "Used by scripts/e2e-matchers.mjs to upload files attached to an entry (forRelation)."
+    "description": "Used by scripts/e2e-matchers.mts to upload files attached to an entry (forRelation)."
   },
   "options": { "draftAndPublish": false },
   "attributes": {

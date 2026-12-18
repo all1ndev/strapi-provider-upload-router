@@ -1,0 +1,29 @@
+{
+  "stored": {
+    "other": true,
+    "router": {
+      "v": 1,
+      "primary": "private",
+      "future": "ignored",
+      "targets": {
+        "private": {
+          "provider_metadata": {
+            "key": "a"
+          },
+          "future": 1
+        }
+      }
+    }
+  },
+  "read": {
+    "v": 1,
+    "primary": "private",
+    "targets": {
+      "private": {
+        "provider_metadata": {
+          "key": "a"
+        }
+      }
+    }
+  }
+}

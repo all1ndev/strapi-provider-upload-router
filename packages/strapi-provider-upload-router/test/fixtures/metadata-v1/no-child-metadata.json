@@ -1,0 +1,22 @@
+{
+  "stored": {
+    "router": {
+      "v": 1,
+      "primary": "public",
+      "targets": {
+        "public": {
+          "provider_metadata": null
+        }
+      }
+    }
+  },
+  "read": {
+    "v": 1,
+    "primary": "public",
+    "targets": {
+      "public": {
+        "provider_metadata": null
+      }
+    }
+  }
+}

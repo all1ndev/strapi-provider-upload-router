@@ -1,6 +1,7 @@
 import { Readable } from 'node:stream';
 import { buffer as readStream } from 'node:stream/consumers';
 
+import type { MethodName } from '../src/child.ts';
 import type { RouterFile, RouterProvider, UploadProviderInstance } from '../src/index.ts';
 
 export type Call = {
@@ -16,14 +17,7 @@ export type Call = {
   readonly content?: string;
 };
 
-export type FakeMethod =
-  | 'upload'
-  | 'uploadStream'
-  | 'replace'
-  | 'replaceStream'
-  | 'checkFileSize'
-  | 'getSignedUrl'
-  | 'isPrivate';
+export type FakeMethod = Exclude<MethodName, 'delete'>;
 
 export type FakeOptions = {
   readonly id: string;

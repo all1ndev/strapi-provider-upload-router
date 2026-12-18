@@ -21,6 +21,9 @@
     },
     {
       "path": "./apps/playground/tsconfig.check.json"
+    },
+    {
+      "path": "./apps/playground/scripts"
     }
   ]
 }
