@@ -207,7 +207,9 @@ describe('generated upload sequences', () => {
     } finally {
       vi.useRealTimers();
     }
-  });
+    // About 1.5 s alone, but over vitest's 5 s default when the coverage run shares the machine
+    // with the other test projects.
+  }, 30_000);
 
   test('FormatRoutes forgets everything once the TTL and the wait have passed', () => {
     vi.useFakeTimers();

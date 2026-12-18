@@ -95,6 +95,48 @@ TypeScript: `defineRoute()` checks each route's `providerOptions` against that p
 parameter, and `defineRouter()` checks that `fallback` and `legacyRoute` name a configured route,
 so a typo in either fails at compile time instead of at startup. Plain objects work too.
 
+### Keeping the router in its own module
+
+To test the config (see [`explainRoute()`](#checking-a-config-explainroute)), build the router in
+a module of its own, as a function of the params Strapi passes config files (`{ env }`). Call it
+from `config/plugins.ts` with those params, and from your tests with whatever context they need.
+Put the module in `src/`, not `config/`: Strapi loads every file in `config/` as a config entry.
+
+```ts
+// src/upload-router.ts
+import type { Core } from '@strapi/strapi';
+import { defineRoute, defineRouter, type RouterProviderOptions } from '@all1ndev/strapi-provider-upload-router';
+
+export const createUploadRouter = ({ env }: Core.Config.Shared.ConfigParams): RouterProviderOptions =>
+  defineRouter({
+    routes: [
+      defineRoute({ name: 'private', …, providerOptions: { s3Options: { params: { Bucket: env('PRIVATE_BUCKET') } } } }),
+      …
+    ],
+  });
+
+// config/plugins.ts
+import { createUploadRouter } from '../src/upload-router';
+
+export default (params: Core.Config.Shared.ConfigParams) => ({
+  upload: {
+    config: {
+      provider: '@all1ndev/strapi-provider-upload-router',
+      providerOptions: createUploadRouter(params),
+    },
+  },
+});
+
+// tests/upload-router.test.ts
+import { env } from '@strapi/utils'; // Strapi's own env(), reading process.env
+const uploadRouter = createUploadRouter({ env });
+```
+
+The function keeps `env()` working as in any config file, and lets a test build the router
+for different settings (`vi.stubEnv()` first, then call it again). Your tests don't need real
+credentials: `explainRoute()` never initialises a provider and never reads `providerOptions`.
+If the router reads nothing from its context, a plain exported object works too.
+
 ### `routes[].provider` is the imported module
 
 The router never looks up packages by name. Add each child provider to **your app's**
@@ -415,7 +457,10 @@ const decision = await explainRoute(uploadRouter, { name: 'invoice.pdf', ext: '.
 // }
 ```
 
-`file` needs only the fields your tests read. Tests that use `context.strapi` (`inFolder()`, the
+`uploadRouter` is your router's options, the object you pass to Strapi as `providerOptions`:
+build it in a module of its own to use it in tests (see
+[Keeping the router in its own module](#keeping-the-router-in-its-own-module)). `file` needs only
+the fields your tests read. Tests that use `context.strapi` (`inFolder()`, the
 uploader helpers) need a Strapi instance: pass it as `explainRoute(options, file, { strapi })`.
 Without one, those tests report `{ threw: 'the Strapi instance is not available…' }`.
 
