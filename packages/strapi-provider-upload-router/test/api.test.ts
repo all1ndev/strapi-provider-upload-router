@@ -9,6 +9,7 @@ const dist = path.join(import.meta.dirname, '../dist');
 /** The modules whose declarations `index.d.ts` re-exports: together, the published types. */
 const DECLARATIONS = [
   'index',
+  'test-doubles',
   'types',
   'check-setup',
   'decide',
@@ -54,6 +55,7 @@ describe('public API', () => {
         "defineRouter",
         "ensureFolder",
         "explainRoute",
+        "fakeStrapi",
         "findMisroutedFiles",
         "forRelation",
         "fromAdmin",
@@ -69,6 +71,7 @@ describe('public API', () => {
         "renameRoute",
         "reportStoredRoutes",
         "smallerThan",
+        "uploadedFile",
       ]
     `);
   });

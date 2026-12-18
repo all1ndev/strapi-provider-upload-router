@@ -27,12 +27,14 @@ const NOT_HELPERS = new Set([
   'defineRouter',
   'ensureFolder', // not a route test; scripts/e2e.mts checks what the playground's bootstrap() creates
   'explainRoute',
+  'fakeStrapi',
   'findMisroutedFiles',
   'init',
   'migrateLegacyFiles',
   'readRouterMetadata',
   'renameRoute',
   'reportStoredRoutes',
+  'uploadedFile',
 ]);
 const probeSource = readFileSync(path.join(process.cwd(), 'src/e2e/matcher-probe.ts'), 'utf8');
 const unprobed = Object.keys(await import('@all1ndev/strapi-provider-upload-router')).filter(
