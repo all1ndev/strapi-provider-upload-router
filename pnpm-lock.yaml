@@ -335,6 +335,9 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 18.3.7(@types/react@18.3.32)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4))
 
   packages/strapi-provider-upload-router:
     devDependencies:

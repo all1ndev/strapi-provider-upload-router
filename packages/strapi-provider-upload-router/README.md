@@ -95,6 +95,29 @@ TypeScript: `defineRoute()` checks each route's `providerOptions` against that p
 parameter, and `defineRouter()` checks that `fallback` and `legacyRoute` name a configured route,
 so a typo in either fails at compile time instead of at startup. Plain objects work too.
 
+### Keeping the router in its own module
+
+To test the config (see [`explainRoute()`](#checking-a-config-explainroute)), declare the router
+in a module of its own and import it in both `config/plugins.ts` and your tests. Put the module
+in `src/`, not `config/`: Strapi loads every file in `config/` as a config entry.
+
+```ts
+// src/upload-router.ts
+export const uploadRouter = defineRouter({ routes: [ … ], fallback: 'public' });
+
+// config/plugins.ts
+import { uploadRouter } from '../src/upload-router';
+export default () => ({
+  upload: { config: { provider: '@all1ndev/strapi-provider-upload-router', providerOptions: uploadRouter } },
+});
+```
+
+The config factory's `env()` isn't available in that module. Read variables from `process.env`
+instead (Strapi has loaded `.env` by the time it loads your config), or export a function,
+`export const uploadRouter = (env) => defineRouter({ … })`, and call it from both places. Tests
+can pass a stub, since `explainRoute()` never initialises a provider and never reads
+`providerOptions`.
+
 ### `routes[].provider` is the imported module
 
 The router never looks up packages by name. Add each child provider to **your app's**
@@ -415,7 +438,10 @@ const decision = await explainRoute(uploadRouter, { name: 'invoice.pdf', ext: '.
 // }
 ```
 
-`file` needs only the fields your tests read. Tests that use `context.strapi` (`inFolder()`, the
+`uploadRouter` is your router's options, the object you pass to Strapi as `providerOptions`:
+export it from a module of its own to import it in tests (see
+[Keeping the router in its own module](#keeping-the-router-in-its-own-module)). `file` needs only
+the fields your tests read. Tests that use `context.strapi` (`inFolder()`, the
 uploader helpers) need a Strapi instance: pass it as `explainRoute(options, file, { strapi })`.
 Without one, those tests report `{ threw: 'the Strapi instance is not available…' }`.
 

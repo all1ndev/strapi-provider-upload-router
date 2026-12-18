@@ -30,7 +30,8 @@
     "@strapi/types": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "@types/react-dom": "catalog:"
+    "@types/react-dom": "catalog:",
+    "vitest": "catalog:"
   },
   "engines": {
     "node": ">=24 <=26.x.x"
