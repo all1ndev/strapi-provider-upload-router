@@ -1,23 +1,26 @@
 // End-to-end check of the router against a running playground (`pnpm start`), through the same
-// admin API the Media Library uses. Usage: node scripts/e2e.mjs [baseUrl]
+// admin API the Media Library uses. Usage: node scripts/e2e.mts [baseUrl]
 // Needs E2E_EMAIL / E2E_PASSWORD of an admin (create one with `pnpm strapi admin:create-user`).
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
 const base = process.argv[2] ?? 'http://localhost:1337';
-const email = process.env.E2E_EMAIL;
-const password = process.env.E2E_PASSWORD;
+/** What Strapi's admin API answers: untyped JSON. */
+type Json = any;
+
+const email = process.env['E2E_EMAIL'];
+const password = process.env['E2E_PASSWORD'];
 if (!email || !password) throw new Error('Set E2E_EMAIL and E2E_PASSWORD');
 
 // sharp, from Strapi's own tree (loaded with require(), like all Strapi runtime code).
 const appRequire = createRequire(path.join(process.cwd(), 'package.json'));
 const strapiRequire = createRequire(appRequire.resolve('@strapi/strapi/package.json'));
 const uploadRequire = createRequire(strapiRequire.resolve('@strapi/upload/package.json'));
-const sharp = uploadRequire('sharp');
+const sharp: Json = uploadRequire('sharp');
 
-const failures = [];
-const check = (ok, message) => {
+const failures: string[] = [];
+const check = (ok: boolean, message: string): void => {
   console.log(`${ok ? '  ok ' : '  FAIL'} ${message}`);
   if (!ok) failures.push(message);
 };
@@ -27,43 +30,48 @@ const login = await fetch(`${base}/admin/login`, {
   headers: { 'content-type': 'application/json' },
   body: JSON.stringify({ email, password }),
 });
-const token = (await login.json()).data?.token;
+const token: Json = ((await login.json()) as Json).data?.token;
 check(typeof token === 'string', 'admin login');
 const auth = { authorization: `Bearer ${token}` };
 
-const image = (r, g, b) =>
+const image = (r: number, g: number, b: number): Promise<Buffer> =>
   sharp({ create: { width: 1200, height: 800, channels: 3, background: { r, g, b } } })
     .png()
     .toBuffer();
 
 // Uploads into a Media Library folder (id), like dropping a file into an open folder in the admin.
-const upload = async (name, buffer, folder = null) => {
+const upload = async (
+  name: string,
+  buffer: Buffer,
+  folder: number | null = null,
+): Promise<Json> => {
   const form = new FormData();
   form.append('files', new Blob([buffer], { type: 'image/png' }), name);
   form.append('fileInfo', JSON.stringify({ name, folder }));
   const response = await fetch(`${base}/upload`, { method: 'POST', headers: auth, body: form });
-  const body = await response.json();
+  const body: Json = await response.json();
   if (!response.ok) throw new Error(`upload ${name}: ${response.status} ${JSON.stringify(body)}`);
   return body[0];
 };
 
-const createFolder = async (name, parent = null) => {
+const createFolder = async (name: string, parent: number | null = null): Promise<Json> => {
   const response = await fetch(`${base}/upload/folders`, {
     method: 'POST',
     headers: { ...auth, 'content-type': 'application/json' },
     body: JSON.stringify({ name, parent }),
   });
-  const body = await response.json();
-  if (!response.ok) throw new Error(`create folder ${name}: ${response.status} ${JSON.stringify(body)}`);
+  const body: Json = await response.json();
+  if (!response.ok)
+    throw new Error(`create folder ${name}: ${response.status} ${JSON.stringify(body)}`);
   return body.data;
 };
 
 // The config routes the top-level "private" folder (and its subfolders) to the private route.
 // Reuse it if it exists; otherwise create it and remove it afterwards.
-const rootFolders = await (
+const rootFolders: Json = await (
   await fetch(`${base}/upload/folders?filters[name]=private&populate=parent`, { headers: auth })
 ).json();
-const existingPrivate = rootFolders.data.find((f) => f.name === 'private' && !f.parent);
+const existingPrivate = rootFolders.data.find((f: Json) => f.name === 'private' && !f.parent);
 const privateFolder = existingPrivate ?? (await createFolder('private'));
 const run = `e2e-${Date.now()}`;
 const nestedPrivate = await createFolder(run, privateFolder.id); // /private/e2e-…
@@ -72,72 +80,113 @@ const decoy = await createFolder('private', other.id); // /e2e-…/private: not 
 const createdFolders = [nestedPrivate, other, ...(existingPrivate ? [] : [privateFolder])];
 
 // Public files live under public/; the private route stores outside it, in .tmp/uploads-private.
-const diskPath = (url) => {
-  const pathname = decodeURIComponent(url.split('?')[0]);
-  return path.join(process.cwd(), pathname.startsWith('/uploads-private/') ? '.tmp' : 'public', pathname);
+const diskPath = (url: string): string => {
+  const pathname = decodeURIComponent(url.split('?')[0] ?? '');
+  return path.join(
+    process.cwd(),
+    pathname.startsWith('/uploads-private/') ? '.tmp' : 'public',
+    pathname,
+  );
 };
 
-const results = {};
+const results = {} as Record<'private' | 'nested' | 'public' | 'decoy', Json>;
 for (const [key, route, name, folder, colour] of [
   ['private', 'private', 'in-private.png', privateFolder.id, [200, 30, 30]],
   ['nested', 'private', 'in-private-subfolder.png', nestedPrivate.id, [200, 120, 30]],
   ['public', 'public', 'at-root.png', null, [30, 30, 200]],
   ['decoy', 'public', 'in-nested-private.png', decoy.id, [30, 150, 200]],
-]) {
-  const file = await upload(name, await image(...colour), folder);
+] as const) {
+  const file = await upload(name, await image(colour[0], colour[1], colour[2]), folder);
   results[key] = file;
-  const formats = Object.entries(file.formats ?? {});
+  const formats: [string, Json][] = Object.entries(file.formats ?? {});
   const prefix = route === 'private' ? '/uploads-private/' : '/uploads/';
   check(file.url.startsWith(prefix), `${name}: original stored by route "${route}" (${file.url})`);
-  check(file.provider_metadata?.router?.primary === route, `${name}: router metadata says "${route}"`);
-  check(formats.length >= 3, `${name}: ${formats.length} formats generated (${formats.map(([k]) => k).join(', ')})`);
-  for (const [key, format] of formats) {
-    check(format.url.startsWith(prefix), `${name}: format "${key}" stored with its original (${format.url})`);
-    check(format.provider_metadata?.router?.primary === route, `${name}: format "${key}" has router metadata`);
-    check(existsSync(diskPath(format.url)), `${name}: format "${key}" exists on disk`);
+  check(
+    file.provider_metadata?.router?.primary === route,
+    `${name}: router metadata says "${route}"`,
+  );
+  check(
+    formats.length >= 3,
+    `${name}: ${formats.length} formats generated (${formats.map(([k]) => k).join(', ')})`,
+  );
+  for (const [formatKey, format] of formats) {
+    check(
+      format.url.startsWith(prefix),
+      `${name}: format "${formatKey}" stored with its original (${format.url})`,
+    );
+    check(
+      format.provider_metadata?.router?.primary === route,
+      `${name}: format "${formatKey}" has router metadata`,
+    );
+    check(existsSync(diskPath(format.url)), `${name}: format "${formatKey}" exists on disk`);
   }
   check(existsSync(diskPath(file.url)), `${name}: original exists on disk`);
 }
 
 // The admin lists files with signed URLs for private routes.
-const listed = await (await fetch(`${base}/upload/files?pageSize=100`, { headers: auth })).json();
-const privateListed = listed.results.find((f) => f.id === results.private.id);
-const publicListed = listed.results.find((f) => f.id === results.public.id);
+const listed: Json = await (
+  await fetch(`${base}/upload/files?pageSize=100`, { headers: auth })
+).json();
+const privateListed: Json = listed.results.find((f: Json) => f.id === results.private.id);
+const publicListed: Json = listed.results.find((f: Json) => f.id === results.public.id);
 const signedPattern = /^\/uploads-private\/[^?]+\?expires=\d+&signature=[0-9a-f]{64}$/;
-check(signedPattern.test(privateListed?.url ?? ''), `private file is listed with a signed URL (${privateListed?.url})`);
-check(publicListed?.url === results.public.url, `public file is listed with its plain URL (${publicListed?.url})`);
+check(
+  signedPattern.test(privateListed?.url ?? ''),
+  `private file is listed with a signed URL (${privateListed?.url})`,
+);
+check(
+  publicListed?.url === results.public.url,
+  `public file is listed with its plain URL (${publicListed?.url})`,
+);
 
 // Private files are readable only through a valid signed URL (checked by the playground's
 // global::private-files middleware); the bare URL must be refused.
-const get = async (url) => {
+const get = async (url: string): Promise<{ status: number; type: string | null; body: Buffer }> => {
   const response = await fetch(`${base}${url}`);
-  return { status: response.status, type: response.headers.get('content-type'), body: Buffer.from(await response.arrayBuffer()) };
+  return {
+    status: response.status,
+    type: response.headers.get('content-type'),
+    body: Buffer.from(await response.arrayBuffer()),
+  };
 };
-const signedUrl = privateListed?.url ?? '';
+const signedUrl: string = privateListed?.url ?? '';
 const signed = await get(signedUrl);
 check(
-  signed.status === 200 && signed.type === 'image/png' && signed.body.equals(readFileSync(diskPath(signedUrl))),
+  signed.status === 200 &&
+    signed.type === 'image/png' &&
+    signed.body.equals(readFileSync(diskPath(signedUrl))),
   `private file: signed URL serves it (${signed.status}, ${signed.type}, ${signed.body.length} bytes)`,
 );
-const refused = (status) => status === 403 || status === 404;
+const refused = (status: number): boolean => status === 403 || status === 404;
 // Strapi signs the upload response too, so strip the query to get the bare URL.
-const unsigned = (url) => url.split('?')[0];
+const unsigned = (url: string): string => url.split('?')[0] ?? '';
 const bare = await get(unsigned(results.private.url));
 check(refused(bare.status), `private file: bare URL refused (${bare.status})`);
-const tampered = await get(signedUrl.replace(/signature=(.)/, (_, c) => `signature=${c === '0' ? '1' : '0'}`));
+const tampered = await get(
+  signedUrl.replace(/signature=(.)/, (_match, c: string) => `signature=${c === '0' ? '1' : '0'}`),
+);
 check(refused(tampered.status), `private file: tampered signature refused (${tampered.status})`);
 const otherFile = await get(signedUrl.replace(/^[^?]+/, unsigned(results.nested.url)));
-check(refused(otherFile.status), `private file: signature of another file refused (${otherFile.status})`);
+check(
+  refused(otherFile.status),
+  `private file: signature of another file refused (${otherFile.status})`,
+);
 const expired = await get(signedUrl.replace(/expires=\d+/, 'expires=1'));
 check(refused(expired.status), `private file: expired signature refused (${expired.status})`);
-for (const [key, format] of Object.entries(results.private.formats ?? {})) {
+for (const [key, format] of Object.entries<Json>(results.private.formats ?? {})) {
   const response = await get(unsigned(format.url));
-  check(refused(response.status), `private file: format "${key}" bare URL refused (${response.status})`);
+  check(
+    refused(response.status),
+    `private file: format "${key}" bare URL refused (${response.status})`,
+  );
 }
-const nestedListed = listed.results.find((f) => f.id === results.nested.id);
-for (const [key, format] of Object.entries(nestedListed?.formats ?? {})) {
+const nestedListed: Json = listed.results.find((f: Json) => f.id === results.nested.id);
+for (const [key, format] of Object.entries<Json>(nestedListed?.formats ?? {})) {
   const response = await get(format.url);
-  check(response.status === 200 && signedPattern.test(format.url), `nested private file: format "${key}" signed URL serves it (${response.status})`);
+  check(
+    response.status === 200 && signedPattern.test(format.url),
+    `nested private file: format "${key}" signed URL serves it (${response.status})`,
+  );
 }
 const publicFile = await get(results.public.url);
 check(publicFile.status === 200, `public file: plain URL serves it (${publicFile.status})`);
@@ -153,19 +202,27 @@ const both = await fetch(`${base}/upload`, {
   })(),
 });
 check(both.ok, 'a plain text file uploads (public route)');
-const plain = both.ok ? (await both.json())[0] : undefined;
+const plain: Json = both.ok ? ((await both.json()) as Json)[0] : undefined;
 
 for (const file of [...Object.values(results), plain].filter(Boolean)) {
-  const response = await fetch(`${base}/upload/files/${file.id}`, { method: 'DELETE', headers: auth });
+  const response = await fetch(`${base}/upload/files/${file.id}`, {
+    method: 'DELETE',
+    headers: auth,
+  });
   check(response.ok, `delete ${file.name}`);
-  const paths = [file.url, ...Object.values(file.formats ?? {}).map((f) => f.url)].map(diskPath);
-  check(paths.every((p) => !existsSync(p)), `${file.name}: original and ${paths.length - 1} formats removed from disk`);
+  const paths = [file.url, ...Object.values<Json>(file.formats ?? {}).map((f) => f.url)].map(
+    diskPath,
+  );
+  check(
+    paths.every((p) => !existsSync(p)),
+    `${file.name}: original and ${paths.length - 1} formats removed from disk`,
+  );
 }
 
 const removed = await fetch(`${base}/upload/actions/bulk-delete`, {
   method: 'POST',
   headers: { ...auth, 'content-type': 'application/json' },
-  body: JSON.stringify({ fileIds: [], folderIds: createdFolders.map((f) => f.id) }),
+  body: JSON.stringify({ fileIds: [], folderIds: createdFolders.map((f: Json) => f.id) }),
 });
 check(removed.ok, `remove the ${createdFolders.length} folders this run created`);
 

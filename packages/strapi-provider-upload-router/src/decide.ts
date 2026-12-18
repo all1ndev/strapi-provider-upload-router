@@ -62,14 +62,20 @@ export async function evaluateRoutes(
     const outcome = outcomes[index];
     if (outcome !== undefined) tests[route.name] = outcome;
   });
-  const decision = (
-    reason: RouteDecision['reason'],
-    route: string | undefined,
-    matched: readonly string[],
-    error?: string,
-  ): RouteDecision => Object.freeze({ route, reason, matched, tests, error });
+  const routed = (reason: 'match' | 'fallback', route: string): RouteDecision =>
+    Object.freeze({ route, reason, matched, tests, error: undefined });
+  const failed = (
+    reason: 'no-match' | 'several-matches' | 'test-threw',
+    error: string,
+  ): RouteDecision => Object.freeze({ route: undefined, reason, matched, tests, error });
 
   const name = displayName(file);
+  const matched = routes
+    .filter((route) => {
+      const outcome = tests[route.name];
+      return outcome !== undefined && 'result' in outcome && outcome.result === true;
+    })
+    .map((route) => route.name);
   const thrower = routes.find((route) => {
     const outcome = tests[route.name];
     return outcome !== undefined && 'threw' in outcome;
@@ -77,34 +83,19 @@ export async function evaluateRoutes(
   if (thrower !== undefined) {
     const outcome = tests[thrower.name];
     const message = outcome !== undefined && 'threw' in outcome ? outcome.threw : '';
-    return decision(
-      'test-threw',
-      undefined,
-      [],
-      `route "${thrower.name}": test() threw for "${name}": ${message}`,
-    );
+    return failed('test-threw', `route "${thrower.name}": test() threw for "${name}": ${message}`);
   }
-  const matched = routes
-    .filter((route) => {
-      const outcome = tests[route.name];
-      return outcome !== undefined && 'result' in outcome && outcome.result === true;
-    })
-    .map((route) => route.name);
   const [only, ...others] = matched;
-  if (only !== undefined && others.length === 0) return decision('match', only, matched);
+  if (only !== undefined && others.length === 0) return routed('match', only);
   if (only !== undefined) {
-    return decision(
+    return failed(
       'several-matches',
-      undefined,
-      matched,
       `"${name}" matched ${String(matched.length)} routes (${routeList(matched)}); exactly one is required.`,
     );
   }
-  if (fallback !== undefined) return decision('fallback', fallback, matched);
-  return decision(
+  if (fallback !== undefined) return routed('fallback', fallback);
+  return failed(
     'no-match',
-    undefined,
-    matched,
     `"${name}" matched no route (${routeList(routes.map((route) => route.name))}) and no "fallback" is configured; exactly one is required.`,
   );
 }

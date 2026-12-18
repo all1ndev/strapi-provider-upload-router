@@ -2,7 +2,7 @@
  * Releases the router: `pnpm release <version> [--dry-run]`.
  *
  * 1. Checks: on `main`, clean, same commit as `origin/main`; the version is valid, new on npm and
- *    has no tag yet; then `pnpm check:release`.
+ *    has no tag yet; then `pnpm check`.
  * 2. Commits the version bump.
  * 3. `pnpm publish` in this terminal. pnpm only offers npm's browser login ("Authenticate your
  *    account at: …") when it runs in an interactive terminal, so it inherits this one.
@@ -75,7 +75,7 @@ if (published.status === 0 && published.stdout.trim() === version) {
   fail(`${manifest.name}@${version} is already on npm.`);
 }
 
-if (!attached('pnpm', ['check:release'])) fail('pnpm check:release failed; nothing was changed.');
+if (!attached('pnpm', ['check'])) fail('pnpm check failed; nothing was changed.');
 
 // 2. Version commit. Only the `version` value changes, so the file keeps its formatting.
 const bumped = manifestText.replace(

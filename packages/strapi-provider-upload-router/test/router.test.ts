@@ -301,6 +301,31 @@ describe('image formats', () => {
     }
   });
 
+  test('a format follows its original, not an earlier format whose key its own ends in', async () => {
+    vi.stubGlobal('strapi', {
+      config: { get: () => ({ x_large: 1920, large: 1000 }) },
+      log: { error: vi.fn(), info: vi.fn() },
+    });
+    try {
+      const { router } = setup();
+      const before = original({ name: 'a.png', hash: 'a_0123456789' });
+      await strapiUpload(router, before);
+      const oldLarge = format('large', before);
+      await strapiUpload(router, oldLarge);
+      expect(readRouterMetadata(oldLarge)?.primary).toBe('public');
+
+      // Replaced by a file the tests send to the other route; x_large arrives before large.
+      const after = original({ name: 'a.pdf', ext: '.pdf', hash: before.hash });
+      await strapiReplace(router, after, stored(before));
+      const newXLarge = format('x_large', after);
+      await strapiUpload(router, newXLarge);
+      expect(readRouterMetadata(after)?.primary).toBe('private');
+      expect(readRouterMetadata(newXLarge)?.primary).toBe('private');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   test('a file without folderPath that is not a known format is routed by the tests', async () => {
     const { router, publicCalls } = setup();
     const file = original({ hash: 'loose_file_1' });

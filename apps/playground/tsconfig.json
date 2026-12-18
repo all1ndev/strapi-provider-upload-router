@@ -22,5 +22,15 @@
     "sourceMap": false
   },
   "include": ["./*.ts", "config/**/*.ts", "src/**/*.ts", "database/**/*.ts", "src/**/*.json"],
-  "exclude": ["node_modules/", "build/", "dist/", ".cache/", ".tmp/", ".strapi/", "src/admin/", "**/*.test.*", "src/plugins/**"]
+  "exclude": [
+    "node_modules/",
+    "build/",
+    "dist/",
+    ".cache/",
+    ".tmp/",
+    ".strapi/",
+    "src/admin/",
+    "**/*.test.*",
+    "src/plugins/**"
+  ]
 }

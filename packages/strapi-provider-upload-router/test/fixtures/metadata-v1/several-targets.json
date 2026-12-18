@@ -1,0 +1,36 @@
+{
+  "stored": {
+    "router": {
+      "v": 1,
+      "primary": "main",
+      "targets": {
+        "main": {
+          "provider_metadata": {
+            "key": "m"
+          }
+        },
+        "copy": {
+          "provider_metadata": {
+            "key": "c"
+          }
+        }
+      }
+    }
+  },
+  "read": {
+    "v": 1,
+    "primary": "main",
+    "targets": {
+      "main": {
+        "provider_metadata": {
+          "key": "m"
+        }
+      },
+      "copy": {
+        "provider_metadata": {
+          "key": "c"
+        }
+      }
+    }
+  }
+}

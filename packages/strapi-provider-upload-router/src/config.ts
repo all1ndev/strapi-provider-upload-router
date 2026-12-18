@@ -1,6 +1,12 @@
 import { type ChildRoute, initChild, isRecord, resolveInit } from './child.ts';
 import { routerError } from './errors.ts';
-import type { RouteActionOptions, RouteTest, RouterHooks } from './types.ts';
+import type {
+  AnyRoute,
+  RouteActionOptions,
+  RouterHooks,
+  RouterProviderOptions,
+  RouteTest,
+} from './types.ts';
 
 export const DEFAULT_FORMAT_ROUTE_TTL_MS: number = 10 * 60 * 1000;
 
@@ -26,29 +32,43 @@ export type RouterConfig = Omit<RouterOptions, 'routes'> & {
   readonly routes: ReadonlyMap<string, ChildRoute>;
 };
 
-const ACTION_OPTION_KEYS = new Set([
-  'upload',
-  'uploadStream',
-  'delete',
-  'getSignedUrl',
-  'replace',
-  'replaceStream',
-]);
-const OPTION_KEYS = new Set([
-  'routes',
-  'fallback',
-  'legacyRoute',
-  'formatRouteTtlMs',
-  'onRoute',
-  'onError',
-  'debug',
-]);
-const ROUTE_KEYS = new Set(['name', 'test', 'provider', 'providerOptions', 'actionOptions']);
+/**
+ * The keys of `value`. Each list below is checked against its option type: a key missing from the
+ * list, or one the type doesn't have, is a type error.
+ */
+function keySet(value: Readonly<Record<string, true>>): ReadonlySet<string> {
+  return new Set(Object.keys(value));
+}
+
+const ACTION_OPTION_KEYS = keySet({
+  upload: true,
+  uploadStream: true,
+  delete: true,
+  getSignedUrl: true,
+  replace: true,
+  replaceStream: true,
+} satisfies Record<keyof RouteActionOptions, true>);
+const OPTION_KEYS = keySet({
+  routes: true,
+  fallback: true,
+  legacyRoute: true,
+  formatRouteTtlMs: true,
+  onRoute: true,
+  onError: true,
+  debug: true,
+} satisfies Record<keyof RouterProviderOptions, true>);
+const ROUTE_KEYS = keySet({
+  name: true,
+  test: true,
+  provider: true,
+  providerOptions: true,
+  actionOptions: true,
+} satisfies Record<keyof AnyRoute, true>);
 
 function rejectUnknownKeys(
   where: string,
   value: Record<string, unknown>,
-  known: Set<string>,
+  known: ReadonlySet<string>,
 ): void {
   for (const key of Object.keys(value)) {
     if (!known.has(key)) {

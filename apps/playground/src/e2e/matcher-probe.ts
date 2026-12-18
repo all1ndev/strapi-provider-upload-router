@@ -20,7 +20,7 @@ import {
 } from '@all1ndev/strapi-provider-upload-router';
 
 /**
- * Every helper, as scripts/e2e-matchers.mjs expects them. The script uploads files whose expected
+ * Every helper, as scripts/e2e-matchers.mts expects them. The script uploads files whose expected
  * result for each of these it knows, and compares.
  */
 const probes: Readonly<Record<string, RouteTest>> = {

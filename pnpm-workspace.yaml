@@ -85,7 +85,6 @@ catalog:
   '@strapi/strapi': 5.66.0
   '@strapi/utils': 5.66.0
   '@strapi/types': 5.66.0
-  '@strapi/upload': 5.66.0
   '@strapi/provider-upload-local': 5.66.0
   '@strapi/database': 5.66.0
   '@strapi/plugin-cloud': 5.66.0
@@ -107,8 +106,8 @@ catalog:
   eslint-config-prettier: 10.2.0
 
 # ---------------------------------------------------------------------------
-# Targeted fixes for packages that break under the strict settings above.
-# Each one is explained in NOTES.md ("pnpm workarounds").
+# Targeted fixes for packages that break under the strict settings above,
+# each explained beside it.
 # ---------------------------------------------------------------------------
 packageExtensions:
   # @strapi/utils -> preferred-pm -> … -> @lazy-node/types-path -> ts-type, which has a

@@ -70,28 +70,10 @@ jobs:
       - name: Install (strict settings)
         run: pnpm install --frozen-lockfile
 
-      - name: Format
-        run: pnpm format:check
-
-      - name: Lint (cached)
-        if: github.event_name == 'pull_request'
-        run: pnpm lint
-
-      - name: Lint (uncached)
-        if: github.event_name != 'pull_request'
-        run: pnpm lint:nocache
-
-      - name: Type-check (tsc -b)
-        run: pnpm typecheck
-
-      - name: Test with coverage
-        run: pnpm vitest run --coverage
-
-      - name: Pack check
-        run: pnpm pack:check
-
-      - name: Build the playground (strapi build)
-        run: pnpm --filter playground build
+      # One script, the same one a developer runs: format, lint (uncached), tsc -b, tests with
+      # coverage, consistency, pack check, then `strapi build` of the playground.
+      - name: Check
+        run: pnpm check:ci
 
       - name: Upload coverage
         if: matrix.node == '24'
@@ -110,13 +92,6 @@ jobs:
     name: End-to-end (Node 24)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      STRAPI_TELEMETRY_DISABLED: 'true'
-      E2E_BASE_URL: http://127.0.0.1:1337
-      E2E_EMAIL: e2e@example.com
-    defaults:
-      run:
-        working-directory: apps/playground
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -147,73 +122,13 @@ jobs:
       - name: Install (strict settings)
         run: pnpm install --frozen-lockfile
 
-      - name: Build the router (tsc -b) and the playground (strapi build)
-        run: |
-          pnpm -w build
-          pnpm build
-
-      # Secrets are generated per run, never committed. The playground's .env is gitignored.
-      - name: Generate .env and a throwaway admin
-        run: |
-          secret() { openssl rand -base64 32; }
-          {
-            echo 'HOST=127.0.0.1'
-            echo 'PORT=1337'
-            echo "APP_KEYS=$(secret),$(secret)"
-            for key in API_TOKEN_SALT ADMIN_JWT_SECRET TRANSFER_TOKEN_SALT JWT_SECRET ENCRYPTION_KEY; do
-              echo "$key=$(secret)"
-            done
-          } > .env
-          # The runner context isn't available in job-level env, so the paths are set here.
-          mkdir -p "$RUNNER_TEMP/e2e"
-          {
-            echo "E2E_MATCHERS_LOG=$RUNNER_TEMP/e2e/matchers.jsonl"
-            echo "STRAPI_LOG=$RUNNER_TEMP/e2e/strapi.log"
-            echo "STRAPI_PID=$RUNNER_TEMP/e2e/strapi.pid"
-          } >> "$GITHUB_ENV"
-          password="E2e-$(openssl rand -hex 24)"
-          echo "::add-mask::$password"
-          echo "E2E_PASSWORD=$password" >> "$GITHUB_ENV"
-          test ! -e .tmp/data.db # fresh database
-          pnpm strapi admin:create-user --email "$E2E_EMAIL" --password "$password" --firstname E2E --lastname CI
-
-      - name: Start Strapi and wait for /_health
-        timeout-minutes: 3
-        run: |
-          # The bin shim execs node, so this PID is Strapi itself.
-          ./node_modules/.bin/strapi start > "$STRAPI_LOG" 2>&1 &
-          echo $! > "$STRAPI_PID"
-          until curl -fsS -o /dev/null "$E2E_BASE_URL/_health"; do
-            if ! kill -0 "$(cat "$STRAPI_PID")" 2>/dev/null; then
-              echo '::error::Strapi exited before it was ready'
-              tail -n 50 "$STRAPI_LOG"
-              exit 1
-            fi
-            sleep 1
-          done
-          echo "Strapi is ready after ${SECONDS}s"
-
-      - name: e2e.mjs (routing, formats, signed and private URLs)
-        timeout-minutes: 3
-        run: node scripts/e2e.mjs "$E2E_BASE_URL"
-
-      - name: e2e-matchers.mjs (every route-test helper)
-        if: success() || failure()
-        timeout-minutes: 3
-        run: node scripts/e2e-matchers.mjs "$E2E_BASE_URL"
-
-      - name: Stop Strapi
-        if: always()
-        run: |
-          [ -f "${STRAPI_PID:-}" ] || exit 0
-          pid=$(cat "$STRAPI_PID")
-          kill "$pid" 2>/dev/null || exit 0
-          for _ in $(seq 30); do
-            kill -0 "$pid" 2>/dev/null || exit 0
-            sleep 1
-          done
-          echo "::warning::Strapi did not stop within 30s, killing it"
-          kill -9 "$pid"
+      # Builds, then starts Strapi on a throwaway database with generated secrets and admin, runs
+      # e2e.mts and e2e-matchers.mts, and stops it: the same script as `pnpm e2e` locally.
+      - name: End-to-end (pnpm e2e)
+        env:
+          STRAPI_TELEMETRY_DISABLED: 'true'
+          E2E_ARTIFACTS: ${{ runner.temp }}/e2e
+        run: pnpm e2e
 
       - name: Upload the server log
         if: failure()

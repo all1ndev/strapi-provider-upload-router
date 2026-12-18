@@ -169,40 +169,54 @@ export type RouterProviderOptions = {
 } & RouterHooks;
 
 /**
- * How the router decided where a file goes: each route's test result, the matches, and the route
- * (or why there is none). `explainRoute()` returns it; `onRoute` receives it for originals.
+ * How the router decided where a file goes: each route's test result, the matches, and either the
+ * route or the error. `explainRoute()` returns it; `onRoute` receives it for originals.
  */
 export type RouteDecision = {
-  /** The route the file goes to; `undefined` when the upload would fail. */
-  readonly route: string | undefined;
-  /**
-   * `'match'`: exactly one test matched. `'fallback'`: none matched and `fallback` took it.
-   * `'no-match'`, `'several-matches'`, `'test-threw'`: the upload fails with `error`.
-   */
-  readonly reason: 'match' | 'fallback' | 'no-match' | 'several-matches' | 'test-threw';
   /** Names of the routes whose test returned `true`, in config order. */
   readonly matched: readonly string[];
   /** Each route's test outcome: what it returned (only a literal `true` matches), or what it threw. */
   readonly tests: Readonly<
     Record<string, { readonly result: unknown } | { readonly threw: string }>
   >;
-  /** The error message the router throws when `route` is `undefined`. */
-  readonly error: string | undefined;
-};
+} & (
+  | {
+      /** `'match'`: exactly one test matched. `'fallback'`: none matched and `fallback` took it. */
+      readonly reason: 'match' | 'fallback';
+      /** The route the file goes to. */
+      readonly route: string;
+      readonly error: undefined;
+    }
+  | {
+      /** Why the upload fails. */
+      readonly reason: 'no-match' | 'several-matches' | 'test-threw';
+      readonly route: undefined;
+      /** The error message the router throws. */
+      readonly error: string;
+    }
+);
 
 /** What `onRoute` receives each time the router decides where an uploaded file goes. */
 export type RouteEvent = {
   /** A frozen copy of the file, without its content (`buffer`, `stream` and `getStream`). */
   readonly file: Readonly<RouterFile>;
   readonly route: string;
-  /**
-   * `'match'` / `'fallback'`: an original, routed by the tests. `'format'`: an image format,
-   * following its original. `'restore'`: a format restored by `strapi import`/`transfer`.
-   */
-  readonly reason: 'match' | 'fallback' | 'format' | 'restore';
-  /** For originals: every test's outcome. */
-  readonly decision?: RouteDecision;
-};
+} & (
+  | {
+      /** An original, routed by the tests. */
+      readonly reason: 'match' | 'fallback';
+      /** Every test's outcome. */
+      readonly decision: Extract<RouteDecision, { readonly route: string }>;
+    }
+  | {
+      /**
+       * `'format'`: an image format, following its original. `'restore'`: a format restored by
+       * `strapi import`/`transfer`.
+       */
+      readonly reason: 'format' | 'restore';
+      readonly decision?: never;
+    }
+);
 
 /** What `onError` receives when a router action fails (the error is still thrown to Strapi). */
 export type RouterErrorEvent = {

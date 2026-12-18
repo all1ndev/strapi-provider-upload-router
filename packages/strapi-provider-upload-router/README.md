@@ -17,7 +17,7 @@ forking any provider.
 ## Requirements
 
 - **Strapi 5.65.0 or newer 5.x** (the peer range is `^5.65.0`), tested with **5.65.0** and
-  **5.66.0** (exact versions in the repo's
+  **5.66.0** (how each was verified is in the repo's
   [NOTES.md](https://github.com/all1ndev/strapi-provider-upload-router/blob/main/NOTES.md)). Older
   5.x releases were never tested.
 - **Node.js 24 or newer.** The package is **ESM only**. Strapi loads upload providers with
@@ -403,8 +403,7 @@ providerOptions: {
   (with `decision`, the same report `explainRoute()` returns), and `'format'` or `'restore'` for
   image formats following their original. Use it for audit logs or metrics.
 - **`onError`** runs when an upload, replace, delete, signed URL or size check fails, before the
-  error goes back to Strapi. `action` is `'upload' | 'replace' | 'delete' | 'getSignedUrl' |
-'checkFileSize'`, and `route` is the route the router had reached, if any. Strapi signs a file's
+  error goes back to Strapi. `action` is `'upload'`, `'replace'`, `'delete'`, `'getSignedUrl'` or `'checkFileSize'`, and `route` is the route the router had reached, if any. Strapi signs a file's
   URL before deleting it, so a file the router can't place fails as `getSignedUrl` first.
 - **`debug`**: `true` logs every routing decision and error through Strapi's logger at `info`
   level (`Upload router: "a.png" -> route "public" (test matched)`); a function receives each

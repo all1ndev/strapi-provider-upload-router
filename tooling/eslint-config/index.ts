@@ -11,6 +11,32 @@ export type Options = {
   readonly ignores?: readonly string[];
 };
 
+const noJsSpecifier = {
+  selector:
+    ':matches(ImportDeclaration, ExportAllDeclaration, ExportNamedDeclaration, ImportExpression) > Literal[value=/^\\.{1,2}\\/.*\\.(c|m)?js$/]',
+  message: 'Use a .ts extension for relative imports (tsc rewrites it to .js).',
+};
+
+const noTopLevelAwait = {
+  selector:
+    'AwaitExpression:not(:function AwaitExpression), ForOfStatement[await=true]:not(:function ForOfStatement)',
+  message:
+    'No top-level await: Strapi require()s the provider, and require(esm) rejects it (ERR_REQUIRE_ASYNC_MODULE).',
+};
+
+const noStrapiGlobalProperty = {
+  selector:
+    "MemberExpression[property.name='strapi'][object.name=/^(globalThis|global)$/], MemberExpression[property.name='strapi'][object.type='TSAsExpression'][object.expression.name=/^(globalThis|global)$/]",
+  message: 'Read the running Strapi instance through currentStrapi() in src/strapi.ts.',
+};
+
+const noStrapiRuntimeImport = {
+  group: ['@strapi/*'],
+  allowTypeImports: true,
+  message:
+    "Strapi's ESM builds are broken and a second copy beside the CommonJS one Strapi runs: load its runtime with require() in src/strapi.ts (createRequire); import only types from @strapi/*.",
+};
+
 /** The shared flat config: strict, type-aware, with Prettier last. */
 export function createConfig(options: Options): Linter.Config[] {
   return defineConfig(
@@ -30,29 +56,10 @@ export function createConfig(options: Options): Linter.Config[] {
         reportUnusedInlineConfigs: 'error',
       },
       rules: {
-        // `.ts` is the only form for relative imports; tsc rewrites them to `.js` in dist.
-        'no-restricted-syntax': [
-          'error',
-          {
-            selector:
-              ':matches(ImportDeclaration, ExportAllDeclaration, ExportNamedDeclaration, ImportExpression) > Literal[value=/^\\.{1,2}\\/.*\\.(c|m)?js$/]',
-            message: 'Use a .ts extension for relative imports (tsc rewrites it to .js).',
-          },
-        ],
-        // ESM-only packages must not import runtime values from @strapi/*: the `import` condition
-        // loads Strapi's broken ESM builds, a second copy beside the CommonJS one Strapi runs.
+        'no-restricted-syntax': ['error', noJsSpecifier],
         '@typescript-eslint/no-restricted-imports': [
           'error',
-          {
-            patterns: [
-              {
-                group: ['@strapi/*'],
-                allowTypeImports: true,
-                message:
-                  "Load Strapi's runtime with require() in src/strapi.ts (createRequire); import only types from @strapi/*.",
-              },
-            ],
-          },
+          { patterns: [noStrapiRuntimeImport] },
         ],
         '@typescript-eslint/consistent-type-imports': 'error',
         '@typescript-eslint/consistent-type-exports': [
@@ -119,30 +126,85 @@ export function createConfig(options: Options): Linter.Config[] {
       },
     },
     {
-      // Strapi loads providers with a synchronous require(); Node refuses an ESM graph with
-      // top-level await there (ERR_REQUIRE_ASYNC_MODULE).
       files: ['packages/*/src/**/*.ts'],
       rules: {
-        'no-restricted-syntax': [
+        'no-restricted-syntax': ['error', noJsSpecifier, noTopLevelAwait, noStrapiGlobalProperty],
+        'no-restricted-globals': [
           'error',
           {
-            selector:
-              ':matches(ImportDeclaration, ExportAllDeclaration, ExportNamedDeclaration, ImportExpression) > Literal[value=/^\\.{1,2}\\/.*\\.(c|m)?js$/]',
-            message: 'Use a .ts extension for relative imports (tsc rewrites it to .js).',
-          },
-          {
-            selector:
-              'AwaitExpression:not(:function AwaitExpression), ForOfStatement[await=true]:not(:function ForOfStatement)',
-            message:
-              'No top-level await: Strapi require()s the provider, and require(esm) rejects it (ERR_REQUIRE_ASYNC_MODULE).',
+            name: 'strapi',
+            message: 'Read the running Strapi instance through currentStrapi() in src/strapi.ts.',
           },
         ],
+        '@typescript-eslint/no-restricted-imports': [
+          'error',
+          {
+            paths: [
+              {
+                name: 'node:module',
+                message: 'Only src/strapi.ts loads CommonJS modules (createRequire).',
+              },
+            ],
+            patterns: [noStrapiRuntimeImport],
+          },
+        ],
+      },
+    },
+    {
+      files: ['packages/*/src/strapi.ts'],
+      rules: {
+        'no-restricted-syntax': ['error', noJsSpecifier, noTopLevelAwait],
+        'no-restricted-globals': 'off',
+        '@typescript-eslint/no-restricted-imports': [
+          'error',
+          { patterns: [noStrapiRuntimeImport] },
+        ],
+        'no-console': 'off',
       },
     },
     {
       // Scripts report on stdout and cast the JSON they parse.
       files: ['scripts/**/*.ts'],
       rules: { 'no-console': 'off', '@typescript-eslint/no-unsafe-type-assertion': 'off' },
+    },
+    {
+      // A Strapi app is CommonJS and imports Strapi like any app; what it must not do is reach
+      // into a workspace package's sources instead of the package.
+      files: ['apps/**/*.{ts,mts}'],
+      rules: {
+        '@typescript-eslint/no-restricted-imports': [
+          'error',
+          {
+            patterns: [
+              {
+                group: ['**/packages/*/src', '**/packages/*/src/**'],
+                message: 'Import the package by its name, as an app that installed it would.',
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      // Strapi's generated config asserts the env values it requires (`env('X')!`).
+      files: ['apps/*/config/**/*.ts'],
+      rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+    },
+    {
+      // End-to-end scripts report on stdout and read the untyped JSON of Strapi's HTTP APIs.
+      files: ['apps/*/scripts/**/*.mts'],
+      rules: {
+        'no-console': 'off',
+        '@typescript-eslint/no-explicit-any': 'off',
+        '@typescript-eslint/no-unsafe-assignment': 'off',
+        '@typescript-eslint/no-unsafe-member-access': 'off',
+        '@typescript-eslint/no-unsafe-call': 'off',
+        '@typescript-eslint/no-unsafe-argument': 'off',
+        '@typescript-eslint/no-unsafe-return': 'off',
+        '@typescript-eslint/no-unsafe-type-assertion': 'off',
+        '@typescript-eslint/restrict-template-expressions': 'off',
+        '@typescript-eslint/strict-boolean-expressions': 'off',
+      },
     },
     {
       // Tests build fake providers with empty methods, read methods off objects in assertions,

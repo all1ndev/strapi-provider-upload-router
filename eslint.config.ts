@@ -3,7 +3,9 @@ import { createConfig } from 'eslint-config';
 export default createConfig({
   tsconfigRootDir: import.meta.dirname,
   ignores: [
-    'apps/playground/**',
+    // What Strapi generates, and its scaffold's example files for customising the admin.
+    'apps/playground/{build,.strapi,.tmp,.cache,types,public}/**',
+    'apps/playground/src/admin/**',
     'coverage/**',
     // An empty `export {}` stub for TypeScript < 5.0 users, outside every tsconfig.
     'packages/strapi-provider-upload-router/ts-version-unsupported.d.ts',

@@ -1,0 +1,121 @@
+import type { Core, Providers } from '@strapi/types';
+export type Awaitable<T> = T | Promise<T>;
+export type ActionOptions = Providers.Upload.ActionOptions;
+export type CheckFileSizeOptions = Providers.Upload.CheckFileSizeOptions;
+export type UploadTimeFields = {
+        originalFilename?: string | undefined;
+        folder?: number | null | undefined;
+        folderPath?: string | undefined;
+        mainHash?: string | undefined;
+        [field: string]: unknown;
+};
+export type ProviderFile = Providers.Upload.ProviderFile & UploadTimeFields;
+export type StoredProviderFile = Providers.Upload.StoredProviderFile & UploadTimeFields;
+export type SignableProviderFile = Providers.Upload.SignableProviderFile & UploadTimeFields;
+export type RouterFile = Partial<Providers.Upload.ProviderFile> & {
+    hash: string;
+} & UploadTimeFields;
+export type UploadProviderInstance = Providers.Upload.Provider;
+export type UploadProviderModule<TOptions = never> = {
+    init(options: TOptions): UploadProviderInstance;
+} | {
+    default: {
+        init(options: TOptions): UploadProviderInstance;
+    };
+};
+export type ProviderOptionsOf<TModule> = TModule extends {
+    init(options: infer TOptions): UploadProviderInstance;
+} ? TOptions : TModule extends {
+    default: {
+        init(options: infer TOptions): UploadProviderInstance;
+    };
+} ? TOptions : never;
+export type RouteActionOptions = {
+    readonly upload?: ActionOptions | null;
+    readonly uploadStream?: ActionOptions | null;
+    readonly delete?: ActionOptions | null;
+    readonly getSignedUrl?: ActionOptions | null;
+        readonly replace?: ActionOptions | null;
+        readonly replaceStream?: ActionOptions | null;
+};
+export type RouteTestContext = {
+        readonly strapi: Core.Strapi;
+};
+export type RouteTest = (file: Readonly<RouterFile>, context: RouteTestContext) => boolean | Promise<boolean>;
+export type RouteBase<TModule> = {
+        readonly name: string;
+    readonly test: RouteTest;
+        readonly provider: TModule;
+    readonly actionOptions?: RouteActionOptions;
+};
+export type Route<TModule extends UploadProviderModule> = RouteBase<TModule> & (undefined extends ProviderOptionsOf<TModule> ? {
+        readonly providerOptions?: ProviderOptionsOf<TModule>;
+} : {
+        readonly providerOptions: ProviderOptionsOf<TModule>;
+});
+export type AnyRoute = RouteBase<UploadProviderModule> & {
+        readonly providerOptions?: unknown;
+};
+export type RouterProviderOptions = {
+    readonly routes: readonly AnyRoute[];
+        readonly fallback?: string;
+        readonly legacyRoute?: string;
+        readonly formatRouteTtlMs?: number;
+} & RouterHooks;
+export type RouteDecision = {
+        readonly matched: readonly string[];
+        readonly tests: Readonly<Record<string, {
+        readonly result: unknown;
+    } | {
+        readonly threw: string;
+    }>>;
+} & ({
+        readonly reason: 'match' | 'fallback';
+        readonly route: string;
+    readonly error: undefined;
+} | {
+        readonly reason: 'no-match' | 'several-matches' | 'test-threw';
+    readonly route: undefined;
+        readonly error: string;
+});
+export type RouteEvent = {
+        readonly file: Readonly<RouterFile>;
+    readonly route: string;
+} & ({
+        readonly reason: 'match' | 'fallback';
+        readonly decision: Extract<RouteDecision, {
+        readonly route: string;
+    }>;
+} | {
+        readonly reason: 'format' | 'restore';
+    readonly decision?: never;
+});
+export type RouterErrorEvent = {
+    readonly action: 'upload' | 'replace' | 'delete' | 'getSignedUrl' | 'checkFileSize';
+        readonly file: Readonly<RouterFile>;
+        readonly route: string | undefined;
+    readonly error: unknown;
+};
+export type RouterHooks = {
+        readonly onRoute?: (event: RouteEvent) => void | Promise<void>;
+        readonly onError?: (event: RouterErrorEvent) => void | Promise<void>;
+        readonly debug?: boolean | ((message: string) => void);
+};
+export type RouterMetadata = {
+    readonly v: 1;
+    readonly primary: string;
+    readonly targets: Readonly<Record<string, {
+        readonly provider_metadata: unknown;
+    }>>;
+};
+export type RouterProvider = {
+    upload(file: RouterFile): Promise<void>;
+    uploadStream(file: RouterFile): Promise<void>;
+        replaceStream?(newFile: RouterFile, oldFile: RouterFile): Promise<void>;
+    delete(file: RouterFile): Promise<void>;
+    checkFileSize(file: RouterFile, options?: CheckFileSizeOptions): Promise<void>;
+    getSignedUrl(file: RouterFile): Promise<{
+        url: string;
+    }>;
+    isPrivate(): Promise<boolean>;
+};

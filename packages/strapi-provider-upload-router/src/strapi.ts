@@ -24,3 +24,20 @@ export const strapiUtils: typeof StrapiUtils = require('@strapi/utils') as typeo
 export function currentStrapi(): Core.Strapi | undefined {
   return (globalThis as { strapi?: Core.Strapi }).strapi;
 }
+
+/** Strapi's logger, or the console outside Strapi (tests, scripts), where there is none. */
+export const log: {
+  readonly info: (message: string) => void;
+  readonly error: (message: string) => void;
+} = {
+  info(message) {
+    const strapi = currentStrapi();
+    if (strapi === undefined) console.info(message);
+    else strapi.log.info(message);
+  },
+  error(message) {
+    const strapi = currentStrapi();
+    if (strapi === undefined) console.error(message);
+    else strapi.log.error(message);
+  },
+};

@@ -1,0 +1,12 @@
+import type { Route, RouterProvider, RouterProviderOptions, UploadProviderModule } from './types.ts';
+export { and, byExt, byMime, byName, byRole, type ByRoleOptions, byUploader, forRelation, fromAdmin, fromContentApi, imageLargerThan, type ImageSize, inFolder, type InFolderOptions, largerThan, not, or, smallerThan, type Uploader, } from './matchers.ts';
+export { explainRoute } from './decide.ts';
+export { readRouterMetadata } from './metadata.ts';
+export { migrateLegacyFiles, type MigrateLegacyFilesOptions, type MigrateLegacyFilesReport, } from './migrate.ts';
+export type { ActionOptions, AnyRoute, Awaitable, CheckFileSizeOptions, ProviderFile, ProviderOptionsOf, Route, RouteActionOptions, RouteDecision, RouteEvent, RouterErrorEvent, RouterHooks, RouteBase, RouterMetadata, RouterProvider, RouterFile, RouterProviderOptions, RouteTest, RouteTestContext, SignableProviderFile, StoredProviderFile, UploadProviderInstance, UploadTimeFields, UploadProviderModule, } from './types.ts';
+export declare function init(options: RouterProviderOptions): RouterProvider;
+export declare function defineRoute<const TModule extends UploadProviderModule>(route: Route<TModule>): Route<TModule>;
+declare const routerModule: {
+    readonly init: typeof init;
+};
+export default routerModule;
