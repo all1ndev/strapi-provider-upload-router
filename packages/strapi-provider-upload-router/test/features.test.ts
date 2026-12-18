@@ -84,7 +84,7 @@ describe('explainRoute', () => {
     });
   });
 
-  test('only a literal true matches, as in the router', async () => {
+  test('a test that returns anything but true or false is reported as having thrown', async () => {
     const truthy = options({
       routes: options().routes.map((route) => ({
         ...route,
@@ -93,8 +93,11 @@ describe('explainRoute', () => {
       fallback: 'public',
     });
     expect(await explainRoute(truthy, {})).toMatchObject({
-      reason: 'fallback',
-      tests: { private: { result: 'yes' } },
+      reason: 'test-threw',
+      route: undefined,
+      tests: {
+        private: { threw: 'test() must return true or false, not "yes" (a string).' },
+      },
     });
   });
 

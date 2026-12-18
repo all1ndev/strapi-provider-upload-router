@@ -181,13 +181,15 @@ describe('routing originals', () => {
     );
   });
 
-  test('only a literal true counts as a match', async () => {
-    const { router, publicCalls } = setup({
+  test('a test that returns anything but true or false fails the upload', async () => {
+    const { router, privateCalls, publicCalls } = setup({
       privateTest: () => 'yes' as unknown as boolean,
       publicTest: () => true,
     });
-    await strapiUpload(router, original());
-    expect(publicCalls).toHaveLength(1);
+    await expect(strapiUpload(router, original({ name: 'z.png' }))).rejects.toThrow(
+      'Upload router: route "private": test() threw for "z.png": test() must return true or false, not "yes" (a string).',
+    );
+    expect([...privateCalls, ...publicCalls]).toHaveLength(0);
   });
 
   test('a file with no name is named by its hash in errors', async () => {

@@ -119,7 +119,7 @@ two independent instances.
 | Option            | Required                | Description                                                                                                                                                                    |
 | ----------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `name`            | yes                     | Unique, non-empty. Stored with every file, so **don't rename a route that has files**.                                                                                         |
-| `test`            | yes                     | `(file, { strapi }) => boolean`, or a promise of one. Only a literal `true` takes the file. See [Writing tests](#writing-tests).                                               |
+| `test`            | yes                     | `(file, { strapi }) => boolean`, or a promise of one. Anything but `true` or `false` fails the upload. See [Writing tests](#writing-tests).                                    |
 | `provider`        | yes                     | The imported provider module.                                                                                                                                                  |
 | `providerOptions` | depends on the provider | Passed to the provider's `init()`.                                                                                                                                             |
 | `actionOptions`   | no                      | `{ upload, uploadStream, delete, getSignedUrl, replace, replaceStream }`, passed to that route's provider like Strapi's own `actionOptions`. A `null` entry counts as missing. |
@@ -141,6 +141,10 @@ When a file is uploaded, the router runs **every** route's `test` (concurrently;
   `Upload router: "report.pdf" matched 2 routes (private, documents); exactly one is required.`
 - **No match:** the file goes to `fallback` if you set one, otherwise the upload fails with a
   similar message.
+- **A test that throws, or returns anything but `true` or `false`** (`undefined`, `'yes'`, `1`), fails
+  the upload with the route's name and the test's error. A JavaScript config can't rely on
+  TypeScript to catch a test that forgot its `return`, and counting it as a miss would let
+  `not()` turn it into a match.
 
 Errors are Strapi `ApplicationError`s, so the admin shows the message instead of a generic 500.
 Content API clients (`/api/upload`) get only
@@ -227,8 +231,8 @@ combine.
 | `or(a, b, …)`                          | Files any test matches. Stops at the first match.                                                               |
 | `not(a)`                               | Files the test doesn't match.                                                                                   |
 
-Like the router, the combinators count only a literal `true` as a match. Helpers check their
-arguments when your config loads, so `byMime('pdf')` fails at startup, not on the first upload.
+Like the router, the combinators fail when a test inside them returns anything but `true` or
+`false`. Helpers check their arguments when your config loads, so `byMime('pdf')` fails at startup, not on the first upload.
 
 Some combinations:
 
@@ -267,9 +271,16 @@ level, and optionally a wildcard as the last segment:
 creates later (say `/private/reports`) don't match, and with a `not(…)` public route they go to
 the public bucket.
 
-**`not(inFolder(…))` fails open.** If someone renames or deletes the `private` folder, nothing
-matches it, and every new upload goes to the public route, including the ones meant to be private.
-To fail closed instead, name what is public and let everything else fall to the private route:
+**A missing folder fails the upload.** If the folder doesn't exist (someone renamed or deleted it,
+or it was never created), `inFolder()` throws for every file uploaded into a folder, and those
+uploads fail with a message naming the pattern; `not(inFolder(…))` fails too instead of matching.
+Admin uploads at the root never look the folder up and are routed as usual; Content API uploads
+land in Strapi's `API Uploads` folder, so they fail too. Create the folder again, or
+change the pattern, and the next upload works (also with `cacheMs`: a missing folder isn't cached).
+
+**Uploads at the root are outside every folder.** With `not(inFolder('/private/**'))` they go to
+the public route. To keep everything private unless it is in a public folder, name what is public
+and let everything else fall to the private route:
 
 ```ts
 routes: [
@@ -279,7 +290,7 @@ routes: [
 fallback: 'private', // anything not in /public, including uploads at the root
 ```
 
-Which one fits depends on whether a misplaced file should end up readable or unreachable.
+Which one fits depends on whether a file uploaded without a folder should be public or private.
 
 - Names start at the top of the Media Library: a folder named `private` inside another folder
   doesn't match `'/private/**'`; write `'/docs/private/**'` for that one.
@@ -298,12 +309,12 @@ Which one fits depends on whether a misplaced file should end up readable or unr
   folder together with its parent, `'/private/**'`, and goes to the other route. Until you upgrade,
   don't move folders inside the private area, or check uploads with
   [`explainRoute()`](#checking-a-config-explainroute) after a move.
-- **Renaming or deleting the folder** turns the rule off: nothing matches until a folder with that
-  name exists again. Files already stored stay where they are.
+- **Renaming or deleting the folder** fails uploads into folders until a folder with that name
+  exists again (see above). Files already stored stay where they are.
 - **Caching across uploads (`cacheMs`).** By default every upload queries the folders table again
   (one small query per name in the path). `inFolder('/private/**', { cacheMs: 60_000 })` reuses the
   answer for a minute instead. Renaming, moving, deleting or creating the folder then takes up to
-  that long to affect routing. Concurrent uploads share one query, and a failed query isn't kept.
+  that long to affect routing. Concurrent uploads share one query, and neither a failed query nor a missing folder is kept.
   Each `inFolder()` call has its own cache, so build the test once and reuse it:
 
   ```ts
@@ -316,8 +327,9 @@ What to know before relying on it:
 - **Routing happens only at upload.** Moving an existing file into `private` (drag and drop, or
   "Move") only changes its folder in the database; the file stays in the public bucket with its
   public URL. To make a file private, upload it into the folder.
-- Uploads from the REST API go into a folder only when the request sets `fileInfo.folder`;
-  without it they land at the root and match no folder.
+- Content API uploads (`/api/upload`) without a folder land in Strapi's top-level `API Uploads`
+  folder (checked on Strapi 5.66.0), not at the root: `inFolder('/private/**')` doesn't match them,
+  but they do look the folder up, so while `private` is missing they fail too.
 
 ### `forRelation()`
 

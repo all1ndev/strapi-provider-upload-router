@@ -119,9 +119,18 @@ describe('inFolder', () => {
     expect(await run(inFolder('/private/*'), unrelated)).toBe(false);
   });
 
-  test('a folder that does not exist matches nothing', async () => {
-    expect(await matches('/missing/**')).toEqual([]);
-    expect(await matches('/private/missing')).toEqual([]);
+  test('a folder that does not exist throws for files in folders, not for files at the root', async () => {
+    await expect(run(inFolder('/missing/**'), fileIn(1))).rejects.toThrow(
+      'inFolder("/missing/**"): the Media Library has no folder "/missing" (names from the top). Create it, or change the pattern.',
+    );
+    await expect(run(inFolder('/private/missing'), fileIn(3))).rejects.toThrow(
+      /no folder "\/private\/missing"/,
+    );
+    expect(await run(inFolder('/missing/**'), fileIn(null))).toBe(false);
+  });
+
+  test('not() of a missing folder fails too, instead of matching every file', async () => {
+    await expect(run(not(inFolder('/missing/**')), fileIn(1))).rejects.toThrow(/no folder/);
   });
 
   test('files without a folderPath (plugins, data transfer) do not match and skip the lookup', async () => {
@@ -226,12 +235,12 @@ describe('inFolder cacheMs', () => {
     expect(state.queries).toBe(1);
 
     vi.setSystemTime(60_000);
-    expect(await upload(test, ctx)).toBe(false); // looked up again: renamed
+    await expect(upload(test, ctx)).rejects.toThrow(/no folder/); // looked up again: renamed
     expect(state.queries).toBe(2);
 
-    state.name = 'private'; // a missing folder is cached too
-    expect(await upload(test, ctx)).toBe(false);
-    expect(state.queries).toBe(2);
+    state.name = 'private'; // a missing folder isn't cached: creating it works at once
+    expect(await upload(test, ctx)).toBe(true);
+    expect(state.queries).toBe(3);
   });
 
   test('concurrent uploads share one query', async () => {
@@ -399,7 +408,7 @@ describe('and / or / not', () => {
   const yes: RouteTest = () => true;
   const no: RouteTest = () => false;
   const asyncYes: RouteTest = () => Promise.resolve(true);
-  // JavaScript tests can return anything; only a literal true counts.
+  // JavaScript tests can return anything; anything but true or false is an error.
   const truthy = (() => 'yes') as unknown as RouteTest;
 
   test('and matches when every test does, and stops at the first miss', async () => {
@@ -407,20 +416,28 @@ describe('and / or / not', () => {
     expect(await run(and(yes, asyncYes), original())).toBe(true);
     expect(await run(and(yes, no, later), original())).toBe(false);
     expect(later).not.toHaveBeenCalled();
-    expect(await run(and(yes, truthy), original())).toBe(false);
+    await expect(run(and(yes, truthy), original())).rejects.toThrow(
+      new TypeError('a test inside and() must return true or false, not "yes" (a string).'),
+    );
   });
 
   test('or matches when any test does, and stops at the first match', async () => {
     const later = vi.fn(no);
     expect(await run(or(no, asyncYes, later), original())).toBe(true);
     expect(later).not.toHaveBeenCalled();
-    expect(await run(or(no, truthy), original())).toBe(false);
+    await expect(run(or(no, truthy), original())).rejects.toThrow(
+      'a test inside or() must return true or false, not "yes" (a string).',
+    );
   });
 
-  test('not inverts, treating anything but true as a miss', async () => {
+  test('not inverts, and fails on anything but true or false instead of matching', async () => {
     expect(await run(not(yes), original())).toBe(false);
     expect(await run(not(no), original())).toBe(true);
-    expect(await run(not(truthy), original())).toBe(true);
+    await expect(run(not(truthy), original())).rejects.toThrow(
+      'the test inside not() must return true or false, not "yes" (a string).',
+    );
+    const undefinedTest = (() => undefined) as unknown as RouteTest;
+    await expect(run(not(undefinedTest), original())).rejects.toThrow(/not undefined\./);
   });
 
   test('combinators pass the context through', async () => {
@@ -642,7 +659,7 @@ describe('uploader helpers', () => {
     );
   });
 
-  test('byUploader gets the API, strategy and user, and only a literal true matches', async () => {
+  test('byUploader gets the API, strategy and user, and its function must return a boolean', async () => {
     const seen: Uploader[] = [];
     const test = byUploader((uploader) => {
       seen.push(uploader);
@@ -655,7 +672,9 @@ describe('uploader helpers', () => {
       { api: 'admin', strategy: 'admin', user: editor },
     ]);
     const truthy = byUploader(() => 'yes' as unknown as boolean);
-    expect(await check(truthy, requestTo('admin'))).toBe(false);
+    await expect(check(truthy, requestTo('admin'))).rejects.toThrow(
+      'byUploader()\'s function must return true or false, not "yes" (a string).',
+    );
   });
 
   test('byUploader is not called outside a request', async () => {

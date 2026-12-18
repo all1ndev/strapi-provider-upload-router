@@ -2,6 +2,7 @@ import type { Core } from '@strapi/types';
 
 import { isRecord } from './child.ts';
 import { routerError } from './errors.ts';
+import { checkResult } from './test-result.ts';
 import type { RouterFile, RouteTest, RouteTestContext } from './types.ts';
 
 const FOLDER_UID = 'plugin::upload.folder';
@@ -121,7 +122,8 @@ function folderPathFor(
 
 /**
  * A folder lookup that reuses its answer for `cacheMs` across uploads (0: never). Concurrent
- * uploads share one query; a failed query isn't kept.
+ * uploads share one query. A failed query isn't kept, and neither is a missing folder, so creating
+ * it takes effect on the next upload.
  */
 function cachedLookup(
   names: readonly string[],
@@ -134,9 +136,12 @@ function cachedLookup(
     if (cached !== undefined && now < cached.expires) return cached.path;
     const entry = { path: lookupFolderPath(context.strapi, names), expires: now + cacheMs };
     cached = entry;
-    entry.path.catch(() => {
+    const forget = (): void => {
       if (cached === entry) cached = undefined;
-    });
+    };
+    entry.path.then((path) => {
+      if (path === null) forget();
+    }, forget);
     return entry.path;
   };
 }
@@ -160,7 +165,10 @@ export type InFolderOptions = {
  *   so files in subfolders created later still match.
  *
  * The folder is looked up when a file is uploaded (or at most every `cacheMs`), so renaming or
- * moving folders takes effect without a restart. If the folder doesn't exist, nothing matches.
+ * moving folders takes effect without a restart. If the folder doesn't exist, the test throws for
+ * every file uploaded into a folder, which fails those uploads: a renamed or deleted private folder
+ * must not quietly send files to the other route. Uploads at the root never look the folder up
+ * (Content API uploads land in Strapi's "API Uploads" folder, so they do).
  * Moving a stored file into the folder later doesn't move it between providers: routing happens
  * only at upload.
  */
@@ -178,7 +186,12 @@ export function inFolder(pattern: string, options: InFolderOptions = {}): RouteT
     const { folderPath } = file;
     if (typeof folderPath !== 'string' || folderPath === '/') return false;
     const path = await folderPathFor(file, key, () => lookup(context));
-    return path !== null && inScope(folderPath, path, scope);
+    if (path === null) {
+      throw new Error(
+        `inFolder(${JSON.stringify(pattern)}): the Media Library has no folder "/${key}" (names from the top). Create it, or change the pattern.`,
+      );
+    }
+    return inScope(folderPath, path, scope);
   };
 }
 
@@ -349,11 +362,6 @@ function describeValue(value: unknown): string {
   return typeof value === 'string' ? JSON.stringify(value) : String(value);
 }
 
-/** Only a literal `true` counts as a match, as in the router (JS tests may return anything). */
-function matched(result: unknown): boolean {
-  return result === true;
-}
-
 function checkTests(name: string, tests: readonly RouteTest[]): void {
   if (tests.length === 0) throw routerError(`${name}() needs at least one test.`);
   if (tests.some((test) => typeof test !== 'function')) {
@@ -366,7 +374,7 @@ export function and(...tests: readonly RouteTest[]): RouteTest {
   checkTests('and', tests);
   return async (file, context) => {
     for (const test of tests) {
-      if (!matched(await test(file, context))) return false;
+      if (!checkResult(await test(file, context), 'a test inside and()')) return false;
     }
     return true;
   };
@@ -377,16 +385,16 @@ export function or(...tests: readonly RouteTest[]): RouteTest {
   checkTests('or', tests);
   return async (file, context) => {
     for (const test of tests) {
-      if (matched(await test(file, context))) return true;
+      if (checkResult(await test(file, context), 'a test inside or()')) return true;
     }
     return false;
   };
 }
 
-/** Matches when the test doesn't (anything but a literal `true`, like the router's own rule). */
+/** Matches when the test doesn't. */
 export function not(test: RouteTest): RouteTest {
   checkTests('not', [test]);
-  return async (file, context) => !matched(await test(file, context));
+  return async (file, context) => !checkResult(await test(file, context), 'the test inside not()');
 }
 
 /** Who uploaded a file, read from the HTTP request that triggered the upload. */
@@ -546,6 +554,8 @@ export function byUploader(
   }
   return async (file, { strapi }) => {
     const uploader = uploaderOf(strapi);
-    return uploader !== undefined && matched(await test(uploader, file));
+    return (
+      uploader !== undefined && checkResult(await test(uploader, file), "byUploader()'s function")
+    );
   };
 }

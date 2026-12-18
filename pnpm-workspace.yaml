@@ -87,7 +87,6 @@ catalog:
   '@strapi/types': 5.66.0
   '@strapi/provider-upload-local': 5.66.0
   '@strapi/database': 5.66.0
-  '@strapi/plugin-cloud': 5.66.0
   '@strapi/plugin-users-permissions': 5.66.0
   better-sqlite3: 12.11.1
   react: 18.3.1
@@ -159,16 +158,13 @@ packageExtensions:
   # cycle: @strapi/strapi depends on @strapi/core). A peer, so it links the app's own copy.
   # It also finds the app's plugins with require('<dep>/package.json') from its own location
   # (get-enabled-plugins.js:84-91) and silently skips any it can't resolve, so the playground's
-  # users-permissions and cloud plugins never loaded. Optional peers link the app's copies.
+  # users-permissions plugin never loaded. An optional peer links the app's copy.
   '@strapi/core@5':
     peerDependencies:
       '@strapi/strapi': 5.66.0
       '@strapi/plugin-users-permissions': 5.66.0
-      '@strapi/plugin-cloud': 5.66.0
     peerDependenciesMeta:
       '@strapi/plugin-users-permissions':
-        optional: true
-      '@strapi/plugin-cloud':
         optional: true
   # Strapi require()s the upload provider from @strapi/upload's own location
   # (packages/core/upload/server/src/register.ts:80-95). With the global virtual store that
