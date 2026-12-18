@@ -1,0 +1,23 @@
+import type { Core } from '@strapi/types';
+export type FindMisroutedFilesOptions = {
+        readonly batchSize?: number;
+};
+export type StoredFileRef = {
+    readonly id: number;
+    readonly name: string;
+        readonly folderPath: string | undefined;
+        readonly stored: string;
+};
+export type MisroutedFilesReport = {
+        readonly checked: number;
+        readonly misrouted: readonly (StoredFileRef & {
+        readonly current: string;
+    })[];
+        readonly unknown: readonly (StoredFileRef & {
+        readonly reason: string;
+    })[];
+        readonly failed: readonly (StoredFileRef & {
+        readonly error: string;
+    })[];
+};
+export declare function findMisroutedFiles(strapi: Core.Strapi, options?: FindMisroutedFilesOptions): Promise<MisroutedFilesReport>;

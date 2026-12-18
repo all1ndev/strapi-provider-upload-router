@@ -602,6 +602,32 @@ console.log(await reportStoredRoutes(strapi));
 - `withoutMetadata` counts router rows without router metadata (handed over by hand). They go to
   `route`; when it is `undefined` (no `legacyRoute` or `fallback`), deleting or signing them fails.
 
+## Files on the wrong route: `findMisroutedFiles()`
+
+Routing happens only at upload. A file moved into the private folder afterwards stays in the
+public bucket, and changing the rules doesn't move files stored under the old ones.
+`findMisroutedFiles()` re-runs the current route tests on every stored original, with its
+current folder, and lists the files whose stored route differs. It only reads; moving a file is
+up to you (download it, upload it again into the right folder, delete the old one):
+
+```js
+const { checked, misrouted, unknown, failed } = await findMisroutedFiles(strapi);
+// misrouted: [{ id: 42, name: 'payroll.pdf', folderPath: '/1', stored: 'public', current: 'private' }]
+```
+
+- **`unknown`**: files whose decision needs a test that reads the upload request (`fromAdmin()`,
+  `fromContentApi()`, `byRole()`, `byUploader()`, `forRelation()`). A stored file no longer has
+  that request, so these files are listed with the reason instead of guessed. Since every route's
+  test runs, a config that uses one of these anywhere makes every file `unknown`. Tests you write
+  yourself that read the request see none, as in a script.
+- **`failed`**: files no current route would take, with the router's error (no match, several
+  matches, or a test that threw, such as `inFolder()` for a missing folder).
+- Tests get the stored row's fields: `name`, `hash`, `ext`, `mime`, `size` (kilobytes, so
+  `largerThan()` works to the kilobyte), `width`, `height`, `url`, `folderPath` and
+  `provider_metadata`. Image formats aren't checked: they follow their original.
+
+It pages through the files table in batches (`batchSize`, default 100).
+
 ## Renaming a route: `renameRoute()`
 
 Every stored file names its route, so renaming a route in the config alone strands its files.
@@ -711,9 +737,9 @@ These are **ideas, not commitments**. If one would help you, or you have a bette
   when several routes match.
 - **First match wins (`strategy: 'first'`).** Check routes in order and use the first match instead
   of throwing when more than one matches.
-- **Moving files between routes.** A script or admin action that re-runs the tests on existing
-  files and copies them to the right route, for example after the rules change or when making a
-  folder private.
+- **Moving files between routes.** A script or admin action that copies the files
+  [`findMisroutedFiles()`](#files-on-the-wrong-route-findmisroutedfiles) lists to the route they
+  belong to, for example after the rules change or when making a folder private.
 - **Routing by content type or field for admin uploads.** [`forRelation()`](#forrelation) covers
   uploads that name their entry; files uploaded in the Content Manager are linked only when the
   entry is saved, after upload.

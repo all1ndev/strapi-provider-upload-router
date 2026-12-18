@@ -1,5 +1,6 @@
 import { routerError } from '../errors.ts';
 import { describeArgument, isRecord } from '../guards.ts';
+import { failOnReplay } from '../replay.ts';
 import { type Uploader, uploaderOf } from '../strapi/request.ts';
 import { checkResult } from '../test-result.ts';
 import type { RouterFile, RouteTest } from '../types.ts';
@@ -18,7 +19,10 @@ function checkNoArguments(name: string, args: readonly unknown[]): void {
  */
 export function fromAdmin(...args: readonly never[]): RouteTest {
   checkNoArguments('fromAdmin', args);
-  return (_file, { strapi }) => uploaderOf(strapi)?.api === 'admin';
+  return (_file, context) => {
+    failOnReplay(context, 'fromAdmin()');
+    return uploaderOf(context.strapi)?.api === 'admin';
+  };
 }
 
 /**
@@ -28,7 +32,10 @@ export function fromAdmin(...args: readonly never[]): RouteTest {
  */
 export function fromContentApi(...args: readonly never[]): RouteTest {
   checkNoArguments('fromContentApi', args);
-  return (_file, { strapi }) => uploaderOf(strapi)?.api === 'content-api';
+  return (_file, context) => {
+    failOnReplay(context, 'fromContentApi()');
+    return uploaderOf(context.strapi)?.api === 'content-api';
+  };
 }
 
 /** The roles `byRole()` matches, per kind of user. */
@@ -90,8 +97,9 @@ export function byRole(roles: ByRoleOptions): RouteTest {
   if (admin.size === 0 && usersPermissions.size === 0) {
     throw routerError('byRole() needs at least one role.');
   }
-  return (_file, { strapi }) => {
-    const uploader = uploaderOf(strapi);
+  return (_file, context) => {
+    failOnReplay(context, 'byRole()');
+    const uploader = uploaderOf(context.strapi);
     const user = uploader?.user;
     if (user === undefined) return false;
     if (uploader?.strategy === 'admin') {
@@ -121,8 +129,9 @@ export function byUploader(
   if (typeof test !== 'function') {
     throw routerError('byUploader() needs a function (uploader, file) => boolean.');
   }
-  return async (file, { strapi }) => {
-    const uploader = uploaderOf(strapi);
+  return async (file, context) => {
+    failOnReplay(context, 'byUploader()');
+    const uploader = uploaderOf(context.strapi);
     return (
       uploader !== undefined && checkResult(await test(uploader, file), "byUploader()'s function")
     );
