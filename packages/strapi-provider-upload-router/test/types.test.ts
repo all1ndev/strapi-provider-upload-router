@@ -3,6 +3,7 @@ import { describe, expectTypeOf, test } from 'vitest';
 
 import {
   defineRoute,
+  defineRouter,
   init,
   type AnyRoute,
   type ProviderOptionsOf,
@@ -135,5 +136,18 @@ describe('exported config types (checked by tsc -b)', () => {
     expectTypeOf<
       Extract<RouteEvent, { decision: object }>['decision']['route']
     >().toEqualTypeOf<string>();
+  });
+
+  test('defineRouter checks fallback and legacyRoute against the route names', () => {
+    const routes = [
+      defineRoute({ name: 'public', test: () => true, provider: noOptions }),
+      { name: 'private', test: () => false, provider: noOptions },
+    ] as const;
+    expectTypeOf(routes[0].name).toEqualTypeOf<'public'>();
+    defineRouter({ routes, fallback: 'public', legacyRoute: 'private' });
+    type Options = Parameters<typeof defineRouter<typeof routes>>[0];
+    expectTypeOf<{ routes: typeof routes; fallback: 'publik' }>().not.toExtend<Options>();
+    expectTypeOf<{ routes: typeof routes; legacyRoute: 'archive' }>().not.toExtend<Options>();
+    expectTypeOf(defineRouter({ routes })).toEqualTypeOf<RouterProviderOptions>();
   });
 });

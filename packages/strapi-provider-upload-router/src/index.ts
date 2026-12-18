@@ -1,5 +1,6 @@
 import { createRouter } from './router.ts';
 import type {
+  AnyRoute,
   Route,
   RouterProvider,
   RouterProviderOptions,
@@ -71,16 +72,34 @@ export function init(options: RouterProviderOptions): RouterProvider {
 
 /**
  * Declares one route with its `providerOptions` checked against the provider module's `init()`
- * parameter. Returns the route unchanged.
+ * parameter, keeping its name as a literal type for `defineRouter()`. Returns the route unchanged.
  *
  * @example
  * import awsS3 from '@strapi/provider-upload-aws-s3';
  * defineRoute({ name: 'private', test: () => true, provider: awsS3, providerOptions: { s3Options: {…} } });
  */
-export function defineRoute<const TModule extends UploadProviderModule>(
-  route: Route<TModule>,
-): Route<TModule> {
+export function defineRoute<
+  const TModule extends UploadProviderModule,
+  const TName extends string = string,
+>(route: Route<TModule> & { readonly name: TName }): Route<TModule> & { readonly name: TName } {
   return route;
+}
+
+/**
+ * Declares the router's `providerOptions` with `fallback` and `legacyRoute` checked against the
+ * route names, so a typo fails type-checking instead of startup. Returns the options unchanged.
+ *
+ * @example
+ * defineRouter({ routes: [defineRoute({ name: 'public', … }), defineRoute({ name: 'private', … })], fallback: 'public' });
+ */
+export function defineRouter<const TRoutes extends readonly AnyRoute[]>(
+  options: RouterProviderOptions & {
+    readonly routes: TRoutes;
+    readonly fallback?: TRoutes[number]['name'];
+    readonly legacyRoute?: TRoutes[number]['name'];
+  },
+): RouterProviderOptions {
+  return options;
 }
 
 /** Strapi reads `init` from the module; `default` is there for tools that read the default export. */

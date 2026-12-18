@@ -23,6 +23,7 @@ const UID = 'api::e2e-entry.e2e-entry';
 const NOT_HELPERS = new Set([
   'default',
   'defineRoute',
+  'defineRouter',
   'explainRoute',
   'init',
   'migrateLegacyFiles',
