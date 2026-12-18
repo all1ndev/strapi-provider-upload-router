@@ -36,6 +36,12 @@ export {
 export { explainRoute } from './decide.ts';
 export { ensureFolder, type EnsureFolderReport } from './ensure-folder.ts';
 export { readRouterMetadata } from './metadata.ts';
+export {
+  findMisroutedFiles,
+  type FindMisroutedFilesOptions,
+  type MisroutedFilesReport,
+  type StoredFileRef,
+} from './misrouted.ts';
 export { renameRoute, type RenameRouteOptions, type RenameRouteReport } from './rename-route.ts';
 export {
   reportStoredRoutes,

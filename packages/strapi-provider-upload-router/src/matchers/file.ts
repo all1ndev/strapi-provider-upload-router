@@ -1,5 +1,6 @@
 import { routerError } from '../errors.ts';
 import { describeArgument, isRecord } from '../guards.ts';
+import { failOnReplay } from '../replay.ts';
 import type { RouterFile, RouteTest } from '../types.ts';
 
 /**
@@ -150,7 +151,8 @@ export function forRelation(uid: string, field?: string): RouteTest {
       `forRelation(${JSON.stringify(uid)}): the field must be a field name such as 'attachments'.`,
     );
   }
-  return (file) => {
+  return (file, context) => {
+    failOnReplay(context, 'forRelation()');
     const related = file['related'];
     return (
       Array.isArray(related) &&

@@ -158,3 +158,25 @@ export async function readRows(db: Database): Promise<FileRow[]> {
 export function storedBy(route: string, child: unknown = null): unknown {
   return { router: { v: 1, primary: route, targets: { [route]: { provider_metadata: child } } } };
 }
+
+/**
+ * The files table of `db`, plus a Media Library with these top-level folders (by name): folder
+ * `n` (from 1) has path `/n`. The files table holds files only, so folder lookups are answered here.
+ */
+export function withFolders(db: Database, folders: readonly string[]): Pick<Database, 'query'> {
+  return {
+    query: (uid) =>
+      uid === 'plugin::upload.folder'
+        ? ({
+            findOne: (params: { where: { name: string; parent: number | null } }) => {
+              const index = folders.indexOf(params.where.name);
+              return Promise.resolve(
+                index === -1 || params.where.parent !== null
+                  ? null
+                  : { id: index + 1, path: `/${String(index + 1)}` },
+              );
+            },
+          } as never)
+        : db.query(uid),
+  };
+}

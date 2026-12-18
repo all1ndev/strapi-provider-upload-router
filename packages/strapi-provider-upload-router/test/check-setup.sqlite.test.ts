@@ -1,11 +1,10 @@
 // checkRouterSetup against a real SQLite files table (see sqlite.ts); folder lookups are answered
 // by a stand-in, since the table holds files only.
-import type { Database } from '@strapi/database';
 import type { Core } from '@strapi/types';
 import { describe, expect, test, vi } from 'vitest';
 
 import { and, byExt, checkRouterSetup, inFolder, not, or, type RouteTest } from '../src/index.ts';
-import { ROUTER, seed, storedBy, strapiWith, useFilesDatabase } from './sqlite.ts';
+import { ROUTER, seed, storedBy, strapiWith, useFilesDatabase, withFolders } from './sqlite.ts';
 
 const database = useFilesDatabase();
 
@@ -14,23 +13,7 @@ function strapiWithFolders(
   folders: readonly string[],
   providerOptions: Readonly<Record<string, unknown>>,
 ): Core.Strapi {
-  const db = database();
-  const withFolders: Pick<Database, 'query'> = {
-    query: (uid) =>
-      uid === 'plugin::upload.folder'
-        ? ({
-            findOne: (params: { where: { name: string; parent: number | null } }) => {
-              const index = folders.indexOf(params.where.name);
-              return Promise.resolve(
-                index === -1 || params.where.parent !== null
-                  ? null
-                  : { id: index + 1, path: `/${String(index + 1)}` },
-              );
-            },
-          } as never)
-        : db.query(uid),
-  };
-  return strapiWith(withFolders, providerOptions);
+  return strapiWith(withFolders(database(), folders), providerOptions);
 }
 
 const route = (name: string, test: RouteTest) => ({ name, test });
