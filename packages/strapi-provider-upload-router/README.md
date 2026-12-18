@@ -16,8 +16,8 @@ forking any provider.
 
 ## Requirements
 
-- **Strapi 5.65.0 or newer 5.x** (the peer range is `^5.65.0`), tested with **5.65.0** and
-  **5.66.0** (how each was verified is in the repo's
+- **Strapi 5.65.0 or newer 5.x** (the peer range is `^5.65.0`), tested with **5.65.0**,
+  **5.66.0** and **5.67.0** (how each was verified is in the repo's
   [NOTES.md](https://github.com/all1ndev/strapi-provider-upload-router/blob/main/NOTES.md)). Older
   5.x releases were never tested.
 - **Node.js 24 or newer.** The package is **ESM only**. Strapi loads upload providers with
@@ -153,7 +153,7 @@ message names your routes and can carry a route test's own error; the router log
 with Strapi's logger, and `onError` receives the original error. Errors from a route's provider
 (such as a size limit) reach the client unchanged.
 
-When one file of a multi-file upload fails, Strapi releases after 5.66.0 remove the files of that
+When one file of a multi-file upload fails, Strapi 5.67.0 and later remove the files of that
 request that did upload ([strapi/strapi#28616](https://github.com/strapi/strapi/pull/28616)), through
 the router's `delete`; 5.66.0 and earlier keep them. `onRoute` has already run for those files.
 
@@ -304,8 +304,8 @@ Which one fits depends on whether a file uploaded without a folder should be pub
   file, so `inFolder('/private/**')` and `not(inFolder('/private/**'))` (or any patterns on the same
   folder) share one lookup per upload.
 - **Moving folders on Strapi 5.66.0 and earlier** can leave the moved folders' subfolders with
-  wrong paths ([strapi/strapi#28509](https://github.com/strapi/strapi/pull/28509), fixed after
-  5.66.0). A file in such a subfolder may then not match `'/private/*'`, or after a bulk move of a
+  wrong paths ([strapi/strapi#28509](https://github.com/strapi/strapi/pull/28509), fixed in
+  5.67.0). A file in such a subfolder may then not match `'/private/*'`, or after a bulk move of a
   folder together with its parent, `'/private/**'`, and goes to the other route. Until you upgrade,
   don't move folders inside the private area, or check uploads with
   [`explainRoute()`](#checking-a-config-explainroute) after a move.
@@ -328,7 +328,7 @@ What to know before relying on it:
   "Move") only changes its folder in the database; the file stays in the public bucket with its
   public URL. To make a file private, upload it into the folder.
 - Content API uploads (`/api/upload`) without a folder land in Strapi's top-level `API Uploads`
-  folder (checked on Strapi 5.66.0), not at the root: `inFolder('/private/**')` doesn't match them,
+  folder (checked on Strapi 5.66.0 and 5.67.0), not at the root: `inFolder('/private/**')` doesn't match them,
   but they do look the folder up, so while `private` is missing they fail too.
 
 ### `forRelation()`
@@ -520,7 +520,7 @@ route to be deleted from.
 
 Restored rows keep the **source's** `provider_metadata` on Strapi 5.66.0 and earlier, so after a
 transfer between two router apps, delete and signing use the source's route names: keep the same
-route names (and storage) on both sides. Later releases store what the destination router sets
+route names (and storage) on both sides. Strapi 5.67.0 and later store what the destination router sets
 ([strapi/strapi#28105](https://github.com/strapi/strapi/pull/28105)).
 
 ## Security headers (CSP)
@@ -566,9 +566,10 @@ packageExtensions:
         optional: true
 ```
 
-The same layout hides your app's other Strapi plugins from Strapi's plugin loader (`@strapi/core`),
-which skips them **without an error**. If `/api/auth/local` returns 404 or a plugin's admin pages
-are missing, declare those plugins as optional peers of `@strapi/core` the same way:
+On Strapi 5.66.0 and earlier, the same layout also hides your app's other Strapi plugins from
+Strapi's plugin loader (`@strapi/core`), which skips them **without an error** (5.67.0 resolves
+them from the app). If `/api/auth/local` returns 404 or a plugin's admin pages are missing, declare
+those plugins as optional peers of `@strapi/core` the same way:
 
 ```yaml
 packageExtensions:

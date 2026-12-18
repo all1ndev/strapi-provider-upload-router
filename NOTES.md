@@ -35,8 +35,8 @@ packages (`require(esm)`), which the playground relies on.
 
 **Re-checked for `v5.66.0` on 2026-12-12** with GitHub's compare of the two tags: under
 `packages/core/upload/server` and data-transfer's local providers nothing changes (only upload docs
-and data-transfer's `package.json`), so every reference below holds for 5.66.0. What `develop` has
-merged since is in [Upstream changes after 5.66.0](#upstream-changes-after-5660).
+and data-transfer's `package.json`), so every reference below holds for 5.66.0. What changed in 5.67.0
+is in [Changes in 5.67.0](#changes-in-5670).
 
 ### 1. Loading and wrapping the provider
 
@@ -57,8 +57,8 @@ merged since is in [Upstream changes after 5.66.0](#upstream-changes-after-5660)
   `async (file, options = actionOptions[methodName]) => providerInstance[methodName](file, options)`
   (`:126-132`); non-function members are dropped. The default only applies when the caller passes
   no second argument (`checkFileSize` always gets `{ sizeLimit }`, `replace`/`replaceStream` get
-  the old file, so through 5.66.0 their `actionOptions` entries are never applied; changed after
-  5.66.0, see below).
+  the old file, so through 5.66.0 their `actionOptions` entries are never applied; changed in
+  5.67.0, see below).
 - The wrapper object's prototype is `baseProvider` (`:134`, `:137-155`): `extend`,
   `checkFileSize` (below), `getSignedUrl(file) { return file; }`, `isPrivate() { return false; }`.
 
@@ -216,7 +216,7 @@ generic 500. `instanceof` needs the **same** `@strapi/utils` copy as the app, so
 `peerDependency` of the router.
 
 **Peer range `^5.65.0`** (`@strapi/utils`, `@strapi/types`), the oldest Strapi this was checked
-against: the source reading above (v5.65.0) and the end-to-end scripts (5.65.0 and 5.66.0). Older
+against: the source reading above (v5.65.0) and the end-to-end scripts (5.65.0, 5.66.0 and 5.67.0). Older
 5.x releases were never tested and may lack behaviour the router relies on (for example originals
 carrying `folderPath`). `pnpm pack:check` installs the tarball with the range's floor and with the
 catalog's version, and fails if the catalog falls outside the range, so raise the floor only to a
@@ -239,37 +239,48 @@ from the source; rows without it go to `legacyRoute`. A transfer into a router a
 `legacyRoute` fails in `#deleteAllAssets` if there are pre-router rows; the README says to set
 `legacyRoute` before importing.
 
-### Upstream changes after 5.66.0
+### Changes in 5.67.0
 
-Merged on Strapi's `develop` after the v5.66.0 tag and not in a release as of 2026-12-12. Check
-them again against the release that ships them.
+**Checked for `v5.67.0` on 2026-12-18** by diffing, between the two tags, every Strapi file this
+document cites (GitHub's compare lists only the first 300 files). Changed for the router:
 
-- **[strapi/strapi#28105](https://github.com/strapi/strapi/pull/28105)** (merged 2026-12-10, commit
-  `17f91fd465`), the maintainer's PR: the provider wrapper calls `replace`/`replaceStream` as
-  `(newFile, oldFile, options = actionOptions[name])`, a `null` options argument or entry counts as
-  missing, arguments after the options are forwarded, and contract methods are read through the
-  prototype (class-based providers). `@strapi/types` gives `replace`/`replaceStream` an optional
-  third `options?: ActionOptions`. Data-transfer restore no longer passes the source's
-  `provider_metadata` to the destination provider and stores what the destination sets (or `null`)
-  on the row and on each format. **Router consequences:** route `actionOptions` accept `replace` and
-  `replaceStream`, passed third to the child; `null` entries count as missing. The router's own
-  `replaceStream` gets Strapi's top-level `actionOptions.replaceStream` third and ignores it, as it
-  ignores the top-level options of every method (options are per route). The router already read
-  child methods through the prototype (`Reflect.get` in `src/child.ts`). After a transfer, restored
-  rows carry the destination router's metadata, so the README's advice to keep route names equal
-  between router apps only applies through 5.66.0. The PR's known gap (Cloudinary destroys the old
-  asset before the row is updated) is the same shape as the router's own delete-then-upload when a
-  replacement changes route.
-- **[strapi/strapi#28616](https://github.com/strapi/strapi/pull/28616)** (merged 2026-12-09): when
-  one file of a multi-file upload fails, `upload()` removes the files of that request that did
-  persist (`remove()`, so provider `delete` per file and format). A routing error on one file now
-  deletes its siblings through the router; they already have router metadata, so nothing changes in
-  the router. README mentions it.
-- **[strapi/strapi#28509](https://github.com/strapi/strapi/pull/28509)** (merged 2026-12-09): moving
-  a folder rewrote its descendants' paths with SQL `REPLACE` (`/1` into `/11` made `/1/10` into
-  `/11/1/11/10`), and a bulk move of a folder with its parent left inconsistent paths. `inFolder()`
-  compares `folderPath` with the named folder's `path`, so through 5.66.0 a moved subfolder can stop
-  matching `'/x/*'`, or after a bulk move `'/x/**'`. README warns about it.
+- **[strapi/strapi#28105](https://github.com/strapi/strapi/pull/28105)**: the provider wrapper
+  (`upload/register.ts`) calls `replace`/`replaceStream` as `(newFile, oldFile, options =
+actionOptions[name])`; a `null` options argument or entry counts as missing, arguments after the
+  options are forwarded, and contract methods are read through the prototype (class-based
+  providers). `@strapi/types` gives `replace`/`replaceStream` an optional third `options`.
+  Data-transfer restore (`local-destination/assets-destination-writable.ts`) no longer passes the
+  source's `provider_metadata` to the destination provider and stores what the destination sets (or
+  `null`) on the row and on each format. **Router consequences:** route `actionOptions` accept
+  `replace` and `replaceStream`, passed third to the child; `null` entries count as missing. The
+  router's own `replaceStream` gets Strapi's top-level `actionOptions.replaceStream` third and
+  ignores it, as it ignores the top-level options of every method (options are per route). The
+  router already read child methods through the prototype (`Reflect.get` in `src/child.ts`). After a
+  transfer, restored rows carry the destination router's metadata, so the README's advice to keep
+  route names equal between router apps only applies through 5.66.0. The PR's known gap (Cloudinary
+  destroys the old asset before the row is updated) is the same shape as the router's own
+  delete-then-upload when a replacement changes route.
+- **[strapi/strapi#28616](https://github.com/strapi/strapi/pull/28616)**: when one file of a
+  multi-file upload fails, `upload()` removes the files of that request that did persist
+  (`remove()`, so provider `delete` per file and format). A routing error on one file now deletes
+  its siblings through the router; they already have router metadata, so nothing changes in the
+  router.
+- **[strapi/strapi#28509](https://github.com/strapi/strapi/pull/28509)**: moving a folder rewrote
+  its descendants' paths with SQL `REPLACE` (`/1` into `/11` made `/1/10` into `/11/1/11/10`), and
+  a bulk move of a folder with its parent left inconsistent paths. `inFolder()` compares
+  `folderPath` with the named folder's `path`, so through 5.66.0 a moved subfolder can stop matching
+  `'/x/*'`, or after a bulk move `'/x/**'`. The README warns about it for those versions.
+- `signFileUrls` (`upload/services/file.ts`) sets `isUrlSigned` only when `getSignedUrl` changed the
+  URL. The router returns the plain URL for public routes, so their files now report `false`.
+- `@strapi/core`'s plugin loader (`loaders/plugins/get-enabled-plugins.ts`) resolves the app's
+  plugins, and `@strapi/strapi` for the internal ones, from the app root. The `packageExtensions`
+  entry that declared them as peers of `@strapi/core` is gone: the end-to-end run, which needs Users
+  & Permissions, passes without it.
+- `@strapi/design-system` is 2.6.0 (was 2.3.1), so the `@strapi/strapi@5` extension pins 2.6.0.
+
+Unchanged: the provider service (`services/provider.ts`), image formats
+(`services/image-manipulation.ts`), the Content API upload folder, the error middleware, and
+`@strapi/utils`' size helpers.
 
 ### Files whose `provider` column is not the router
 
