@@ -1,0 +1,19 @@
+import type { Core } from '@strapi/types';
+export type ReportStoredRoutesOptions = {
+        readonly batchSize?: number;
+};
+export type StoredRouteCount = {
+        readonly configured: boolean;
+        readonly files: number;
+        readonly formats: number;
+};
+export type StoredRoutesReport = {
+        readonly routes: Readonly<Record<string, StoredRouteCount>>;
+        readonly withoutMetadata: {
+        readonly files: number;
+        readonly formats: number;
+        readonly route: string | undefined;
+    };
+        readonly otherProviders: Readonly<Record<string, number>>;
+};
+export declare function reportStoredRoutes(strapi: Core.Strapi, options?: ReportStoredRoutesOptions): Promise<StoredRoutesReport>;

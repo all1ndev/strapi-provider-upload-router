@@ -18,20 +18,41 @@ export function formatKeys(): string[] {
   return ['thumbnail', ...(isRecord(breakpoints) ? Object.keys(breakpoints) : DEFAULT_BREAKPOINTS)];
 }
 
-/** The upload plugin's configured provider name and the router's route names. */
-export function readUploadConfig(strapi: Core.Strapi): { provider: string; routes: Set<string> } {
+/** The upload plugin's config as the router's helpers read it. */
+export type UploadConfig = {
+  /** The upload plugin's provider: the router's name, as stored in the files' `provider` column. */
+  readonly provider: string;
+  /** The configured route names. */
+  readonly routes: ReadonlySet<string>;
+  /** The route files without router metadata go to: `legacyRoute`, else `fallback`, if set. */
+  readonly legacyRoute: string | undefined;
+  /** The router's `providerOptions`, unchecked. */
+  readonly providerOptions: Readonly<Record<string, unknown>>;
+};
+
+/** The upload plugin's configured provider name and the router's route names and options. */
+export function readUploadConfig(strapi: Core.Strapi, caller: string): UploadConfig {
   const config: unknown = strapi.config.get('plugin::upload');
   const provider = isRecord(config) ? config['provider'] : undefined;
   const providerOptions = isRecord(config) ? config['providerOptions'] : undefined;
   const routes = isRecord(providerOptions) ? providerOptions['routes'] : undefined;
-  if (typeof provider !== 'string' || !Array.isArray(routes)) {
+  if (typeof provider !== 'string' || !isRecord(providerOptions) || !Array.isArray(routes)) {
     throw routerError(
-      'migrateLegacyFiles(): the upload plugin is not configured with the router (config/plugins: upload.config.provider and providerOptions.routes).',
+      `${caller}: the upload plugin is not configured with the router (config/plugins: upload.config.provider and providerOptions.routes).`,
     );
   }
   const names = new Set<string>();
   for (const route of routes) {
     if (isRecord(route) && typeof route['name'] === 'string') names.add(route['name']);
   }
-  return { provider, routes: names };
+  const routeRef = (key: string): string | undefined => {
+    const value = providerOptions[key];
+    return typeof value === 'string' && names.has(value) ? value : undefined;
+  };
+  return {
+    provider,
+    routes: names,
+    legacyRoute: routeRef('legacyRoute') ?? routeRef('fallback'),
+    providerOptions,
+  };
 }
