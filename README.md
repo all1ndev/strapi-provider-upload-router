@@ -1,48 +1,100 @@
-# Strapi Upload Router
+<div align="center">
 
-[![npm](https://img.shields.io/npm/v/@all1ndev/strapi-provider-upload-router)](https://www.npmjs.com/package/@all1ndev/strapi-provider-upload-router)
-[![CI](https://github.com/all1ndev/strapi-provider-upload-router/actions/workflows/ci.yml/badge.svg)](https://github.com/all1ndev/strapi-provider-upload-router/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
+  <img alt="Upload Router: many upload providers, one Strapi app. A file in the private folder is routed to the private S3 bucket, videos to R2, and everything else falls back to the public bucket." src=".github/assets/banner-light.svg" width="100%">
+</picture>
 
-**Use more than one upload provider in Strapi 5.** A public bucket and a private bucket, local disk
-and S3, Cloudinary for images and R2 for everything else, all in one app, without forking a
-provider.
+<br>
 
-Strapi lets an app configure only one upload provider. This one wraps several and sends each file to
-the one route whose rule matches it:
+[![npm](https://img.shields.io/npm/v/@all1ndev/strapi-provider-upload-router?style=flat-square&color=4945ff&label=npm)](https://www.npmjs.com/package/@all1ndev/strapi-provider-upload-router)
+[![CI](https://img.shields.io/github/actions/workflow/status/all1ndev/strapi-provider-upload-router/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/all1ndev/strapi-provider-upload-router/actions/workflows/ci.yml)
+[![Strapi 5](https://img.shields.io/badge/Strapi-5.65%2B-4945ff?style=flat-square)](packages/strapi-provider-upload-router/README.md#requirements)
+[![Node 24+](https://img.shields.io/badge/Node-24%2B-339933?style=flat-square)](packages/strapi-provider-upload-router/README.md#requirements)
+[![TypeScript](https://img.shields.io/badge/types-included-3178c6?style=flat-square)](packages/strapi-provider-upload-router/README.md#typescript)
+[![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)](LICENSE)
 
-```
-                       ┌─ inFolder('/private/**') ──▶ private S3 bucket (signed URLs)
-upload ─▶ router ──────┤
-                       └─ not(inFolder(...)) ───────▶ public S3 bucket
-```
+**[Quick start](#quick-start)** · **[Routing rules](#route-by-anything)** ·
+**[Tools](#tools-for-live-apps)** · **[Full docs](packages/strapi-provider-upload-router/README.md)**
 
-## Why use it
+</div>
 
-- **Exactly one route per file.** If a file matches two routes or none, the upload fails with a clear
-  message. No silent "first match wins" that sends a private file to a public bucket.
-- **Thumbnails follow their original.** Image formats (thumbnail, small, medium, large) always land
-  where the original went.
-- **Changing the rules is safe.** Each file remembers the route that stored it, so deleting and
-  signing still work after you change the rules.
-- **Signed URLs where you need them.** Private routes get signed URLs; public routes keep plain ones.
-- **Ready-made rules.** `inFolder()`, `byMime()`, `byExt()`, `largerThan()`, `fromAdmin()`, `byRole()`
-  and more, combined with `and` / `or` / `not`.
-- **Testable.** `explainRoute()` tells you where a file would go and why, without uploading anything
-  or needing credentials.
-- **Tools for existing apps.** Hand over files uploaded before the router, rename routes, find files
-  stored on the wrong route, and check the setup at startup.
+<br>
+
+Strapi lets an app use **one** upload provider. Upload Router wraps as many as you need (local, S3,
+R2, Cloudinary, GCS, …) and sends each file to the single route whose rule matches it. A public and
+a private bucket in the same app, without forking a provider.
+
+## Why it's safe to trust with private files
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🎯 Exactly one match
+
+Every route's rule runs on every upload. Two matches, or none without a `fallback`, fails the
+upload with a message naming the routes. No silent "first match wins".
+
+</td>
+<td width="50%" valign="top">
+
+### 🖼️ Thumbnails follow
+
+Image formats (thumbnail, small, medium, large) always go where their original went, so a private
+photo never leaks a public thumbnail.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🧭 Rules can change
+
+Each file records the route that stored it. Deleting and signing use that route, even after you
+rewrite the rules.
+
+</td>
+<td valign="top">
+
+### 🔐 Signed where it matters
+
+Private routes answer with signed URLs, public routes keep plain ones, per file, decided at
+upload.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🧪 Testable without credentials
+
+`explainRoute()` says where a file would go and why, with test doubles for Strapi. No uploads, no
+buckets.
+
+</td>
+<td valign="top">
+
+### 🛟 Built for live apps
+
+Hand over files stored before the router, rename routes, find misrouted files, and check the setup
+at startup.
+
+</td>
+</tr>
+</table>
 
 ## Quick start
 
-Requires Strapi 5.65+ and Node.js 24+.
+**1. Install** the router and the providers your routes use:
 
 ```sh
 pnpm add @all1ndev/strapi-provider-upload-router @strapi/provider-upload-aws-s3
 ```
 
+**2. Configure** the routes in `config/plugins.ts`:
+
 ```ts
-// config/plugins.ts
 import awsS3 from '@strapi/provider-upload-aws-s3';
 import { defineRoute, defineRouter, inFolder, not } from '@all1ndev/strapi-provider-upload-router';
 
@@ -80,16 +132,72 @@ export default ({ env }) => ({
 });
 ```
 
-Create a folder named `private` in the Media Library. Files uploaded into it go to the private
-bucket, and everything else goes to the public one.
+**3. Create a folder** named `private` in the Media Library. Files uploaded into it go to the private
+bucket; everything else goes to the public one.
 
-**[Read the full documentation →](packages/strapi-provider-upload-router/README.md)**: every
-option, all the rules, migrating an existing app, CSP and CORS setup, pnpm notes and TypeScript.
+> [!TIP]
+> Also add both buckets to your [CSP](packages/strapi-provider-upload-router/README.md#security-headers-csp),
+> and allow the admin origin in the private bucket's
+> [CORS rules](packages/strapi-provider-upload-router/README.md#cors-on-private-buckets), or private
+> thumbnails stay blank in the admin.
+
+## Route by anything
+
+Ready-made rules, combined with `and()`, `or()` and `not()`. Or write your own
+`(file, { strapi }) => boolean`, sync or async.
+
+| Rule                                                                                                  | Routes files…                                    |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [`inFolder('/private/**')`](packages/strapi-provider-upload-router/README.md#infolder)                | uploaded into a Media Library folder or below it |
+| `byMime('image/*')` · `byExt('pdf')` · `byName(/^invoice-/)`                                          | by type, extension or name                       |
+| `largerThan(50 * 1024 * 1024)` · `smallerThan(…)` · `imageLargerThan({ width: 4000 })`                | by size or image dimensions                      |
+| [`forRelation('api::invoice.invoice')`](packages/strapi-provider-upload-router/README.md#forrelation) | attached to an entry of a content type on upload |
+| `fromAdmin()` · `fromContentApi()` · `byRole(…)` · `byUploader(…)`                                    | by who uploaded them, and how                    |
+
+```ts
+// Big videos to cheap storage, everything else to the main bucket.
+const bigVideo = and(byMime('video/*'), largerThan(100 * 1024 * 1024));
+```
+
+## Tools for live apps
+
+| Function                                                                                                                       | What it does                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| [`explainRoute()`](packages/strapi-provider-upload-router/README.md#checking-a-config-explainroute)                            | Where a file would go, and why. For unit tests, with `fakeStrapi()`.   |
+| [`ensureFolder()`](packages/strapi-provider-upload-router/README.md#infolder)                                                  | Creates the private folder at startup on a fresh install.              |
+| [`checkRouterSetup()`](packages/strapi-provider-upload-router/README.md#checking-the-setup-at-startup-checkroutersetup)        | Finds missing folders and orphaned routes before an upload fails.      |
+| [`reportStoredRoutes()`](packages/strapi-provider-upload-router/README.md#whats-stored-where-reportstoredroutes)               | Counts the files each route holds.                                     |
+| [`findMisroutedFiles()`](packages/strapi-provider-upload-router/README.md#files-on-the-wrong-route-findmisroutedfiles)         | Lists files stored on a route the current rules wouldn't pick.         |
+| [`renameRoute()`](packages/strapi-provider-upload-router/README.md#renaming-a-route-renameroute)                               | Renames a route that already has files.                                |
+| [`migrateLegacyFiles()`](packages/strapi-provider-upload-router/README.md#fallback-legacy-files-and-migrating-an-existing-app) | Hands files uploaded before the router over to it. Dry run by default. |
+
+## Requirements
+
+|            | Version                                                                                                  |
+| ---------- | -------------------------------------------------------------------------------------------------------- |
+| Strapi     | 5.65.0 or newer 5.x ([verified releases](packages/strapi-provider-upload-router/README.md#requirements)) |
+| Node.js    | 24 or newer (the package is ESM only)                                                                    |
+| TypeScript | 5.0 or newer, if you use the types                                                                       |
+
+<div align="center">
+<br>
+
+### [Read the full documentation →](packages/strapi-provider-upload-router/README.md)
+
+Every option, the exactly-one-match rule in detail, hooks and logging, migrating an existing app,
+pnpm notes and TypeScript.
+
+<br>
+</div>
 
 ## Contributing
 
-Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). For security
-problems, see [SECURITY.md](SECURITY.md).
+Issues and pull requests are welcome: start with [CONTRIBUTING.md](CONTRIBUTING.md). Found a way
+to send a file to the wrong provider? Please report it privately: see [SECURITY.md](SECURITY.md).
+
+<details>
+<summary><b>Develop locally</b></summary>
+<br>
 
 Node and pnpm come from [mise](https://mise.jdx.dev) (`mise.toml`):
 
@@ -114,6 +222,8 @@ CI runs `pnpm check:ci` (`check` plus `strapi build`) and `pnpm e2e`. To release
 | [tooling/eslint-config](tooling/eslint-config)                                   | Strict type-aware ESLint config                                      |
 | [NOTES.md](NOTES.md)                                                             | Strapi internals (with sources) and the decisions behind the tooling |
 
+</details>
+
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © all1ndev
