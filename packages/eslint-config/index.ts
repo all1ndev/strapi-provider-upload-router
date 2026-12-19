@@ -103,6 +103,11 @@ function pureModuleRules(files: readonly string[]): Linter.Config[] {
   ];
 }
 
+/** The Strapi app; every other workspace package is a library. */
+const app = 'packages/playground';
+/** Libraries the app must import by name, never by their sources. */
+const libraries = ['strapi-provider-upload-router', 'test-provider-fs'];
+
 /** The shared flat config: strict, type-aware, with Prettier last. */
 export function createConfig(options: Options): Linter.Config[] {
   return defineConfig(
@@ -193,6 +198,7 @@ export function createConfig(options: Options): Linter.Config[] {
     },
     {
       files: ['packages/*/src/**/*.ts'],
+      ignores: [`${app}/**`],
       plugins: { local: localPlugin },
       rules: {
         'local/comment-policy': 'error',
@@ -222,6 +228,7 @@ export function createConfig(options: Options): Linter.Config[] {
     {
       // The one place that touches the running Strapi: its instance, logger, request and database.
       files: ['packages/*/src/strapi/**/*.ts'],
+      ignores: [`${app}/**`],
       rules: {
         'no-restricted-syntax': ['error', noJsSpecifier, noTopLevelAwait],
         'no-restricted-globals': 'off',
@@ -241,14 +248,14 @@ export function createConfig(options: Options): Linter.Config[] {
     {
       // A Strapi app is CommonJS and imports Strapi like any app; what it must not do is reach
       // into a workspace package's sources instead of the package.
-      files: ['apps/**/*.{ts,mts}'],
+      files: [`${app}/**/*.{ts,mts}`],
       rules: {
         '@typescript-eslint/no-restricted-imports': [
           'error',
           {
             patterns: [
               {
-                group: ['**/packages/*/src', '**/packages/*/src/**'],
+                group: libraries.flatMap((name) => [`**/${name}/src`, `**/${name}/src/**`]),
                 message: 'Import the package by its name, as an app that installed it would.',
               },
             ],
@@ -258,12 +265,12 @@ export function createConfig(options: Options): Linter.Config[] {
     },
     {
       // Strapi's generated config asserts the env values it requires (`env('X')!`).
-      files: ['apps/*/config/**/*.ts'],
+      files: [`${app}/config/**/*.ts`],
       rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
     },
     {
       // End-to-end scripts report on stdout and read the untyped JSON of Strapi's HTTP APIs.
-      files: ['apps/*/scripts/**/*.mts'],
+      files: [`${app}/scripts/**/*.mts`],
       rules: {
         'no-console': 'off',
         '@typescript-eslint/no-explicit-any': 'off',

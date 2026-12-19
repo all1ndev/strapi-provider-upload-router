@@ -63,9 +63,9 @@ jobs:
           path: |
             .cache
             packages/*/dist
-          key: tools-${{ runner.os }}-node${{ matrix.node }}-${{ hashFiles('pnpm-lock.yaml', '**/tsconfig*.json', 'eslint.config.ts', 'tooling/eslint-config/index.ts', 'prettier.config.ts', '.prettierignore') }}-${{ github.sha }}
+          key: tools-${{ runner.os }}-node${{ matrix.node }}-${{ hashFiles('pnpm-lock.yaml', '**/tsconfig*.json', 'eslint.config.ts', 'packages/eslint-config/index.ts', 'prettier.config.ts', '.prettierignore') }}-${{ github.sha }}
           restore-keys: |
-            tools-${{ runner.os }}-node${{ matrix.node }}-${{ hashFiles('pnpm-lock.yaml', '**/tsconfig*.json', 'eslint.config.ts', 'tooling/eslint-config/index.ts', 'prettier.config.ts', '.prettierignore') }}-
+            tools-${{ runner.os }}-node${{ matrix.node }}-${{ hashFiles('pnpm-lock.yaml', '**/tsconfig*.json', 'eslint.config.ts', 'packages/eslint-config/index.ts', 'prettier.config.ts', '.prettierignore') }}-
 
       - name: Install (strict settings)
         run: pnpm install --frozen-lockfile

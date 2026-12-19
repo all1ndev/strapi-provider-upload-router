@@ -218,8 +218,8 @@ CI runs `pnpm check:ci` (`check` plus `strapi build`) and `pnpm e2e`. To release
 | -------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | [packages/strapi-provider-upload-router](packages/strapi-provider-upload-router) | The published package                                                |
 | [packages/test-provider-fs](packages/test-provider-fs)                           | A tiny provider that writes to a directory, for tests and playground |
-| [apps/playground](apps/playground)                                               | A Strapi app for the end-to-end check                                |
-| [tooling/eslint-config](tooling/eslint-config)                                   | Strict type-aware ESLint config                                      |
+| [packages/playground](packages/playground)                                       | A Strapi app for the end-to-end check                                |
+| [packages/eslint-config](packages/eslint-config)                                 | Strict type-aware ESLint config                                      |
 | [NOTES.md](NOTES.md)                                                             | Strapi internals (with sources) and the decisions behind the tooling |
 
 </details>
