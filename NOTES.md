@@ -322,6 +322,10 @@ has no line there:
 - **One TypeScript, 6.0.3**: the newest typescript-eslint 8.75.0 supports
   (`peerDependencies.typescript: >=4.8.4 <6.1.0`, checked 2026-12-12). It builds, type-checks and
   lints. TypeScript 7 (7.0.2 was used before) waits until typescript-eslint supports it.
+- **Consumer TypeScript floor is 5.9** (`types@<5.9` / `typesVersions` `<5.9` → the empty stub),
+  the latest 5.x minor: Strapi 5 ships and builds with TypeScript 5.9.3 (`@strapi/strapi` and
+  `@strapi/typescript-utils` dependencies, 5.65.0 through 5.67.0). `pnpm pack:check` reads the
+  floor from `typesVersions` and tests 5.9 and the newest 5.8.
 - **`.ts` specifiers stay in `.d.ts` output** (`rewriteRelativeImportExtensions` only affects `.js`).
   `dist/*.js` contains only `.js` specifiers (checked by `pnpm pack:check`); the `.d.ts` files keep
   `./types.ts`, which TypeScript resolves to the `.d.ts` files: the pack check type-checks a consumer

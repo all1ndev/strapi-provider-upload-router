@@ -22,7 +22,7 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "types@<5.0": "./ts-version-unsupported.d.ts",
+      "types@<5.9": "./ts-version-unsupported.d.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
@@ -30,7 +30,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "typesVersions": {
-    "<5.0": {
+    "<5.9": {
       "*": [
         "ts-version-unsupported.d.ts"
       ]

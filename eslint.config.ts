@@ -10,7 +10,7 @@ export default createConfig({
     'packages/playground/{build,.strapi,.tmp,.cache,types,public}/**',
     'packages/playground/src/admin/**',
     'coverage/**',
-    // An empty `export {}` stub for TypeScript < 5.0 users, outside every tsconfig.
+    // An empty `export {}` stub for TypeScript < 5.9 users, outside every tsconfig.
     'packages/strapi-provider-upload-router/ts-version-unsupported.d.ts',
   ],
 });
