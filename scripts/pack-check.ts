@@ -1,6 +1,6 @@
 /**
  * Packs the router like `pnpm publish` would, installs the tarball into a throwaway app and checks:
- * - the tarball holds only package.json, README.md, LICENSE, dist/ and the TypeScript < 5.0 stub
+ * - the tarball holds only package.json, README.md, LICENSE, dist/ and the TypeScript < 5.9 stub
  * - dist/*.js only uses `.js` relative specifiers (tsc rewrote every `.ts`)
  * - the @strapi/* peer ranges are one `^X.Y.Z` range that the pnpm catalog's versions satisfy
  * - the package loads with `require()` (how Strapi loads providers) and with `import`

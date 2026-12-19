@@ -58,7 +58,7 @@ forking any provider.
 | -------------- | ------------------------------------------ | ---------------------------------- |
 | **Strapi**     | 5.65.0 or newer 5.x (peer range `^5.65.0`) | **5.65.0**, **5.66.0**, **5.67.0** |
 | **Node.js**    | 24 or newer, ESM only                      | 24, 26                             |
-| **TypeScript** | 5.0 or newer, if you use the types         | **5.0**, **6.0**                   |
+| **TypeScript** | 5.9 or newer, if you use the types         | **5.9**, **6.0**                   |
 
 - **Strapi:** how each release was verified is in the repo's
   [NOTES.md](https://github.com/all1ndev/strapi-provider-upload-router/blob/main/NOTES.md). Older
@@ -837,10 +837,9 @@ providers typed with `Providers.Upload.Factory` fit routes directly. Exports inc
 `RouterProviderOptions`, `Route`, `AnyRoute`, `RouteTest`, `RouteTestContext`, `InFolderOptions`, `UploadProviderModule`, `ProviderOptionsOf`,
 `ProviderFile`, `RouterFile` and `RouterMetadata`.
 
-The types need **TypeScript 5.0 or newer** (they use `const` type parameters). TypeScript 4.x
-resolves the package to an empty placeholder, so imports fail with "has no exported member"
-instead of parse errors inside `dist/`. With `skipLibCheck: false`, your dependencies set their
-own floor: Strapi 5.66's `@strapi/utils` declarations need TypeScript 5.8 or newer.
+The types need **TypeScript 5.9 or newer**, the TypeScript Strapi 5 builds with. Older versions
+resolve the package to an empty placeholder, so imports fail with "has no exported member"
+instead of errors inside `dist/`.
 
 ## Possible future features
 

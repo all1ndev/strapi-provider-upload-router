@@ -177,7 +177,7 @@ const bigVideo = and(byMime('video/*'), largerThan(100 * 1024 * 1024));
 | ---------- | -------------------------------------------------------------------------------------------------------- |
 | Strapi     | 5.65.0 or newer 5.x ([verified releases](packages/strapi-provider-upload-router/README.md#requirements)) |
 | Node.js    | 24 or newer (the package is ESM only)                                                                    |
-| TypeScript | 5.0 or newer, if you use the types                                                                       |
+| TypeScript | 5.9 or newer, if you use the types                                                                       |
 
 <div align="center">
 <br>
