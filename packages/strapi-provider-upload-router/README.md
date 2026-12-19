@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/all1ndev/strapi-provider-upload-router/main/.github/assets/banner-dark.png">
-  <img alt="Upload Router: many upload providers, one Strapi app. A file in the private folder is routed to the private S3 bucket, videos to R2, and everything else falls back to the public bucket." src="https://raw.githubusercontent.com/all1ndev/strapi-provider-upload-router/main/.github/assets/banner-light.png" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/all1ndev/strapi-provider-upload-router/main/.github/assets/banner-dark.svg">
+  <img alt="Upload Router: many upload providers, one Strapi app. A file in the private folder is routed to the private S3 bucket, videos to R2, and everything else falls back to the public bucket." src="https://raw.githubusercontent.com/all1ndev/strapi-provider-upload-router/main/.github/assets/banner-light.svg" width="100%">
 </picture>
 
 <br>
