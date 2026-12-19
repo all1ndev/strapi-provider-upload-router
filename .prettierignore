@@ -5,7 +5,7 @@ pnpm-lock.yaml
 build/
 .strapi/
 .tmp/
-apps/playground/.strapi-updater.json
-apps/playground/types/generated/
-apps/playground/public/
-apps/playground/src/admin/
+packages/playground/.strapi-updater.json
+packages/playground/types/generated/
+packages/playground/public/
+packages/playground/src/admin/

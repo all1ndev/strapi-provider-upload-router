@@ -37,11 +37,9 @@ const readManifest = (directory: string): Manifest =>
 
 const workspaceDirectories = [
   '.',
-  ...['packages', 'apps', 'tooling'].flatMap((group) =>
-    readdirSync(path.join(root, group))
-      .map((name) => path.join(group, name))
-      .filter((directory) => existsSync(path.join(root, directory, 'package.json'))),
-  ),
+  ...readdirSync(path.join(root, 'packages'))
+    .map((name) => path.join('packages', name))
+    .filter((directory) => existsSync(path.join(root, directory, 'package.json'))),
 ];
 const manifests = workspaceDirectories.map(readManifest);
 
@@ -87,7 +85,7 @@ for (const [name, version] of entries(section('packageExtensions'), 6)) {
 
 const designSystemPin = entries(section('packageExtensions'), 6).get('@strapi/design-system');
 const strapiRequire = createRequire(
-  createRequire(path.join(root, 'apps/playground/package.json')).resolve(
+  createRequire(path.join(root, 'packages/playground/package.json')).resolve(
     '@strapi/strapi/package.json',
   ),
 );

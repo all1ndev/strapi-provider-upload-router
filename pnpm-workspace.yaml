@@ -1,7 +1,5 @@
 packages:
   - packages/*
-  - apps/*
-  - tooling/*
 
 # ---------------------------------------------------------------------------
 # node_modules layout: global virtual store, isolated linker, no hoisting

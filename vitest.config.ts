@@ -7,11 +7,7 @@ const root = import.meta.dirname;
 export default defineConfig({
   cacheDir: path.join(root, '.cache/vitest'),
   test: {
-    projects: [
-      'packages/*/vitest.config.ts',
-      'tooling/*/vitest.config.ts',
-      'apps/*/vitest.config.ts',
-    ],
+    projects: ['packages/*/vitest.config.ts'],
     allowOnly: false,
     passWithNoTests: false,
     restoreMocks: true,

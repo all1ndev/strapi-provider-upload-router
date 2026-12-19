@@ -15,7 +15,7 @@ import { type AddressInfo, createServer } from 'node:net';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
-const app = path.join(root, 'apps/playground');
+const app = path.join(root, 'packages/playground');
 const READY_TIMEOUT_MS = 180_000;
 const STOP_TIMEOUT_MS = 30_000;
 

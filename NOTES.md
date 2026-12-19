@@ -328,7 +328,7 @@ has no line there:
   under `nodenext`, `node20` and `bundler`.
 - **ESM-only** (`"type": "module"`, `exports` with `types` + `default` only). Strapi `require()`s the
   provider, which works through `require(esm)` on Node 24. Lint rules guard what would break it
-  (tested in `tooling/eslint-config/test/esm-rules.test.ts`):
+  (tested in `packages/eslint-config/test/esm-rules.test.ts`):
   - `@typescript-eslint/no-restricted-imports` with `allowTypeImports`: no runtime import from
     `@strapi/*`. Its `import` condition loads Strapi's broken ESM builds, a second copy beside the
     CommonJS one Strapi runs; runtime code goes through `createRequire` in `src/strapi/runtime.ts`.
@@ -348,7 +348,7 @@ has no line there:
     problems): `require()` gives the `__esModule` namespace and the router's errors are built from the
     host's CommonJS `@strapi/utils`.
 - **Lint is `strictTypeChecked` + `stylisticTypeChecked`** plus the rules and per-directory overrides
-  in [tooling/eslint-config/index.ts](tooling/eslint-config/index.ts), which is the list. Left out on
+  in [packages/eslint-config/index.ts](packages/eslint-config/index.ts), which is the list. Left out on
   purpose: `method-signature-style` (switching the public provider types to property signatures makes
   their parameters contravariant and can reject providers that work today), `promise-function-async`
   (would make `decide()` async, which must stay synchronous up to returning its memoised promise),
@@ -389,7 +389,7 @@ unchanged file wrong. `pnpm check`, CI and the release therefore lint without it
 the cached `pnpm lint` is for the editor loop only.
 
 `pnpm e2e` ([scripts/e2e.ts](scripts/e2e.ts)) builds, starts the playground on a throwaway SQLite
-database with generated secrets and admin, runs `apps/playground/scripts/e2e.mts` (routing,
+database with generated secrets and admin, runs `packages/playground/scripts/e2e.mts` (routing,
 formats, signed and private URLs through the admin API) and `e2e-matchers.mts` (every route-test
 helper, against admin, API-token and Users & Permissions uploads), and stops the server. CI's `e2e`
 job runs the same command, on Node 24 only: the check matrix already builds and tests on 24 and 26,

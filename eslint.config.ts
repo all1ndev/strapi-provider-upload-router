@@ -7,8 +7,8 @@ export default createConfig({
   ],
   ignores: [
     // What Strapi generates, and its scaffold's example files for customising the admin.
-    'apps/playground/{build,.strapi,.tmp,.cache,types,public}/**',
-    'apps/playground/src/admin/**',
+    'packages/playground/{build,.strapi,.tmp,.cache,types,public}/**',
+    'packages/playground/src/admin/**',
     'coverage/**',
     // An empty `export {}` stub for TypeScript < 5.0 users, outside every tsconfig.
     'packages/strapi-provider-upload-router/ts-version-unsupported.d.ts',
