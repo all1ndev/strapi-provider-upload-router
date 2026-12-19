@@ -1,30 +1,73 @@
-# @all1ndev/strapi-provider-upload-router
+<div align="center">
 
-A Strapi 5 **upload provider that routes each file to exactly one of several upload providers.**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/all1ndev/strapi-provider-upload-router/main/.github/assets/banner-dark.png">
+  <img alt="Upload Router: many upload providers, one Strapi app. A file in the private folder is routed to the private S3 bucket, videos to R2, and everything else falls back to the public bucket." src="https://raw.githubusercontent.com/all1ndev/strapi-provider-upload-router/main/.github/assets/banner-light.png" width="100%">
+</picture>
+
+<br>
+
+[![npm](https://img.shields.io/npm/v/@all1ndev/strapi-provider-upload-router?style=flat-square&color=4945ff&label=npm)](https://www.npmjs.com/package/@all1ndev/strapi-provider-upload-router)
+[![CI](https://img.shields.io/github/actions/workflow/status/all1ndev/strapi-provider-upload-router/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/all1ndev/strapi-provider-upload-router/actions/workflows/ci.yml)
+[![Strapi 5](https://img.shields.io/badge/Strapi-5.65%2B-4945ff?style=flat-square)](#requirements)
+[![Node 24+](https://img.shields.io/badge/Node-24%2B-339933?style=flat-square)](#requirements)
+[![TypeScript](https://img.shields.io/badge/types-included-3178c6?style=flat-square)](#typescript)
+[![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)](#license)
+
+**[Install](#install)** · **[Configure](#configure)** · **[Rules](#test-helpers)** ·
+**[Testing](#checking-a-config-explainroute)** ·
+**[Migrating](#fallback-legacy-files-and-migrating-an-existing-app)** ·
+**[GitHub](https://github.com/all1ndev/strapi-provider-upload-router)**
+
+</div>
+
+<br>
+
+`@all1ndev/strapi-provider-upload-router` is a Strapi 5 **upload provider that routes each file to
+exactly one of several upload providers.**
 
 Strapi lets an app configure only one upload provider. This one wraps a list of real providers
 (local, S3, R2, Cloudinary, GCS, …) and sends every file to the one route whose `test(file)`
 matches. The typical use is a **public bucket and a private bucket** in the same app, without
 forking any provider.
 
-- Exactly one route must match each file. No silent "first match wins".
-- Image formats (thumbnail, small, medium, large) always go where their original went.
-- Deleting and signing use the route that stored the file, even after you change the rules.
-- Private routes get signed URLs; public routes keep plain URLs.
-- Ready-made tests: `inFolder('/private/**')`, `byMime()`, `byExt()`, `largerThan()`, and `and` / `or` /
-  `not` to combine them.
+- 🎯 **Exactly one route per file.** No silent "first match wins".
+- 🖼️ **Thumbnails follow their original.** Image formats (thumbnail, small, medium, large) always
+  go where their original went.
+- 🧭 **Changing the rules is safe.** Deleting and signing use the route that stored the file.
+- 🔐 **Signed where it matters.** Private routes get signed URLs; public routes keep plain URLs.
+- 🧩 **Ready-made tests.** `inFolder('/private/**')`, `byMime()`, `byExt()`, `largerThan()` and
+  more, with `and` / `or` / `not` to combine them.
+- 🧪 **Testable.** [`explainRoute()`](#checking-a-config-explainroute) shows where a file would go,
+  with no credentials.
+
+## Contents
+
+|                   |                                                                                                                                                                                                                                                                                                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Get started**   | [Requirements](#requirements) · [Install](#install) · [Configure](#configure) · [Route options](#route-options)                                                                                                                                                                                                                                            |
+| **Routing**       | [Exactly one match](#the-exactly-one-match-rule) · [Writing tests](#writing-tests) · [Test helpers](#test-helpers) · [`inFolder()`](#infolder) · [`forRelation()`](#forrelation) · [Who uploaded](#who-uploaded-fromadmin-fromcontentapi-byrole-byuploader)                                                                                                |
+| **Testing**       | [`explainRoute()`, `fakeStrapi()`, `uploadedFile()`](#checking-a-config-explainroute) · [Keeping the router in its own module](#keeping-the-router-in-its-own-module)                                                                                                                                                                                      |
+| **In production** | [Hooks and logging](#hooks-and-logging) · [Delete, signed URLs, replace](#after-upload-delete-signed-urls-replace) · [CSP](#security-headers-csp) · [CORS](#cors-on-private-buckets) · [pnpm](#using-pnpm) · [TypeScript](#typescript)                                                                                                                     |
+| **Stored files**  | [Migrating an existing app](#fallback-legacy-files-and-migrating-an-existing-app) · [`checkRouterSetup()`](#checking-the-setup-at-startup-checkroutersetup) · [`reportStoredRoutes()`](#whats-stored-where-reportstoredroutes) · [`findMisroutedFiles()`](#files-on-the-wrong-route-findmisroutedfiles) · [`renameRoute()`](#renaming-a-route-renameroute) |
+| **More**          | [Possible future features](#possible-future-features) · [License](#license)                                                                                                                                                                                                                                                                                |
 
 ## Requirements
 
-- **Strapi 5.65.0 or newer 5.x** (the peer range is `^5.65.0`), tested with **5.65.0**,
-  **5.66.0** and **5.67.0** (how each was verified is in the repo's
-  [NOTES.md](https://github.com/all1ndev/strapi-provider-upload-router/blob/main/NOTES.md)). Older
+|                | Supported                                  | Tested with                        |
+| -------------- | ------------------------------------------ | ---------------------------------- |
+| **Strapi**     | 5.65.0 or newer 5.x (peer range `^5.65.0`) | **5.65.0**, **5.66.0**, **5.67.0** |
+| **Node.js**    | 24 or newer, ESM only                      | 24, 26                             |
+| **TypeScript** | 5.0 or newer, if you use the types         | **5.0**, **6.0**                   |
+
+- **Strapi:** how each release was verified is in the repo's
+  [NOTES.md](https://github.com/all1ndev/strapi-provider-upload-router/blob/main/NOTES.md). Older
   5.x releases were never tested.
-- **Node.js 24 or newer.** The package is **ESM only**. Strapi loads upload providers with
-  `require()`, which works because Node 24 can `require()` an ES module. Older Node versions are not
-  supported, even where Strapi itself still runs on them.
-- **TypeScript 5.0 or newer**, if you use the types (tested with **5.0** and **6.0**). Older
-  versions get an empty placeholder instead of the types. TypeScript isn't needed at runtime.
+- **Node.js:** Strapi loads upload providers with `require()`, which works because Node 24 can
+  `require()` an ES module. Older Node versions are not supported, even where Strapi itself still
+  runs on them.
+- **TypeScript:** older versions get an empty placeholder instead of the types. TypeScript isn't
+  needed at runtime.
 
 ## Install
 
@@ -90,10 +133,11 @@ export default ({ env }) => ({
 });
 ```
 
-`defineRoute()` and `defineRouter()` return what you pass them unchanged. They're there for
-TypeScript: `defineRoute()` checks each route's `providerOptions` against that provider's `init()`
-parameter, and `defineRouter()` checks that `fallback` and `legacyRoute` name a configured route,
-so a typo in either fails at compile time instead of at startup. Plain objects work too.
+> 💡 **Why `defineRoute()` and `defineRouter()`?** They return what you pass them unchanged.
+> They're there for TypeScript: `defineRoute()` checks each route's `providerOptions` against that
+> provider's `init()` parameter, and `defineRouter()` checks that `fallback` and `legacyRoute` name
+> a configured route, so a typo in either fails at compile time instead of at startup. Plain
+> objects work too.
 
 ### Keeping the router in its own module
 
@@ -220,18 +264,19 @@ the REST upload API:
 | `folderPath`                 | `'/1/4'`              | See below.                                     |
 | `alternativeText`, `caption` |                       | When the uploader set them.                    |
 
-**Folder paths are ids, not names.** Strapi's `folderPath` is built from internal folder _path ids_,
-like `'/1/4'` (and `'/'` at the root). They are not the folder's database id and never contain
-folder names, so `file.folderPath === '/private'` never matches. Use [`inFolder()`](#infolder).
+> ⚠️ **Folder paths are ids, not names.** Strapi's `folderPath` is built from internal folder
+> _path ids_, like `'/1/4'` (and `'/'` at the root). They are not the folder's database id and
+> never contain folder names, so `file.folderPath === '/private'` never matches. Use
+> [`inFolder()`](#infolder).
 
 Files that plugins or `strapi import`/`strapi transfer` upload may carry fewer fields, so write
 tests that tolerate a missing `name` or `folderPath`.
 
-**Know who controls each field.** `name`, `ext` and `mime` come from the uploader's request, and so
-do `ref`, `refId` and `field` on Content API uploads ([`forRelation()`](#forrelation)). They're fine
-for sorting files, but someone uploading through the Content API can set them to anything, so they
-shouldn't be what decides whether a file is kept private. Folders, the uploader's API and role, and
-your own database lookups are set by your app, not by the request.
+> 🔐 **Know who controls each field.** `name`, `ext` and `mime` come from the uploader's request,
+> and so do `ref`, `refId` and `field` on Content API uploads ([`forRelation()`](#forrelation)).
+> They're fine for sorting files, but someone uploading through the Content API can set them to
+> anything, so they shouldn't be what decides whether a file is kept private. Folders, the
+> uploader's API and role, and your own database lookups are set by your app, not by the request.
 
 `context.strapi` is the running Strapi instance, for tests that need the database or a service:
 
@@ -305,9 +350,9 @@ level, and optionally a wildcard as the last segment:
 | `'/private/*'`  | the folders directly inside `private`, not `private` itself |
 | `'/private/**'` | `private` and every folder below it, at any depth           |
 
-**For a private area, use `/**`.** With `'/private'`, files uploaded into a subfolder someone
-creates later (say `/private/reports`) don't match, and with a `not(…)` public route they go to
-the public bucket.
+> ⚠️ **For a private area, use `/**`.** With `'/private'`, files uploaded into a subfolder someone
+> creates later (say `/private/reports`) don't match, and with a `not(…)` public route they go to
+> the public bucket.
 
 **A missing folder fails the upload.** If the folder doesn't exist (someone renamed or deleted it,
 or it was never created), `inFolder()` throws for every file uploaded into a folder, and those
@@ -434,9 +479,9 @@ These read the HTTP request that triggered the upload (Strapi's request context)
   any. For example, `byUploader(({ strategy }) => strategy === 'content-api-token')` for uploads
   made with an API token.
 
-**Uploads outside a request match none of these:** `strapi import`/`strapi transfer`, seed scripts,
-cron jobs, and plugins uploading on their own. `not(fromAdmin())` _does_ match them, so check which
-route they should land on.
+> ⚠️ **Uploads outside a request match none of these:** `strapi import`/`strapi transfer`, seed
+> scripts, cron jobs, and plugins uploading on their own. `not(fromAdmin())` _does_ match them, so
+> check which route they should land on.
 
 ## Checking a config: `explainRoute()`
 
@@ -612,9 +657,9 @@ To migrate:
 where `files` is the default table) and set `legacyRoute` to the route with the old storage. Files
 without router metadata then go to `legacyRoute`.
 
-Set `legacyRoute` (or `fallback`) **before** running `strapi import`/`strapi transfer` into a
-router app: the import deletes every existing asset first, and rows without router metadata need a
-route to be deleted from.
+> ⚠️ Set `legacyRoute` (or `fallback`) **before** running `strapi import`/`strapi transfer` into a
+> router app: the import deletes every existing asset first, and rows without router metadata need
+> a route to be deleted from.
 
 Restored rows keep the **source's** `provider_metadata` on Strapi 5.66.0 and earlier, so after a
 transfer between two router apps, delete and signing use the source's route names: keep the same
@@ -748,9 +793,9 @@ Strapi's `strapi::security` middleware only allows images and media from listed 
 
 ## CORS on private buckets
 
-The admin's Media Library loads thumbnails of private files from **signed URLs**, directly from the
-bucket. Allow your admin origin in the private bucket's CORS rules (`GET`/`HEAD`), or thumbnails
-stay blank.
+> ⚠️ The admin's Media Library loads thumbnails of private files from **signed URLs**, directly
+> from the bucket. Allow your admin origin in the private bucket's CORS rules (`GET`/`HEAD`), or
+> thumbnails stay blank.
 
 ## Using pnpm
 
@@ -799,8 +844,9 @@ own floor: Strapi 5.66's `@strapi/utils` declarations need TypeScript 5.8 or new
 
 ## Possible future features
 
-These are **ideas, not commitments**. If one would help you, or you have a better one,
-[open an issue](https://github.com/all1ndev/strapi-provider-upload-router/issues) to discuss it.
+> 💬 These are **ideas, not commitments**. If one would help you, or you have a better one,
+> [open an issue](https://github.com/all1ndev/strapi-provider-upload-router/issues/new/choose) to
+> discuss it.
 
 - **Sending to several providers (`strategy: 'all'`).** Upload to every matching route. One target
   is the primary: it supplies `file.url` and handles signing. The others are copies. This uses the
@@ -823,4 +869,4 @@ These are **ideas, not commitments**. If one would help you, or you have a bette
 
 ## License
 
-MIT
+[MIT](https://github.com/all1ndev/strapi-provider-upload-router/blob/main/LICENSE) © all1ndev
