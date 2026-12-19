@@ -1,0 +1,41 @@
+# Contributing
+
+Thanks for helping. Bug reports, ideas and pull requests are all welcome.
+
+**Security problems** (a file routed to the wrong provider, a private file exposed): don't open an
+issue. Report them privately as described in [SECURITY.md](SECURITY.md).
+
+## Before you start
+
+For anything bigger than a small fix, [open an issue](https://github.com/all1ndev/strapi-provider-upload-router/issues/new/choose)
+first so we can agree on the approach. [NOTES.md](NOTES.md) explains the Strapi internals the
+router depends on (with sources) and why the tooling is set up the way it is.
+
+## Setup
+
+Node and pnpm versions come from [mise](https://mise.jdx.dev) (`mise.toml`):
+
+```sh
+mise install
+pnpm install
+```
+
+## Checks
+
+```sh
+pnpm check:quick  # format, lint, tsc -b, tests with coverage, consistency: about 20 s
+pnpm check        # the same plus the pack check: a few minutes
+pnpm e2e          # the playground on a real Strapi, with a throwaway database and admin
+pnpm format       # fix formatting
+pnpm lint:fix     # fix what ESLint can
+```
+
+CI runs `pnpm check:ci` (`check` plus `strapi build`) and `pnpm e2e`.
+
+## Pull requests
+
+- Keep each pull request to one change, with tests.
+- If you change behaviour or options, update the
+  [package README](packages/strapi-provider-upload-router/README.md): it's the documentation users
+  read on npm.
+- New Strapi versions are verified with `pnpm strapi:canary`, which lists the files to update.
