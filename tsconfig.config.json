@@ -13,6 +13,7 @@
     "prettier.config.ts",
     "vitest.config.ts",
     "commitlint.config.ts",
+    ".release-it.ts",
     "scripts/*.ts"
   ]
 }

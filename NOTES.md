@@ -407,10 +407,17 @@ back at the router. The entity manager's `create`/`update` open their transactio
 
 ## Releasing
 
-`pnpm release [version] [--dry-run]` runs [scripts/release.ts](scripts/release.ts) from a terminal;
-its header lists the steps. It checks first (`pnpm check`), publishes with `pnpm publish` attached
-to the terminal, and tags, pushes and creates the GitHub release only after a successful publish. A
-prerelease (`x.y.z-pre.n`) goes to the `next` dist-tag.
+`pnpm release` runs [release-it](https://github.com/release-it/release-it) in
+`packages/strapi-provider-upload-router` with [.release-it.ts](.release-it.ts) (its header lists the
+steps) and `GITHUB_TOKEN` from `gh auth token`. It asks before each step. Useful flags after
+`pnpm release`: `--dry-run`, `--preRelease=next` (a prerelease on the `next` dist-tag), or a version
+(`pnpm release 0.3.0`) to override the computed one.
+
+Order: release-it's checks (`main`, clean tree, upstream, commits since the last tag), then
+`pnpm check` (the `after:init` hook) → version → package.json and CHANGELOG.md → `pnpm publish` →
+commit `chore(release): x.y.z`, tag `vx.y.z`, push → GitHub release. npm publishes before the git
+steps, and on a failed publish release-it resets the version change, so nothing is tagged or pushed
+for a version that isn't on npm.
 
 **Conventional Commits.** Commit messages and PR titles follow
 [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), checked by commitlint
@@ -419,29 +426,35 @@ husky `commit-msg` hook ([.husky/commit-msg](.husky/commit-msg), installed by `p
 for PR titles by [.github/workflows/pr-title.yml](.github/workflows/pr-title.yml). The repo allows
 only squash merges, with the PR title as the commit subject, so each PR is one entry.
 
-[git-cliff](https://git-cliff.org) (pinned in `mise.toml`, configured in [cliff.toml](cliff.toml))
-reads those commits. Without a version, `pnpm release` takes git-cliff's `--bumped-version`
-(breaking → major, minor while `0.x`; `feat` → minor; otherwise patch), shows it with the new
-section and asks before going on. The section goes into the package's
+`@release-it/conventional-changelog` (preset `conventionalcommits`) reads those commits. The bump is
+`whatBump` in .release-it.ts: breaking → major (minor while `0.x`), `feat` → minor, `fix`, `perf`,
+`revert` → patch, nothing else releases. It writes the section into the package's
 [CHANGELOG.md](packages/strapi-provider-upload-router/CHANGELOG.md), which ships in the tarball, and
-becomes the GitHub release notes. `refactor`, `test`, `build`, `ci`, `chore` and `style` commits are
-left out. PRs from before the convention (merge commits up to #54) are listed under **Other
-changes**; git-cliff has no `--first-parent`, so cliff.toml skips their branch commits.
+release-it uses it as the GitHub release notes. `docs` commits are listed without bumping;
+`refactor`, `test`, `build`, `ci`, `chore` and `style` are left out. The plugin keeps the file's
+intro only while it equals `changelogHeader` in .release-it.ts: change both together.
+
+- **The preset is a direct dev dependency, passed as a path**: the preset loader `import()`s a bare
+  name from its own directory, which pnpm's isolated store keeps apart from this repo, so
+  `name: 'conventionalcommits'` fails with "Unable to load the preset".
+- **PRs up to #54 are merge commits** whose titles aren't conventional, so the changelog generator
+  skips them: write the first release's (0.2.0) section for those PRs by hand.
 
 While the version is `0.x`, a minor release may break things and a patch release must not (see the
 package README's "Versioning while 0.x"). Mark a breaking PR with `!` in its title, and when
 merging, put `BREAKING CHANGE: <what an app has to change>` in the squash commit's description: the
-changelog shows that text under the entry.
+changelog lists that text under **Breaking changes**.
 
-**Why not np.** np (12.1.1, the latest on 2026-12-12) publishes with `pnpm publish` in a subprocess
-without a terminal. Since pnpm 11, `pnpm publish` is pnpm's own code: it offers npm's browser login
-("Authenticate your account at: …", needed by accounts with only a passkey or security key) **only in an
-interactive terminal**, and otherwise fails with `ERR_PNPM_OTP_NON_INTERACTIVE`. np reads that as a
-request for an OTP and prompts for one, which such accounts don't have
-([np#805](https://github.com/sindresorhus/np/issues/805); the unreleased fix in np `707e759` still
-prompts for an OTP with pnpm). `np --package-manager=npm` would get npm's browser login, but
-`npm publish` doesn't replace `catalog:` / `workspace:*`, so the published `devDependencies` would
-keep them. Running `pnpm publish` attached to the terminal avoids both.
+**Why release-it, not np.** np (12.1.1, the latest on 2026-12-23) publishes with `pnpm publish` in a
+subprocess without a terminal. Since pnpm 11, `pnpm publish` is pnpm's own code: it offers npm's
+browser login ("Authenticate your account at: …", needed by accounts with only a passkey or security
+key) **only in an interactive terminal**, and otherwise fails with `ERR_PNPM_OTP_NON_INTERACTIVE`.
+np's unreleased fix (`707e759`) retries with an OTP prompt, which such accounts can't answer
+([np#805](https://github.com/sindresorhus/np/issues/805)). `np --package-manager=npm` would get
+npm's browser login, but `npm publish` doesn't replace `catalog:` / `workspace:*`. release-it 21's
+`npm.publishPackageManager: 'pnpm'` runs `pnpm publish` with the terminal attached (outside CI), so
+pnpm offers the browser login and replaces the catalog and workspace specifiers.
 
-`--no-git-checks`: the script checks branch, clean tree and `origin/main` itself before committing;
-pnpm's checks would then run against the unpushed version commit.
+`npm.skipChecks`: release-it's `npm whoami` check fails before the browser login has happened.
+`--no-git-checks`: release-it checks the branch and tree; pnpm's checks would see the uncommitted
+version bump.

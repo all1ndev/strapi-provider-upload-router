@@ -1,7 +1,7 @@
 name: PR title
 
 # Pull requests are squash-merged with the PR title as the commit subject, so the title must pass
-# commitlint (commitlint.config.ts): git-cliff reads those subjects in `pnpm release` to pick the
+# commitlint (commitlint.config.ts): @release-it/conventional-changelog reads those subjects in `pnpm release` to pick the
 # version and write CHANGELOG.md. `edited` re-runs the check when only the title changes.
 on:
   pull_request:

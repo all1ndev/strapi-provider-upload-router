@@ -81,6 +81,10 @@ catalog:
   '@commitlint/cli': 21.3.0
   '@commitlint/config-conventional': 21.3.0
   husky: 9.1.7
+  release-it: 21.3.0
+  '@release-it/conventional-changelog': 12.0.2
+  # .release-it.ts resolves it to a path for @release-it/conventional-changelog's preset loader.
+  conventional-changelog-conventionalcommits: 10.4.3
   vite: 8.4.1
   vitest: 5.1.2
   '@strapi/strapi': 5.67.0

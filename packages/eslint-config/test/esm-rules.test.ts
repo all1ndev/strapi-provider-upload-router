@@ -12,7 +12,7 @@ const strapiFile = path.join(root, 'packages/strapi-provider-upload-router/src/s
 const pureFile = path.join(root, 'packages/strapi-provider-upload-router/src/metadata.ts');
 const pureFiles = ['packages/strapi-provider-upload-router/src/metadata.ts'];
 /** A real file outside the packages' sources. */
-const scriptFile = path.join(root, 'scripts/release.ts');
+const scriptFile = path.join(root, 'scripts/consistency.ts');
 
 const eslint = new ESLint({
   cwd: root,
