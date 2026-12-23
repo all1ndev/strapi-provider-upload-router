@@ -45,7 +45,7 @@ forking any provider.
 
 |                   |                                                                                                                                                                                                                                                                                                                                                            |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Get started**   | [Requirements](#requirements) · [Install](#install) · [Configure](#configure) · [Route options](#route-options)                                                                                                                                                                                                                                            |
+| **Get started**   | [Requirements](#requirements) · [Versioning](#versioning-while-0x) · [Install](#install) · [Configure](#configure) · [Route options](#route-options)                                                                                                                                                                                                       |
 | **Routing**       | [Exactly one match](#the-exactly-one-match-rule) · [Writing tests](#writing-tests) · [Test helpers](#test-helpers) · [`inFolder()`](#infolder) · [`forRelation()`](#forrelation) · [Who uploaded](#who-uploaded-fromadmin-fromcontentapi-byrole-byuploader)                                                                                                |
 | **Testing**       | [`explainRoute()`, `fakeStrapi()`, `uploadedFile()`](#checking-a-config-explainroute) · [Keeping the router in its own module](#keeping-the-router-in-its-own-module)                                                                                                                                                                                      |
 | **In production** | [Hooks and logging](#hooks-and-logging) · [Delete, signed URLs, replace](#after-upload-delete-signed-urls-replace) · [CSP](#security-headers-csp) · [CORS](#cors-on-private-buckets) · [pnpm](#using-pnpm) · [TypeScript](#typescript)                                                                                                                     |
@@ -68,6 +68,21 @@ forking any provider.
   runs on them.
 - **TypeScript:** older versions get an empty placeholder instead of the types. TypeScript isn't
   needed at runtime.
+
+## Versioning while 0.x
+
+This package is pre-1.0. Under [Semantic Versioning](https://semver.org/#spec-item-4), `0.x`
+means the public API can still change, so while the major version is 0:
+
+- **A minor release (`0.1` → `0.2`) may break things.** Its
+  [release notes](https://github.com/all1ndev/strapi-provider-upload-router/releases) list the
+  breaking changes under **Breaking changes**, each with what to change in your app.
+- **A patch release (`0.1.2` → `0.1.3`) only fixes bugs or adds things**, and never breaks a
+  working config.
+
+The range `pnpm add` saves, `^0.1.2`, already stops before `0.2.0`, so updating within it is safe.
+Read the release notes before moving to a new minor. Pin an exact version if you'd rather review
+every update.
 
 ## Install
 

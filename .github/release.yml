@@ -1,0 +1,9 @@
+# Categories for the notes `gh release create --generate-notes` writes (scripts/release.ts).
+changelog:
+  categories:
+    - title: Breaking changes
+      labels:
+        - breaking
+    - title: Other changes
+      labels:
+        - '*'
