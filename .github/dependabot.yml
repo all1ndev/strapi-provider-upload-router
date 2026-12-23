@@ -8,6 +8,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # PR titles become squash-commit subjects, which must be Conventional Commits ("ci(deps): …").
+    commit-message:
+      prefix: ci
+      include: scope
     groups:
       actions:
         patterns: ['*']

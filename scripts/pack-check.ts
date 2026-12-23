@@ -1,6 +1,7 @@
 /**
  * Packs the router like `pnpm publish` would, installs the tarball into a throwaway app and checks:
- * - the tarball holds only package.json, README.md, LICENSE, dist/ and the TypeScript < 5.9 stub
+ * - the tarball holds only package.json, README.md, LICENSE, CHANGELOG.md, dist/ and the
+ *   TypeScript < 5.9 stub
  * - dist/*.js only uses `.js` relative specifiers (tsc rewrote every `.ts`)
  * - the @strapi/* peer ranges are one `^X.Y.Z` range that the pnpm catalog's versions satisfy
  * - the package loads with `require()` (how Strapi loads providers) and with `import`
@@ -54,16 +55,18 @@ try {
     file === 'package.json' ||
     file === 'README.md' ||
     file === 'LICENSE' ||
+    file === 'CHANGELOG.md' ||
     file === typesStub ||
     file.startsWith('dist/');
   check(
     paths.every(allowed),
-    `tarball holds only package.json, README.md, LICENSE, ${typesStub}, dist/ (${String(paths.length)} files)`,
+    `tarball holds only package.json, README.md, LICENSE, CHANGELOG.md, ${typesStub}, dist/ (${String(paths.length)} files)`,
   );
   for (const required of [
     'package.json',
     'README.md',
     'LICENSE',
+    'CHANGELOG.md',
     'dist/index.js',
     'dist/index.d.ts',
     typesStub,

@@ -38,6 +38,7 @@
   },
   "files": [
     "dist",
+    "CHANGELOG.md",
     "ts-version-unsupported.d.ts"
   ],
   "engines": {

@@ -407,15 +407,25 @@ back at the router. The entity manager's `create`/`update` open their transactio
 
 ## Releasing
 
-`pnpm release <version> [--dry-run]` runs [scripts/release.ts](scripts/release.ts) from a terminal;
+`pnpm release [version] [--dry-run]` runs [scripts/release.ts](scripts/release.ts) from a terminal;
 its header lists the steps. It checks first (`pnpm check`), publishes with `pnpm publish` attached
-to the terminal, and tags, pushes and creates the GitHub release only after a successful publish
-(GitHub releases are the changelog). A prerelease (`x.y.z-pre.n`) goes to the `next` dist-tag.
+to the terminal, and tags, pushes and creates the GitHub release only after a successful publish. A
+prerelease (`x.y.z-pre.n`) goes to the `next` dist-tag.
+
+**Conventional Commits.** The repo allows only squash merges, with the PR title as the commit
+subject, and [.github/workflows/pr-title.yml](.github/workflows/pr-title.yml) checks that the title
+is a Conventional Commit ([scripts/conventional-commits.ts](scripts/conventional-commits.ts) holds
+the types). Branch commits can say anything. Without a version, `pnpm release` picks the next one
+from the commits since the last tag: breaking → major (minor while `0.x`), `feat` → minor, `fix`,
+`perf`, `revert` → patch; with none of those it stops, unless given a version. It writes the
+section into the package's [CHANGELOG.md](packages/strapi-provider-upload-router/CHANGELOG.md),
+which ships in the tarball, and uses the same text as the GitHub release notes. Commits from before
+the convention (merge commits of PRs up to #54) are listed under **Other changes**.
 
 While the version is `0.x`, a minor release may break things and a patch release must not (see the
-package README's "Versioning while 0.x"). Label every breaking PR `breaking`:
-[.github/release.yml](.github/release.yml) puts those PRs under **Breaking changes** in the
-generated notes. Then edit the release to add, under each one, what an app has to change.
+package README's "Versioning while 0.x"). Mark a breaking PR with `!` in its title, and when
+merging, put `BREAKING CHANGE: <what an app has to change>` in the squash commit's description: the
+changelog shows that text under the entry.
 
 **Why not np.** np (12.1.1, the latest on 2026-12-12) publishes with `pnpm publish` in a subprocess
 without a terminal. Since pnpm 11, `pnpm publish` is pnpm's own code: it offers npm's browser login
