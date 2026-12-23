@@ -455,6 +455,12 @@ npm's browser login, but `npm publish` doesn't replace `catalog:` / `workspace:*
 `npm.publishPackageManager: 'pnpm'` runs `pnpm publish` with the terminal attached (outside CI), so
 pnpm offers the browser login and replaces the catalog and workspace specifiers.
 
+**Expired pnpm token.** pnpm saves the token from its browser login in its own `auth.ini`
+(`~/Library/Preferences/pnpm/` on macOS), not in `~/.npmrc`. Once that token expires, `pnpm publish`
+sends it, npm answers `404 Not Found`, and pnpm doesn't offer the browser login (this broke the first
+0.2.0 attempt). So the `after:init` hook runs `pnpm logout` when `pnpm whoami` fails, and the
+publish asks for the browser login again.
+
 `npm.skipChecks`: release-it's `npm whoami` check fails before the browser login has happened.
 `--no-git-checks`: release-it checks the branch and tree; pnpm's checks would see the uncommitted
 version bump.
