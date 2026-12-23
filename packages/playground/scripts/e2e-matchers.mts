@@ -219,6 +219,8 @@ const editorLogin = (
   )
 ).data;
 const editor: Headers = { authorization: `Bearer ${editorLogin.token}` };
+// The editor's own folder, named by their id, for inUserFolder().
+const U = await folderNamed(String(invited.id), F);
 
 // --- uploads ---------------------------------------------------------------------------------
 const adminUpload = async (
@@ -289,8 +291,8 @@ try {
   cases.push({
     via: 'admin',
     role: 'editor',
-    folder: 'root',
-    file: await adminUpload('editor-doc.txt', Buffer.from('ed\n'), 'text/plain', null, editor),
+    folder: 'own',
+    file: await adminUpload('editor-doc.txt', Buffer.from('ed\n'), 'text/plain', U, editor),
   });
   cases.push({
     via: 'token',
@@ -332,17 +334,19 @@ try {
   }: Case): Record<string, Outcome> => {
     const bytes = file.size * 1000;
     const image = file.mime.startsWith('image/');
-    const inTree = ['F', 'a', 'b'].includes(folder);
+    const inTree = ['F', 'a', 'b', 'own'].includes(folder);
     const extPdf = file.ext.toLowerCase() === '.pdf';
     return {
       folderOnly: folder === 'F',
-      folderChildren: folder === 'a',
+      folderChildren: folder === 'a' || folder === 'own',
       folderTree: inTree,
       folderTreeCached: inTree,
       folderA: folder === 'a',
       // A missing folder fails uploads into any folder, including the "API Uploads" folder Strapi
       // puts Content API uploads in; only admin uploads at the root never look it up.
       folderMissing: folder === 'root' ? false : 'threw',
+      // Only the editor's upload is in a folder named by its uploader's id.
+      userFolder: folder === 'own',
       mimeImage: image,
       mimePdf: file.mime === 'application/pdf',
       extPdf,
