@@ -34,6 +34,14 @@ CI runs `pnpm check:ci` (`check` plus `strapi build`) and `pnpm e2e`.
 
 ## Pull requests
 
+- Title each pull request as a [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/):
+  `type(scope)!: description`, for example `feat: add ensureFolder()` or
+  `fix(matchers): match uppercase extensions`. Pull requests are squash-merged and the title becomes
+  the commit on `main`, which the release reads to pick the version and write the
+  [changelog](packages/strapi-provider-upload-router/CHANGELOG.md). Types: `feat`, `fix`, `perf`,
+  `revert`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `style`. A `!` marks a breaking
+  change. commitlint checks the title in CI, and your commit messages in a git hook that
+  `pnpm install` sets up.
 - Keep each pull request to one change, with tests.
 - If you change behaviour or options, update the
   [package README](packages/strapi-provider-upload-router/README.md): it's the documentation users

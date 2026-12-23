@@ -1,3 +1,5 @@
+<!-- Title: a Conventional Commit, e.g. "feat: add ensureFolder()" or "fix!: …" for a breaking change. -->
+
 ## What and why
 
 <!-- What this changes, and the problem it solves. Link the issue if there is one. -->
