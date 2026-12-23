@@ -4,6 +4,44 @@ All notable changes to `@all1ndev/strapi-provider-upload-router`. While the vers
 release may break things and a patch release must not. `pnpm release` writes each section from the
 [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) since the previous release.
 
+### ⚠ BREAKING CHANGES
+
+- TypeScript older than 5.9, the version Strapi 5 builds with, now resolves the package's types to an
+  empty stub (the floor was 5.0) ([#51](https://github.com/all1ndev/strapi-provider-upload-router/pull/51))
+- A route test that returns anything but `true` or `false` now fails the upload, reported like a test
+  that threw; before, it counted as a miss, and `not()` turned it into a match. `and()`, `or()`,
+  `not()` and `byUploader()` check the same way ([#26](https://github.com/all1ndev/strapi-provider-upload-router/pull/26))
+- `inFolder()` throws when the named folder doesn't exist, so uploads into folders fail instead of
+  going to the `not(inFolder(…))` route. Create the folder (see `ensureFolder()`) before deploying.
+  A missing folder is no longer cached by `cacheMs` ([#26](https://github.com/all1ndev/strapi-provider-upload-router/pull/26))
+
+### Features
+
+- `defineRouter()`: types `fallback` and `legacyRoute` as one of the configured route names, so a
+  typo fails type-checking instead of startup ([#28](https://github.com/all1ndev/strapi-provider-upload-router/pull/28))
+- `ensureFolder()` creates a Media Library folder, and any missing parents, at startup ([#33](https://github.com/all1ndev/strapi-provider-upload-router/pull/33))
+- `reportStoredRoutes()` counts the stored files and formats per route ([#34](https://github.com/all1ndev/strapi-provider-upload-router/pull/34))
+- `checkRouterSetup()` finds missing folders, files without a route and unconfigured routes at
+  startup ([#35](https://github.com/all1ndev/strapi-provider-upload-router/pull/35))
+- `renameRoute()` rewrites the stored metadata after renaming a route (dry run by default) ([#36](https://github.com/all1ndev/strapi-provider-upload-router/pull/36))
+- `findMisroutedFiles()` lists stored files that the current rules would put on another route
+  ([#37](https://github.com/all1ndev/strapi-provider-upload-router/pull/37))
+- `uploadedFile()` and `fakeStrapi()` test doubles for checking routes with `explainRoute()` without
+  a running Strapi ([#38](https://github.com/all1ndev/strapi-provider-upload-router/pull/38))
+- Verified against Strapi 5.67.0 ([#27](https://github.com/all1ndev/strapi-provider-upload-router/pull/27))
+
+### Bug fixes
+
+- `migrateLegacyFiles()` stops before writing anything when a row has no numeric id, instead of
+  breaking its pagination ([#28](https://github.com/all1ndev/strapi-provider-upload-router/pull/28))
+
+### Documentation
+
+- Content API uploads go to Strapi's "API Uploads" folder, not the root ([#26](https://github.com/all1ndev/strapi-provider-upload-router/pull/26))
+- "Keeping the router in its own module", so tests can build the same router ([#42](https://github.com/all1ndev/strapi-provider-upload-router/pull/42))
+- Redesigned package README, with a table of contents and a requirements table ([#44](https://github.com/all1ndev/strapi-provider-upload-router/pull/44))
+- "Versioning while 0.x": a minor release may break things, a patch release must not ([#53](https://github.com/all1ndev/strapi-provider-upload-router/pull/53))
+
 ## [0.1.2](https://github.com/all1ndev/strapi-provider-upload-router/compare/v0.1.1...v0.1.2) (2026-12-18)
 
 ### Other changes
