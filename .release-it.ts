@@ -25,7 +25,14 @@ release may break things and a patch release must not. \`pnpm release\` writes e
 export default {
   hooks: {
     // After release-it's own checks, before anything changes.
-    'after:init': 'cd ../.. && pnpm check',
+    'after:init': [
+      // pnpm keeps the token from its last browser login (in its own auth.ini, not ~/.npmrc). Once
+      // that expires, `pnpm publish` sends it, npm answers 404 and pnpm never offers the browser
+      // login. Removing a token that `pnpm whoami` rejects makes pnpm ask again. `|| true`: with no
+      // token at all, `pnpm logout` fails with ERR_PNPM_NOT_LOGGED_IN.
+      'pnpm whoami > /dev/null 2>&1 || pnpm logout > /dev/null 2>&1 || true',
+      'cd ../.. && pnpm check',
+    ],
     // conventional-changelog's Markdown isn't Prettier's; format it before git stages it.
     'after:@release-it/conventional-changelog:beforeRelease':
       '../../node_modules/.bin/prettier --write CHANGELOG.md',
