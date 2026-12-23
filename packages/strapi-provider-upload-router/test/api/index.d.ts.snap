@@ -1,7 +1,7 @@
 import type { AnyRoute, Route, RouterProvider, RouterProviderOptions, UploadProviderModule } from './types.ts';
 export { and, not, or } from './matchers/combine.ts';
 export { byExt, byMime, byName, forRelation, imageLargerThan, type ImageSize, largerThan, smallerThan, } from './matchers/file.ts';
-export { inFolder, type InFolderOptions } from './matchers/folder.ts';
+export { inFolder, type InFolderOptions, inUserFolder, type UserFolderPattern, type UserFolderPatterns, } from './matchers/folder.ts';
 export { byRole, type ByRoleOptions, byUploader, fromAdmin, fromContentApi, } from './matchers/uploader.ts';
 export type { Uploader } from './strapi/request.ts';
 export { checkRouterSetup, type CheckRouterSetupOptions, type RouterSetupProblem, type RouterSetupReport, } from './check-setup.ts';

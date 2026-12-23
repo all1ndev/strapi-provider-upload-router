@@ -18,7 +18,13 @@ export {
   largerThan,
   smallerThan,
 } from './matchers/file.ts';
-export { inFolder, type InFolderOptions } from './matchers/folder.ts';
+export {
+  inFolder,
+  type InFolderOptions,
+  inUserFolder,
+  type UserFolderPattern,
+  type UserFolderPatterns,
+} from './matchers/folder.ts';
 export {
   byRole,
   type ByRoleOptions,

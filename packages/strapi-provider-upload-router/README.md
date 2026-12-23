@@ -46,7 +46,7 @@ forking any provider.
 |                   |                                                                                                                                                                                                                                                                                                                                                            |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Get started**   | [Requirements](#requirements) · [Versioning](#versioning-while-0x) · [Install](#install) · [Configure](#configure) · [Route options](#route-options)                                                                                                                                                                                                       |
-| **Routing**       | [Exactly one match](#the-exactly-one-match-rule) · [Writing tests](#writing-tests) · [Test helpers](#test-helpers) · [`inFolder()`](#infolder) · [`forRelation()`](#forrelation) · [Who uploaded](#who-uploaded-fromadmin-fromcontentapi-byrole-byuploader)                                                                                                |
+| **Routing**       | [Exactly one match](#the-exactly-one-match-rule) · [Writing tests](#writing-tests) · [Test helpers](#test-helpers) · [`inFolder()`](#infolder) · [`inUserFolder()`](#inuserfolder) · [`forRelation()`](#forrelation) · [Who uploaded](#who-uploaded-fromadmin-fromcontentapi-byrole-byuploader)                                                            |
 | **Testing**       | [`explainRoute()`, `fakeStrapi()`, `uploadedFile()`](#checking-a-config-explainroute) · [Keeping the router in its own module](#keeping-the-router-in-its-own-module)                                                                                                                                                                                      |
 | **In production** | [Hooks and logging](#hooks-and-logging) · [Delete, signed URLs, replace](#after-upload-delete-signed-urls-replace) · [CSP](#security-headers-csp) · [CORS](#cors-on-private-buckets) · [pnpm](#using-pnpm) · [TypeScript](#typescript)                                                                                                                     |
 | **Stored files**  | [Migrating an existing app](#fallback-legacy-files-and-migrating-an-existing-app) · [`checkRouterSetup()`](#checking-the-setup-at-startup-checkroutersetup) · [`reportStoredRoutes()`](#whats-stored-where-reportstoredroutes) · [`findMisroutedFiles()`](#files-on-the-wrong-route-findmisroutedfiles) · [`renameRoute()`](#renaming-a-route-renameroute) |
@@ -312,22 +312,23 @@ doesn't need the global `strapi`, which Strapi plans to remove in its next major
 Ready-made tests, all importable from the package. Each returns a test you can pass to `test` or
 combine.
 
-| Helper                                 | Matches                                                                                                         |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `inFolder('/private/**')`              | Files in a Media Library folder: `/private` alone, `/private/*` its direct subfolders, `/private/**` all of it. |
-| `byMime('image/*', 'application/pdf')` | Files whose MIME type is one of these; `type/*` matches a whole type. Case-insensitive.                         |
-| `byExt('pdf', '.docx')`                | Files with one of these extensions, with or without the dot. Case-insensitive.                                  |
-| `byName(/^invoice-/i)`                 | Files whose name matches one of these regular expressions.                                                      |
-| `largerThan(50 * 1024 * 1024)`         | Files larger than this many bytes.                                                                              |
-| `smallerThan(1024 * 1024)`             | Files smaller than this many bytes.                                                                             |
-| `imageLargerThan({ width: 4000 })`     | Images wider than `width` or taller than `height`.                                                              |
-| `forRelation('api::invoice.invoice')`  | Files the upload attaches to an entry of this content type (optionally one field). See below.                   |
-| `fromAdmin()` / `fromContentApi()`     | Files uploaded through the admin panel / the Content API (`/api/upload`). See below.                            |
-| `byRole({ admin: ['strapi-editor'] })` | Files uploaded by a signed-in user with one of these roles.                                                     |
-| `byUploader(({ strategy }) => …)`      | Files whose uploader (API, auth strategy, user) your function accepts.                                          |
-| `and(a, b, …)`                         | Files every test matches. Stops at the first miss.                                                              |
-| `or(a, b, …)`                          | Files any test matches. Stops at the first match.                                                               |
-| `not(a)`                               | Files the test doesn't match.                                                                                   |
+| Helper                                            | Matches                                                                                                         |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `inFolder('/private/**')`                         | Files in a Media Library folder: `/private` alone, `/private/*` its direct subfolders, `/private/**` all of it. |
+| `inUserFolder({ usersPermissions: (user) => … })` | Files in the uploader's own folder, such as `/users/<id>/**`. See below.                                        |
+| `byMime('image/*', 'application/pdf')`            | Files whose MIME type is one of these; `type/*` matches a whole type. Case-insensitive.                         |
+| `byExt('pdf', '.docx')`                           | Files with one of these extensions, with or without the dot. Case-insensitive.                                  |
+| `byName(/^invoice-/i)`                            | Files whose name matches one of these regular expressions.                                                      |
+| `largerThan(50 * 1024 * 1024)`                    | Files larger than this many bytes.                                                                              |
+| `smallerThan(1024 * 1024)`                        | Files smaller than this many bytes.                                                                             |
+| `imageLargerThan({ width: 4000 })`                | Images wider than `width` or taller than `height`.                                                              |
+| `forRelation('api::invoice.invoice')`             | Files the upload attaches to an entry of this content type (optionally one field). See below.                   |
+| `fromAdmin()` / `fromContentApi()`                | Files uploaded through the admin panel / the Content API (`/api/upload`). See below.                            |
+| `byRole({ admin: ['strapi-editor'] })`            | Files uploaded by a signed-in user with one of these roles.                                                     |
+| `byUploader(({ strategy }) => …)`                 | Files whose uploader (API, auth strategy, user) your function accepts.                                          |
+| `and(a, b, …)`                                    | Files every test matches. Stops at the first miss.                                                              |
+| `or(a, b, …)`                                     | Files any test matches. Stops at the first match.                                                               |
+| `not(a)`                                          | Files the test doesn't match.                                                                                   |
 
 Like the router, the combinators fail when a test inside them returns anything but `true` or
 `false`. Helpers check their arguments when your config loads, so `byMime('pdf')` fails at startup, not on the first upload.
@@ -452,6 +453,85 @@ What to know before relying on it:
 - Content API uploads (`/api/upload`) without a folder land in Strapi's top-level `API Uploads`
   folder (checked on Strapi 5.66.0 and 5.67.0), not at the root: `inFolder('/private/**')` doesn't match them,
   but they do look the folder up, so while `private` is missing they fail too.
+
+### `inUserFolder()`
+
+Gives each user their own area without a route per user: each upload is matched against a folder
+built from the signed-in user. A route is a provider instance whose name is stored with every
+file, so one route per user would mean thousands of clients and route names.
+
+```ts
+const inOwnFolder = inUserFolder({
+  usersPermissions: (user) => `/users/${user.id}/**`, // end users of your frontend
+  admin: (user) => `/editors/${user.id}/**`, // admin panel users
+});
+routes: [
+  defineRoute({ name: 'private', test: inOwnFolder, … }),
+  defineRoute({ name: 'public', test: not(inOwnFolder), … }),
+];
+```
+
+Each function gets the signed-in user (read from the session, not from fields the client sends)
+and returns an [`inFolder()`](#infolder) pattern, which is then matched like `inFolder()`'s,
+`cacheMs` option included. The function may be async.
+
+- **One function per kind of user.** Admin users and Users & Permissions users are separate tables
+  with separate ids: admin user 1 and end user 1 are different people. So, as in
+  [`byRole()`](#who-uploaded-fromadmin-fromcontentapi-byrole-byuploader), `admin` only runs for
+  admin panel users and `usersPermissions` only for signed-in Users & Permissions users. Give only
+  one and the other kind never matches.
+- **No match without a user:** API tokens, the Public role, and uploads outside a request
+  (`strapi import`/`transfer`, scripts) don't match, and neither do uploads at the root.
+- **A user without a folder doesn't match.** Unlike `inFolder()`, a missing folder doesn't fail the
+  upload: most users have no folder until someone creates one. On its own, renaming the parent
+  folder (`/users`) would then send uploads into the renamed folders to the other route, as if the
+  users had none. Put `inFolder()` on the parent in front, which fails uploads into folders while
+  the parent is missing, lets [`checkRouterSetup()`](#checking-the-setup-at-startup-checkroutersetup)
+  check it, and skips the user lookup for uploads elsewhere:
+
+  ```ts
+  const inOwnFolder = and(
+    inFolder('/users/**'), // fails while /users is renamed or deleted
+    inUserFolder({ usersPermissions: (user) => `/users/${user.id}/**` }),
+  );
+  ```
+
+  A file uploaded under `/users` but not into the uploader's own folder (another user's, or one
+  renamed) still doesn't match `inOwnFolder`. Decide where those go: for example,
+  `inFolder('/users/**')` alone on the private route keeps everything under `/users` private.
+
+- **A function that returns anything but a valid pattern fails the upload**, with a message
+  naming the function: a non-string, `''`, or a pattern `inFolder()` would refuse (`'/**'`).
+- With `cacheMs`, each resolved folder is cached on its own, and expired entries are dropped.
+- **It doesn't create the user's folder or put uploads into it.** Strapi picks the upload's folder
+  before the router runs, so a folder created during the upload wouldn't hold the file. Create each
+  user's folder when the user is created, from your app:
+
+  ```ts
+  // src/index.ts
+  import { ensureFolder } from '@all1ndev/strapi-provider-upload-router';
+
+  export default {
+    async bootstrap({ strapi }) {
+      await ensureFolder(strapi, '/users');
+      strapi.db.lifecycles.subscribe({
+        models: ['plugin::users-permissions.user'], // 'admin::user' for admin users
+        async afterCreate({ result }) {
+          await ensureFolder(strapi, `/users/${result.id}`);
+        },
+      });
+    },
+  };
+  ```
+
+  For users who already exist, call `ensureFolder()` for each from a one-off script; it does
+  nothing for folders that exist. Name folders by id: usernames and emails change, and a `/` in
+  one would add a level. Your frontend then uploads into the folder by sending its id with the
+  upload; uploads without a folder land in `API Uploads` and don't match.
+
+- [`checkRouterSetup()`](#checking-the-setup-at-startup-checkroutersetup) can't check these
+  folders, and [`findMisroutedFiles()`](#files-on-the-wrong-route-findmisroutedfiles) lists files
+  it would need as `unknown`: both depend on who uploaded.
 
 ### `forRelation()`
 
@@ -687,7 +767,8 @@ Some mistakes only show up when an upload, delete or signed URL fails. `checkRou
 for them up front. It only reads:
 
 - every folder an `inFolder()` pattern names exists, including patterns inside `and()`, `or()` and
-  `not()` (tests you write yourself aren't looked into);
+  `not()` (tests you write yourself aren't looked into). Folders named by `inUserFolder()` depend
+  on who uploads, so they aren't checked; an info line lists the routes that use it;
 - router files without router metadata have a route (`legacyRoute` or `fallback`);
 - no files were stored by a route that is no longer configured.
 
@@ -751,7 +832,7 @@ const { checked, misrouted, unknown, failed } = await findMisroutedFiles(strapi)
 ```
 
 - **`unknown`**: files whose decision needs a test that reads the upload request (`fromAdmin()`,
-  `fromContentApi()`, `byRole()`, `byUploader()`, `forRelation()`). A stored file no longer has
+  `fromContentApi()`, `byRole()`, `byUploader()`, `inUserFolder()`, `forRelation()`). A stored file no longer has
   that request, so these files are listed with the reason instead of guessed. Since every route's
   test runs, a config that uses one of these anywhere makes every file `unknown`. Tests you write
   yourself that read the request see none, as in a script.

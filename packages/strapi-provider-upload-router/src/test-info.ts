@@ -3,6 +3,7 @@ import type { RouteTest } from './types.ts';
 /** What a helper-built route test is made of, for the checks that look inside a config. */
 export type TestInfo =
   | { readonly kind: 'inFolder'; readonly pattern: string; readonly names: readonly string[] }
+  | { readonly kind: 'inUserFolder' }
   | { readonly kind: 'combine'; readonly tests: readonly RouteTest[] };
 
 const infos = new WeakMap<object, TestInfo>();
@@ -23,5 +24,13 @@ export function folderPatterns(
   const info = typeof test === 'function' ? infos.get(test) : undefined;
   if (info === undefined) return [];
   if (info.kind === 'inFolder') return [{ pattern: info.pattern, names: info.names }];
+  if (info.kind === 'inUserFolder') return [];
   return info.tests.flatMap(folderPatterns);
+}
+
+/** Whether `test` contains an `inUserFolder()`, including inside `and()`, `or()` and `not()`. */
+export function hasUserFolders(test: unknown): boolean {
+  const info = typeof test === 'function' ? infos.get(test) : undefined;
+  if (info === undefined || info.kind === 'inFolder') return false;
+  return info.kind === 'inUserFolder' || info.tests.some(hasUserFolders);
 }
