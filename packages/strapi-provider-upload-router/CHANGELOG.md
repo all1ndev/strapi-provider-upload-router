@@ -4,6 +4,8 @@ All notable changes to `@all1ndev/strapi-provider-upload-router`. While the vers
 release may break things and a patch release must not. `pnpm release` writes each section from the
 [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) since the previous release.
 
+## [0.2.0](https://github.com/all1ndev/strapi-provider-upload-router/compare/v0.1.2...v0.2.0) (2026-12-23)
+
 ### ⚠ BREAKING CHANGES
 
 - TypeScript older than 5.9, the version Strapi 5 builds with, now resolves the package's types to an
