@@ -31,7 +31,8 @@ jobs:
       # Only the root's dev dependencies; --ignore-scripts skips husky's prepare.
       - run: pnpm install --frozen-lockfile --ignore-scripts --filter .
 
-      # The title goes through an environment variable, never into the script text.
-      - run: printf '%s\n' "$PR_TITLE" | pnpm exec commitlint --verbose
+      # The binary directly: `pnpm exec` would refuse to run after a filtered install. The title goes
+      # through an environment variable, never into the script text.
+      - run: printf '%s\n' "$PR_TITLE" | node_modules/.bin/commitlint --verbose
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
