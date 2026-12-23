@@ -21,6 +21,12 @@
 
 <br>
 
+> [!WARNING]
+> Upload Router is pre-1.0: a minor release (`0.1` → `0.2`) may include breaking changes, listed
+> with migration notes in the [release notes](https://github.com/all1ndev/strapi-provider-upload-router/releases).
+> Patch releases never break a working config. See
+> [Versioning](packages/strapi-provider-upload-router/README.md#versioning-while-0x).
+
 Strapi lets an app use **one** upload provider. Upload Router wraps as many as you need (local, S3,
 R2, Cloudinary, GCS, …) and sends each file to the single route whose rule matches it. A public and
 a private bucket in the same app, without forking a provider.
@@ -178,12 +184,6 @@ const bigVideo = and(byMime('video/*'), largerThan(100 * 1024 * 1024));
 | Strapi     | 5.65.0 or newer 5.x ([verified releases](packages/strapi-provider-upload-router/README.md#requirements)) |
 | Node.js    | 24 or newer (the package is ESM only)                                                                    |
 | TypeScript | 5.9 or newer, if you use the types                                                                       |
-
-> [!NOTE]
-> Upload Router is pre-1.0: a minor release (`0.1` → `0.2`) may include breaking changes, listed
-> with migration notes in the [release notes](https://github.com/all1ndev/strapi-provider-upload-router/releases).
-> Patch releases never break a working config. See
-> [Versioning](packages/strapi-provider-upload-router/README.md#versioning-while-0x).
 
 <div align="center">
 <br>
