@@ -1,0 +1,81 @@
+# git-cliff (https://git-cliff.org): `pnpm release` uses it to pick the next version
+# (`--bumped-version`) and to write the new section of the package's CHANGELOG.md. PRs are
+# squash-merged with a Conventional Commit title (checked by commitlint), so each commit on main is
+# one changelog entry.
+
+[changelog]
+# CHANGELOG.md keeps its own header; scripts/release.ts inserts each section below it.
+header = ""
+body = """
+{%- set repo = "https://github.com/all1ndev/strapi-provider-upload-router" -%}
+{%- if version -%}
+  {%- if previous.version -%}
+    ## [{{ version | trim_start_matches(pat="v") }}]({{ repo }}/compare/{{ previous.version }}...{{ version }}) ({{ timestamp | date(format="%Y-%m-%d") }})
+  {%- else -%}
+    ## [{{ version | trim_start_matches(pat="v") }}]({{ repo }}/commits/{{ version }}) ({{ timestamp | date(format="%Y-%m-%d") }})
+  {%- endif -%}
+{%- else -%}
+  ## Unreleased
+{%- endif %}
+{% set breaking = commits | filter(attribute="breaking", value=true) %}
+{%- if breaking | length > 0 %}
+### Breaking changes
+{% for commit in breaking %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }}
+{%- if commit.breaking_description and commit.breaking_description != commit.message %}
+
+{{ commit.breaking_description | indent(prefix="  ", first=true) }}
+{%- endif %}
+{%- endfor %}
+{% endif %}
+{%- for group, commits in commits | group_by(attribute="group") %}
+{%- set breaking_here = commits | filter(attribute="breaking", value=true) | length %}
+{%- set all_here = commits | length %}
+{%- if breaking_here < all_here %}
+### {{ group | striptags | trim }}
+{% for commit in commits %}{% if commit.breaking %}{% continue %}{% endif %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | split(pat="\n") | first | upper_first }}
+{%- endfor %}
+{% endif %}
+{%- endfor %}
+"""
+footer = ""
+trim = true
+postprocessors = [
+  # "(#123)", which GitHub adds to squash-merge subjects, becomes a link to the PR.
+  { pattern = '\(#(\d+)\)', replace = "([#${1}](https://github.com/all1ndev/strapi-provider-upload-router/pull/${1}))" },
+]
+
+[git]
+conventional_commits = true
+# PRs from before the convention (merge commits up to #54) are listed under "Other changes"; the
+# commits of their branches are skipped (git-cliff has no --first-parent).
+filter_unconventional = false
+split_commits = false
+protect_breaking_commits = true
+tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+"
+topo_order = false
+sort_commits = "oldest"
+commit_preprocessors = [
+  # Merge commit of a PR: "Merge pull request #N from <branch>\n\n<PR title>" → "<PR title> (#N)".
+  { pattern = '(?s)^Merge pull request #(\d+) from \S+\n\n([^\n]+).*', replace = "${2} (#${1})" },
+]
+# The `<!-- n -->` prefixes set the section order; the template strips them.
+commit_parsers = [
+  { message = '^chore\(release\)', skip = true },
+  { message = '^feat', group = "<!-- 0 -->Features" },
+  { message = '^fix', group = "<!-- 1 -->Bug fixes" },
+  { message = '^perf', group = "<!-- 2 -->Performance" },
+  { message = '^revert', group = "<!-- 3 -->Reverts" },
+  { message = '^docs', group = "<!-- 4 -->Documentation" },
+  { message = '^(refactor|test|build|ci|chore|style)(\(.*\))?!?:', skip = true },
+  # A merge commit rewritten above, or a squash commit whose title escaped commitlint.
+  { message = '\(#\d+\)', group = "<!-- 5 -->Other changes" },
+  # Commits of pre-convention PR branches, reached through their merge commits.
+  { message = '.*', skip = true },
+]
+
+[bump]
+# While 0.x a breaking change bumps the minor (the package README's "Versioning while 0.x").
+features_always_bump_minor = true
+breaking_always_bump_major = false

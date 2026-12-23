@@ -1,8 +1,8 @@
 name: PR title
 
-# Pull requests are squash-merged with the PR title as the commit subject, so the title must be a
-# Conventional Commit: scripts/release.ts reads those subjects to pick the version and write
-# CHANGELOG.md. `edited` re-runs the check when only the title changes.
+# Pull requests are squash-merged with the PR title as the commit subject, so the title must pass
+# commitlint (commitlint.config.ts): git-cliff reads those subjects in `pnpm release` to pick the
+# version and write CHANGELOG.md. `edited` re-runs the check when only the title changes.
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
@@ -28,7 +28,10 @@ jobs:
           install: true
           cache: true
 
+      # Only the root's dev dependencies; --ignore-scripts skips husky's prepare.
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter .
+
       # The title goes through an environment variable, never into the script text.
-      - run: node scripts/pr-title.ts
+      - run: printf '%s\n' "$PR_TITLE" | pnpm exec commitlint --verbose
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}

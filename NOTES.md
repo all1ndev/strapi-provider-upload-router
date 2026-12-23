@@ -412,15 +412,21 @@ its header lists the steps. It checks first (`pnpm check`), publishes with `pnpm
 to the terminal, and tags, pushes and creates the GitHub release only after a successful publish. A
 prerelease (`x.y.z-pre.n`) goes to the `next` dist-tag.
 
-**Conventional Commits.** The repo allows only squash merges, with the PR title as the commit
-subject, and [.github/workflows/pr-title.yml](.github/workflows/pr-title.yml) checks that the title
-is a Conventional Commit ([scripts/conventional-commits.ts](scripts/conventional-commits.ts) holds
-the types). Branch commits can say anything. Without a version, `pnpm release` picks the next one
-from the commits since the last tag: breaking → major (minor while `0.x`), `feat` → minor, `fix`,
-`perf`, `revert` → patch; with none of those it stops, unless given a version. It writes the
-section into the package's [CHANGELOG.md](packages/strapi-provider-upload-router/CHANGELOG.md),
-which ships in the tarball, and uses the same text as the GitHub release notes. Commits from before
-the convention (merge commits of PRs up to #54) are listed under **Other changes**.
+**Conventional Commits.** Commit messages and PR titles follow
+[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), checked by commitlint
+([commitlint.config.ts](commitlint.config.ts), `@commitlint/config-conventional`): locally by the
+husky `commit-msg` hook ([.husky/commit-msg](.husky/commit-msg), installed by `pnpm install`), and
+for PR titles by [.github/workflows/pr-title.yml](.github/workflows/pr-title.yml). The repo allows
+only squash merges, with the PR title as the commit subject, so each PR is one entry.
+
+[git-cliff](https://git-cliff.org) (pinned in `mise.toml`, configured in [cliff.toml](cliff.toml))
+reads those commits. Without a version, `pnpm release` takes git-cliff's `--bumped-version`
+(breaking → major, minor while `0.x`; `feat` → minor; otherwise patch), shows it with the new
+section and asks before going on. The section goes into the package's
+[CHANGELOG.md](packages/strapi-provider-upload-router/CHANGELOG.md), which ships in the tarball, and
+becomes the GitHub release notes. `refactor`, `test`, `build`, `ci`, `chore` and `style` commits are
+left out. PRs from before the convention (merge commits up to #54) are listed under **Other
+changes**; git-cliff has no `--first-parent`, so cliff.toml skips their branch commits.
 
 While the version is `0.x`, a minor release may break things and a patch release must not (see the
 package README's "Versioning while 0.x"). Mark a breaking PR with `!` in its title, and when

@@ -1,6 +1,8 @@
 [tools]
 node = "24"
 pnpm = "12.26.0"
+# Picks the next version and writes CHANGELOG.md in `pnpm release` (cliff.toml).
+git-cliff = "2.14.2"
 
 [env]
 # Node's on-disk compile cache, shared by ESLint, Prettier, Vitest, tsc's JS parts and Strapi.

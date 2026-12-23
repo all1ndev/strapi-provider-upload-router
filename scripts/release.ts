@@ -1,10 +1,10 @@
 /**
  * Releases the router: `pnpm release [version] [--dry-run]`.
  *
- * Without a version, the next one comes from the Conventional Commits since the last tag (see
- * scripts/conventional-commits.ts): a breaking change bumps the major (the minor while 0.x), a
- * `feat` the minor, a `fix`, `perf` or `revert` the patch. Pass a version for a prerelease, or when
- * the commits call for no release.
+ * Without a version, git-cliff (cliff.toml, installed by mise) picks the next one from the
+ * Conventional Commits since the last tag: a breaking change bumps the major (the minor while 0.x),
+ * a `feat` the minor, anything else the patch. Pass a version for a prerelease or to override it.
+ * The script shows the version and the changelog section and asks before going on.
  *
  * 1. Checks: on `main`, clean, same commit as `origin/main`; the version is valid, new on npm and
  *    has no tag yet; then `pnpm check`.
@@ -12,7 +12,8 @@
  * 3. `pnpm publish` in this terminal. pnpm only offers npm's browser login ("Authenticate your
  *    account at: …") when it runs in an interactive terminal, so it inherits this one.
  * 4. Only after a successful publish: tags `v<version>`, pushes `main` and the tag, and creates the
- *    GitHub release with the changelog section as its notes. If publishing fails, the version commit is undone and nothing was pushed.
+ *    GitHub release with the changelog section as its notes. If publishing fails, the version
+ *    commit is undone and nothing was pushed.
  *
  * `--dry-run` runs everything up to `pnpm publish --dry-run`, then undoes the version commit.
  */
@@ -20,21 +21,12 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-
-import {
-  applyBump,
-  bumpFor,
-  changelogSection,
-  type ParsedCommit,
-  parseCommit,
-  prependSection,
-} from './conventional-commits.ts';
+import { createInterface } from 'node:readline/promises';
 
 const root = path.resolve(import.meta.dirname, '..');
 const packageDir = path.join(root, 'packages/strapi-provider-upload-router');
 const manifestPath = path.join(packageDir, 'package.json');
 const changelogPath = path.join(packageDir, 'CHANGELOG.md');
-const repoUrl = 'https://github.com/all1ndev/strapi-provider-upload-router';
 const semver =
   /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 
@@ -75,40 +67,22 @@ if (requested !== undefined && !semver.test(requested)) {
 const manifestText = readFileSync(manifestPath, 'utf8');
 const manifest = JSON.parse(manifestText) as { name: string; version: string };
 
-/** The newest `v*` tag reachable from HEAD, if any. */
-function previousTag(): string | undefined {
-  try {
-    return capture('git', ['describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*']);
-  } catch {
-    return undefined;
+/** Runs git-cliff (cliff.toml); its INFO/WARN lines go to stderr and are dropped. */
+function cliff(cliffArgs: readonly string[]): string {
+  const result = spawnSync('git-cliff', cliffArgs, { cwd: root, encoding: 'utf8' });
+  if (result.status !== 0) {
+    fail(
+      `git-cliff failed (is it installed? run \`mise install\`).\n${result.stderr === '' ? String(result.error) : result.stderr}`,
+    );
   }
+  return result.stdout.trim();
 }
 
-/**
- * The first-parent commits since `since`, parsed. Before squash merges, PRs landed as merge commits
- * ("Merge pull request #N from …", then the PR title): those are read as "<PR title> (#N)".
- */
-function commitsSince(since: string | undefined): {
-  parsed: ParsedCommit[];
-  other: string[];
-} {
-  const range = since === undefined ? 'HEAD' : `${since}..HEAD`;
-  const log = capture('git', ['log', '--first-parent', '--reverse', '--format=%B%x1e', range]);
-  const parsed: ParsedCommit[] = [];
-  const other: string[] = [];
-  for (const raw of log.split('\x1e')) {
-    let message = raw.trim();
-    if (message === '') continue;
-    const merge = /^Merge pull request #(\d+) from \S+\n\n([\s\S]*)$/.exec(message);
-    if (merge !== null) {
-      const [title = '', ...body] = (merge[2] ?? '').trim().split('\n');
-      message = [`${title} (#${merge[1] ?? ''})`, ...body].join('\n');
-    }
-    const commit = parseCommit(message);
-    if (commit === undefined) other.push(message.split('\n')[0] ?? '');
-    else parsed.push(commit);
-  }
-  return { parsed, other };
+/** Inserts `section` above the newest release in CHANGELOG.md's text. */
+function prependSection(changelog: string, section: string): string {
+  const index = changelog.search(/^## /m);
+  if (index === -1) return `${changelog.trimEnd()}\n\n${section}\n`;
+  return `${changelog.slice(0, index)}${section}\n\n${changelog.slice(index)}`;
 }
 
 // 1. Checks.
@@ -121,37 +95,21 @@ if (start !== capture('git', ['rev-parse', 'origin/main'])) {
   fail('main is not at the same commit as origin/main: pull or push first.');
 }
 
-const since = previousTag();
-const { parsed, other } = commitsSince(since);
-if (other.length > 0) {
-  console.log(
-    `\n${String(other.length)} commit(s) since ${since ?? 'the start'} are not Conventional Commits; they go under "Other changes":`,
-  );
-  for (const subject of other) console.log(`  ${subject}`);
+const version = requested ?? cliff(['--bumped-version']).replace(/^v/, '');
+if (manifest.version === version) {
+  fail(`package.json is already at ${version}: no commits since the last release?`);
 }
-const bump = bumpFor(parsed, manifest.version);
-const version = requested ?? (bump === undefined ? undefined : applyBump(manifest.version, bump));
-if (version === undefined) {
-  fail(
-    `no feat, fix, perf, revert or breaking commits since ${since ?? 'the start'}: nothing calls for a release. Pass a version to release anyway.`,
-  );
-}
-if (manifest.version === version) fail(`package.json is already at ${version}.`);
+if (!semver.test(version)) fail(`git-cliff suggested "${version}", which is not a valid version.`);
 const prerelease = version.includes('-');
 const tag = `v${version}`;
 if (capture('git', ['tag', '--list', tag]) !== '') fail(`tag ${tag} already exists.`);
 
-const section = changelogSection({
-  version,
-  previousTag: since,
-  date: new Date().toISOString().slice(0, 10),
-  repoUrl,
-  commits: parsed,
-  other,
-});
-console.log(
-  `\nReleasing ${manifest.name}@${version}${bump === undefined || requested !== undefined ? '' : ` (${bump} bump)`}:\n\n${section}`,
-);
+const section = cliff(['--unreleased', '--tag', tag]);
+console.log(`\nRelease ${manifest.name}@${version} (now ${manifest.version}):\n\n${section}\n`);
+const prompt = createInterface({ input: process.stdin, output: process.stdout });
+const answer = await prompt.question(`Release ${version}? [y/N] `);
+prompt.close();
+if (!/^y(es)?$/i.test(answer.trim())) fail('stopped; nothing was changed.');
 
 const published = spawnSync('pnpm', ['view', `${manifest.name}@${version}`, 'version'], {
   cwd: root,
