@@ -412,6 +412,11 @@ its header lists the steps. It checks first (`pnpm check`), publishes with `pnpm
 to the terminal, and tags, pushes and creates the GitHub release only after a successful publish
 (GitHub releases are the changelog). A prerelease (`x.y.z-pre.n`) goes to the `next` dist-tag.
 
+While the version is `0.x`, a minor release may break things and a patch release must not (see the
+package README's "Versioning while 0.x"). Label every breaking PR `breaking`:
+[.github/release.yml](.github/release.yml) puts those PRs under **Breaking changes** in the
+generated notes. Then edit the release to add, under each one, what an app has to change.
+
 **Why not np.** np (12.1.1, the latest on 2026-12-12) publishes with `pnpm publish` in a subprocess
 without a terminal. Since pnpm 11, `pnpm publish` is pnpm's own code: it offers npm's browser login
 ("Authenticate your account at: …", needed by accounts with only a passkey or security key) **only in an
