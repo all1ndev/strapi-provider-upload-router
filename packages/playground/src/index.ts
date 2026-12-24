@@ -21,5 +21,23 @@ export default {
     // config/plugins.ts routes inFolder('/private/**') to the private route: create the folder on
     // a fresh install, so uploads into folders work before anyone creates it in the admin.
     await ensureFolder(strapi, '/private');
+    // Each end user's own folder, as soon as they sign up: their first uploads then find it, rather
+    // than racing to create it in the upload middleware (src/middlewares/own-upload-folder.ts,
+    // which still creates it for users who signed up before this hook).
+    strapi.db.lifecycles.subscribe({
+      models: ['plugin::users-permissions.user'],
+      async afterCreate(event) {
+        const result: unknown = event.result;
+        const id: unknown =
+          typeof result === 'object' && result !== null ? Reflect.get(result, 'id') : null;
+        if (typeof id !== 'number') return;
+        try {
+          await ensureFolder(strapi, `/users/${String(id)}`);
+        } catch (error) {
+          // Signing up must not fail over the folder: the upload middleware creates it later.
+          strapi.log.warn(`could not create the folder of user ${String(id)}: ${String(error)}`);
+        }
+      },
+    });
   },
 };

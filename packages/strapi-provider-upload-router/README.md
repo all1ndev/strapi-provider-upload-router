@@ -543,10 +543,30 @@ and returns an [`inFolder()`](#infolder) pattern, which is then matched like `in
 
   Every upload by a signed-in Users & Permissions user then lands in `/users/<id>`, whatever the
   client asks for; API tokens and the Public role are left alone, as are replacements (`?id=`).
-  No script is needed for existing users: each folder is created on the user's first upload. Name
+  Also create the folder when the user signs up. `ensureFolder()` doesn't lock, so a new user's
+  first uploads, sent in parallel, could each create a `/users/<id>`; `inUserFolder()` finds one
+  of them, and files in the other go to the other route. Created at signup, the folder exists
+  before the user can upload:
+
+  ```ts
+  // src/index.ts, in bootstrap({ strapi })
+  strapi.db.lifecycles.subscribe({
+    models: ['plugin::users-permissions.user'],
+    async afterCreate({ result }) {
+      try {
+        await ensureFolder(strapi, `/users/${result.id}`);
+      } catch (error) {
+        strapi.log.warn(`could not create the folder of user ${result.id}: ${error}`); // the middleware retries
+      }
+    },
+  });
+  ```
+
+  The hook catches errors so a failed folder doesn't fail the signup. The middleware still creates
+  the folder for users who signed up before the hook, so no script is needed for them. Name
   folders by id: usernames and emails change, and a `/` in one would add a level. The
   [playground](https://github.com/all1ndev/strapi-provider-upload-router/tree/main/packages/playground)
-  runs this middleware in its end-to-end tests (checked on Strapi 5.67.0). Admin users pick folders
+  runs this middleware and hook in its end-to-end tests (checked on Strapi 5.67.0). Admin users pick folders
   in the Media Library, so for them create the folders yourself (`ensureFolder()` returns the
   folder's `id`).
 

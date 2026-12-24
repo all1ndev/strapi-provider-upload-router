@@ -191,6 +191,14 @@ const registered = await call(
   ),
 );
 const endUser: Headers = { authorization: `Bearer ${registered.jwt}` };
+// src/index.ts creates each end user's own folder when they sign up, before any upload.
+const afterSignup: Json[] = (
+  await call('list folders', '/upload/folders?populate=parent&pageSize=1000', { headers: admin })
+).data;
+if (!afterSignup.some((f) => f.name === String(registered.user.id) && f.parent?.name === 'users')) {
+  throw new Error(`signing up did not create the folder /users/${registered.user.id}`);
+}
+console.log(`  ok  signing up created /users/${registered.user.id}`);
 
 // An admin with the Editor role.
 const adminRoles: Json[] = (await call('list admin roles', '/admin/roles', { headers: admin }))
