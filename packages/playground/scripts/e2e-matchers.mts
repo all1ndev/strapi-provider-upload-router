@@ -219,8 +219,14 @@ const editorLogin = (
   )
 ).data;
 const editor: Headers = { authorization: `Bearer ${editorLogin.token}` };
-// The editor's own folder, named by their id, for inUserFolder().
-const U = await folderNamed(String(invited.id), F);
+// Users' own folders, named by their id, for inUserFolder(): the editor's is made here, the end
+// user's by src/middlewares/own-upload-folder.ts on their first upload.
+const topLevel = (name: string): boolean =>
+  folders.some((f) => f.name === name && (f.parent?.id ?? null) === null);
+const editorsExisted = topLevel('editors');
+const usersExisted = topLevel('users');
+const editorsFolder = await folderNamed('editors', null);
+const editorFolder = await folderNamed(String(invited.id), editorsFolder);
 
 // --- uploads ---------------------------------------------------------------------------------
 const adminUpload = async (
@@ -243,9 +249,11 @@ const apiUpload = async (
   buffer: Buffer,
   type: string,
   relation?: string,
+  folder?: number,
 ): Promise<Json> => {
   const form = new FormData();
   form.append('files', new Blob([buffer], { type }), name);
+  if (folder !== undefined) form.append('folder', String(folder));
   if (relation) {
     form.append('ref', UID);
     form.append('refId', entry.documentId);
@@ -292,7 +300,13 @@ try {
     via: 'admin',
     role: 'editor',
     folder: 'own',
-    file: await adminUpload('editor-doc.txt', Buffer.from('ed\n'), 'text/plain', U, editor),
+    file: await adminUpload(
+      'editor-doc.txt',
+      Buffer.from('ed\n'),
+      'text/plain',
+      editorFolder,
+      editor,
+    ),
   });
   cases.push({
     via: 'token',
@@ -318,11 +332,35 @@ try {
       'gallery',
     ),
   });
-  cases.push({
-    via: 'user',
-    folder: 'api',
-    file: await apiUpload(endUser, 'user-upload.txt', Buffer.from('mine\n'), 'text/plain'),
+  // Asks for another folder: the middleware puts it into the user's own folder anyway.
+  const userUpload = await apiUpload(
+    endUser,
+    'user-upload.txt',
+    Buffer.from('mine\n'),
+    'text/plain',
+    undefined,
+    F,
+  );
+  cases.push({ via: 'user', folder: 'own', file: userUpload });
+  const fetched = await call('get user upload', `/upload/files/${userUpload.id}`, {
+    headers: admin,
   });
+  const userFile: Json = fetched.data ?? fetched; // the admin API answers with the file itself
+  const ownFolders: Json[] = (
+    await call('list folders', '/upload/folders?populate=parent&pageSize=1000', { headers: admin })
+  ).data;
+  const userFolder = ownFolders.find(
+    (f) => f.name === String(registered.user.id) && f.parent?.name === 'users',
+  );
+  if (userFolder === undefined || userFile.folderPath !== userFolder.path) {
+    failures++;
+    console.log(
+      `FAIL user-upload.txt: in ${userFile.folderPath}, not the user's own folder ${userFolder?.path ?? '(missing)'}`,
+    );
+  } else
+    console.log(
+      `  ok  user-upload.txt landed in /users/${registered.user.id}, not the folder it asked for`,
+    );
 
   // --- expectations ----------------------------------------------------------------------------
   const expected = ({
@@ -334,18 +372,18 @@ try {
   }: Case): Record<string, Outcome> => {
     const bytes = file.size * 1000;
     const image = file.mime.startsWith('image/');
-    const inTree = ['F', 'a', 'b', 'own'].includes(folder);
+    const inTree = ['F', 'a', 'b'].includes(folder);
     const extPdf = file.ext.toLowerCase() === '.pdf';
     return {
       folderOnly: folder === 'F',
-      folderChildren: folder === 'a' || folder === 'own',
+      folderChildren: folder === 'a',
       folderTree: inTree,
       folderTreeCached: inTree,
       folderA: folder === 'a',
       // A missing folder fails uploads into any folder, including the "API Uploads" folder Strapi
       // puts Content API uploads in; only admin uploads at the root never look it up.
       folderMissing: folder === 'root' ? false : 'threw',
-      // Only the editor's upload is in a folder named by its uploader's id.
+      // The editor's and the end user's uploads are in their uploader's own folder.
       userFolder: folder === 'own',
       mimeImage: image,
       mimePdf: file.mime === 'application/pdf',
@@ -426,6 +464,25 @@ try {
       fileIds: cases.map((c) => c.file.id),
       folderIds: privateExisted ? [F] : [F, privateFolder],
     }),
+  );
+  // The users' own folders: the parents too if this run made them.
+  const leftover: Json[] = (
+    await call('list folders', '/upload/folders?populate=parent&pageSize=1000', { headers: admin })
+  ).data;
+  const ownFolderIds = [
+    editorsExisted ? editorFolder : editorsFolder,
+    ...leftover
+      .filter((f) =>
+        usersExisted
+          ? f.name === String(registered.user.id) && f.parent?.name === 'users'
+          : f.name === 'users' && (f.parent?.id ?? null) === null,
+      )
+      .map((f) => f.id),
+  ];
+  await call(
+    'delete own folders',
+    '/upload/actions/bulk-delete',
+    jsonInit('POST', admin, { fileIds: [], folderIds: ownFolderIds }),
   );
   await call('delete editor', `/admin/users/${invited.id}`, { method: 'DELETE', headers: admin });
   await call('delete entry', `/content-manager/collection-types/${UID}/${entry.documentId}`, {

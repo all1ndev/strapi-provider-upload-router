@@ -421,7 +421,7 @@ Which one fits depends on whether a file uploaded without a folder should be pub
 
   export default {
     async bootstrap({ strapi }) {
-      await ensureFolder(strapi, '/private'); // { path: '/1', created: ['/private'] } the first time
+      await ensureFolder(strapi, '/private'); // { id: 1, path: '/1', created: ['/private'] } the first time
     },
   };
   ```
@@ -504,30 +504,51 @@ and returns an [`inFolder()`](#infolder) pattern, which is then matched like `in
   naming the function: a non-string, `''`, or a pattern `inFolder()` would refuse (`'/**'`).
 - With `cacheMs`, each resolved folder is cached on its own, and expired entries are dropped.
 - **It doesn't create the user's folder or put uploads into it.** Strapi picks the upload's folder
-  before the router runs, so a folder created during the upload wouldn't hold the file. Create each
-  user's folder when the user is created, from your app:
+  before the router runs. A Content API upload goes into the folder whose id the client sends in
+  `folder` (`API Uploads` without one), and **Strapi doesn't check that the folder belongs to the
+  uploader**: any signed-in user can upload into another user's folder. `inUserFolder()` keeps
+  such a file off the route it would have had in its owner's folder, but the file still lands
+  there. So choose the folder on the server: a middleware on the upload route that creates the
+  user's folder the first time and replaces whatever `folder` the client sent:
 
   ```ts
-  // src/index.ts
+  // src/middlewares/own-upload-folder.ts
   import { ensureFolder } from '@all1ndev/strapi-provider-upload-router';
 
+  export default (_config, { strapi }) =>
+    async (ctx, next) => {
+      const { auth, user } = ctx.state;
+      if (auth?.strategy?.name === 'users-permissions' && user && ctx.query.id === undefined) {
+        const { id } = await ensureFolder(strapi, `/users/${user.id}`);
+        ctx.request.body = { ...ctx.request.body, folder: String(id) };
+      }
+      await next();
+    };
+  ```
+
+  ```ts
+  // src/index.ts: attach it to POST /api/upload, where it runs after authentication
   export default {
-    async bootstrap({ strapi }) {
-      await ensureFolder(strapi, '/users');
-      strapi.db.lifecycles.subscribe({
-        models: ['plugin::users-permissions.user'], // 'admin::user' for admin users
-        async afterCreate({ result }) {
-          await ensureFolder(strapi, `/users/${result.id}`);
-        },
-      });
+    register({ strapi }) {
+      const route = strapi
+        .plugin('upload')
+        .routes['content-api'].routes.find((r) => r.method === 'POST' && r.path === '/');
+      route.config = {
+        ...route.config,
+        middlewares: [...(route.config?.middlewares ?? []), 'global::own-upload-folder'],
+      };
     },
   };
   ```
 
-  For users who already exist, call `ensureFolder()` for each from a one-off script; it does
-  nothing for folders that exist. Name folders by id: usernames and emails change, and a `/` in
-  one would add a level. Your frontend then uploads into the folder by sending its id with the
-  upload; uploads without a folder land in `API Uploads` and don't match.
+  Every upload by a signed-in Users & Permissions user then lands in `/users/<id>`, whatever the
+  client asks for; API tokens and the Public role are left alone, as are replacements (`?id=`).
+  No script is needed for existing users: each folder is created on the user's first upload. Name
+  folders by id: usernames and emails change, and a `/` in one would add a level. The
+  [playground](https://github.com/all1ndev/strapi-provider-upload-router/tree/main/packages/playground)
+  runs this middleware in its end-to-end tests (checked on Strapi 5.67.0). Admin users pick folders
+  in the Media Library, so for them create the folders yourself (`ensureFolder()` returns the
+  folder's `id`).
 
 - [`checkRouterSetup()`](#checking-the-setup-at-startup-checkroutersetup) can't check these
   folders, and [`findMisroutedFiles()`](#files-on-the-wrong-route-findmisroutedfiles) lists files

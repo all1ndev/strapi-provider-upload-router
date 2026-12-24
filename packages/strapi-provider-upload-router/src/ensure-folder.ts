@@ -4,6 +4,8 @@ import { describeError, routerError } from './errors.ts';
 import { createFolder, findFolder } from './strapi/folders.ts';
 
 export type EnsureFolderReport = {
+  /** The folder's database id, which an upload's `folder` field takes. */
+  readonly id: number;
   /** The folder's Strapi `path` of path ids (e.g. `'/1/4'`), as files in it have in `folderPath`. */
   readonly path: string;
   /** The folders that were missing and were created, from the top: `['/private', '/private/reports']`. */
@@ -71,6 +73,7 @@ export async function ensureFolder(strapi: Core.Strapi, path: string): Promise<E
   const names = folderNames(path);
   const created: string[] = [];
   let parent: number | null = null;
+  let folderId = 0;
   let folderPath = '';
   let namePath = '';
   for (const name of names) {
@@ -87,10 +90,11 @@ export async function ensureFolder(strapi: Core.Strapi, path: string): Promise<E
       created.push(namePath);
     }
     parent = folder.id;
+    folderId = folder.id;
     folderPath = folder.path;
   }
   if (created.length > 0) {
     strapi.log.info(`Upload router: ensureFolder created ${created.join(', ')}.`);
   }
-  return { path: folderPath, created };
+  return { id: folderId, path: folderPath, created };
 }

@@ -31,10 +31,11 @@ const probes: Readonly<Record<string, RouteTest>> = {
   folderTreeCached: inFolder('/e2e-matchers/**', { cacheMs: 60_000 }),
   folderA: inFolder('/e2e-matchers/a'),
   folderMissing: inFolder('/no-such-folder/**'),
-  // Each user's folder by id, as in the README. scripts/e2e-matchers.mts creates one for the editor.
+  // Each user's own folder by id, as in the README: scripts/e2e-matchers.mts creates the editor's,
+  // src/middlewares/own-upload-folder.ts the end user's.
   userFolder: inUserFolder({
-    admin: (user) => `/e2e-matchers/${String(user['id'])}/**`,
-    usersPermissions: (user) => `/e2e-matchers/${String(user['id'])}/**`,
+    admin: (user) => `/editors/${String(user['id'])}/**`,
+    usersPermissions: (user) => `/users/${String(user['id'])}/**`,
   }),
   mimeImage: byMime('image/*'),
   mimePdf: byMime('APPLICATION/PDF'),
