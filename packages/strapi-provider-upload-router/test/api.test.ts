@@ -63,6 +63,7 @@ describe('public API', () => {
         "imageLargerThan",
         "inFolder",
         "init",
+        "inUserFolder",
         "largerThan",
         "migrateLegacyFiles",
         "not",

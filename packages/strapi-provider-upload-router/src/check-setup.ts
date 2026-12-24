@@ -5,7 +5,7 @@ import { isRecord } from './guards.ts';
 import { reportStoredRoutes } from './report-routes.ts';
 import { lookupFolderPath } from './strapi/folders.ts';
 import { readUploadConfig } from './strapi/upload-config.ts';
-import { folderPatterns } from './test-info.ts';
+import { folderPatterns, hasUserFolders } from './test-info.ts';
 
 const CALLER = 'checkRouterSetup()';
 
@@ -55,18 +55,28 @@ export type RouterSetupReport = {
   readonly problems: readonly RouterSetupProblem[];
 };
 
+/** The configured routes' names and tests. */
+function configuredRoutes(
+  providerOptions: Readonly<Record<string, unknown>>,
+): { readonly name: string; readonly test: unknown }[] {
+  const routes = providerOptions['routes'];
+  return (Array.isArray(routes) ? (routes as unknown[]) : []).flatMap((route) =>
+    isRecord(route) && typeof route['name'] === 'string'
+      ? [{ name: route['name'], test: route['test'] }]
+      : [],
+  );
+}
+
 /** Every distinct folder named by `inFolder()` patterns in the routes' tests, with its routes. */
 function namedFolders(
   providerOptions: Readonly<Record<string, unknown>>,
 ): Map<string, { names: readonly string[]; routes: string[] }> {
   const folders = new Map<string, { names: readonly string[]; routes: string[] }>();
-  const routes = providerOptions['routes'];
-  for (const route of Array.isArray(routes) ? (routes as unknown[]) : []) {
-    if (!isRecord(route) || typeof route['name'] !== 'string') continue;
-    for (const { names } of folderPatterns(route['test'])) {
+  for (const route of configuredRoutes(providerOptions)) {
+    for (const { names } of folderPatterns(route.test)) {
       const folder = `/${names.join('/')}`;
       const entry = folders.get(folder) ?? { names, routes: [] };
-      if (!entry.routes.includes(route['name'])) entry.routes.push(route['name']);
+      if (!entry.routes.includes(route.name)) entry.routes.push(route.name);
       folders.set(folder, entry);
     }
   }
@@ -78,7 +88,8 @@ function namedFolders(
  * uploads, deletes or signed URLs. Call it from `bootstrap()` or a script:
  *
  * - every folder an `inFolder()` pattern names exists (also inside `and()`, `or()` and `not()`;
- *   tests you write yourself aren't looked into);
+ *   tests you write yourself aren't looked into). The folders `inUserFolder()` names depend on who
+ *   uploads, so they aren't checked; it logs which routes use it;
  * - router files without router metadata have a route (`legacyRoute` or `fallback`);
  * - no files were stored by a route that is no longer configured.
  *
@@ -111,6 +122,15 @@ export async function checkRouterSetup(
       routes,
       message: `the Media Library has no folder "${folder}" (inFolder() in ${routes.length === 1 ? 'route' : 'routes'} ${routes.map((route) => `"${route}"`).join(', ')}): uploads into folders fail until it exists. Create it, for example with ensureFolder(strapi, '${folder}').`,
     });
+  }
+
+  const perUser = configuredRoutes(providerOptions)
+    .filter((route) => hasUserFolders(route.test))
+    .map((route) => `"${route.name}"`);
+  if (perUser.length > 0) {
+    strapi.log.info(
+      `Upload router: ${CALLER} doesn't check the folders inUserFolder() names in ${perUser.length === 1 ? 'route' : 'routes'} ${perUser.join(', ')}: they depend on who uploads.`,
+    );
   }
 
   if (checkFiles) {

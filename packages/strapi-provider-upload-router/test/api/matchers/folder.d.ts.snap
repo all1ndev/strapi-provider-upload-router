@@ -3,3 +3,9 @@ export type InFolderOptions = {
         readonly cacheMs?: number;
 };
 export declare function inFolder(pattern: string, options?: InFolderOptions): RouteTest;
+export type UserFolderPattern = (user: Readonly<Record<string, unknown>>) => string | Promise<string>;
+export type UserFolderPatterns = {
+        readonly admin?: UserFolderPattern;
+        readonly usersPermissions?: UserFolderPattern;
+};
+export declare function inUserFolder(patterns: UserFolderPatterns, options?: InFolderOptions): RouteTest;

@@ -68,7 +68,7 @@ describe('ensureFolder', () => {
       { name: 'private', parent: null, path: '/1' },
       { name: 'reports', parent: 101, path: '/1/2' },
     ]);
-    expect(report).toEqual({ path: '/1/2', created: ['/private', '/private/reports'] });
+    expect(report).toEqual({ id: 102, path: '/1/2', created: ['/private', '/private/reports'] });
     expect(info).toHaveBeenCalledWith(
       'Upload router: ensureFolder created /private, /private/reports.',
     );
@@ -79,11 +79,16 @@ describe('ensureFolder', () => {
       { id: 7, name: 'private', parent: null },
       { id: 8, name: 'reports', parent: 7 },
     ]);
-    expect(await ensureFolder(strapi, '/private/reports')).toEqual({ path: '/1/2', created: [] });
+    expect(await ensureFolder(strapi, '/private/reports')).toEqual({
+      id: 8,
+      path: '/1/2',
+      created: [],
+    });
     expect(create).not.toHaveBeenCalled();
     expect(info).not.toHaveBeenCalled();
 
     expect(await ensureFolder(strapi, '/private/reports/2026')).toEqual({
+      id: 101,
       path: '/1/2/3',
       created: ['/private/reports/2026'],
     });
@@ -95,7 +100,11 @@ describe('ensureFolder', () => {
       { id: 1, name: 'docs', parent: null },
       { id: 2, name: 'private', parent: 1 },
     ]);
-    expect(await ensureFolder(strapi, '/private')).toEqual({ path: '/3', created: ['/private'] });
+    expect(await ensureFolder(strapi, '/private')).toEqual({
+      id: 101,
+      path: '/3',
+      created: ['/private'],
+    });
     expect(create.mock.calls).toEqual([[{ name: 'private', parent: null }]]);
   });
 
@@ -103,7 +112,7 @@ describe('ensureFolder', () => {
     const { strapi, folders } = fakeStrapi();
     const first = await ensureFolder(strapi, '/private/reports');
     const second = await ensureFolder(strapi, '/private/reports');
-    expect(second).toEqual({ path: first.path, created: [] });
+    expect(second).toEqual({ id: first.id, path: first.path, created: [] });
     expect(folders).toHaveLength(2);
   });
 

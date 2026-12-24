@@ -14,6 +14,7 @@ import {
   imageLargerThan,
   inFolder,
   init,
+  inUserFolder,
   largerThan,
   not,
   or,
@@ -682,5 +683,188 @@ describe('uploader helpers', () => {
     expect(await check(byUploader(spy), during(undefined))).toBe(false);
     expect(spy).not.toHaveBeenCalled();
     expect(() => byUploader('x' as unknown as () => boolean)).toThrow(/needs a function/);
+  });
+});
+
+describe('inUserFolder', () => {
+  // private (1) ─ reports (2) ─ 2026 (3);  docs (4) ─ private (5)
+  /** The library's folders, during a request by `user` signed in with `strategy`. */
+  const asUser = (strategy: string | undefined, user?: Record<string, unknown>) => {
+    const findOne = vi.fn((params: { where: { name: string; parent: number | null } }) =>
+      Promise.resolve(library.strapi.db.query('plugin::upload.folder').findOne(params)),
+    );
+    const strapi = {
+      db: { query: () => ({ findOne }) },
+      requestContext: {
+        get: () => ({
+          state: {
+            route: { info: { type: strategy === 'admin' ? 'admin' : 'content-api' } },
+            ...(strategy === undefined ? {} : { auth: { strategy: { name: strategy } } }),
+            ...(user === undefined ? {} : { user }),
+          },
+        }),
+      },
+    } as unknown as Core.Strapi;
+    return { context: { strapi } satisfies RouteTestContext, findOne };
+  };
+  const member = { id: 'reports', role: { type: 'authenticated' } };
+  const editor = { id: 'reports', roles: [{ code: 'strapi-editor' }] };
+  const perUser = inUserFolder({
+    usersPermissions: (user) => `/private/${String(user['id'])}/**`,
+  });
+  const upload = (test: RouteTest, folderId: number | null, ctx: RouteTestContext) =>
+    Promise.resolve(test(Object.freeze(fileIn(folderId)), ctx));
+
+  test("matches files in the folder the user's function names", async () => {
+    const { context: ctx } = asUser('users-permissions', member);
+    const hits: (number | null)[] = [];
+    for (const id of [1, 2, 3, 4, 5, null]) if (await upload(perUser, id, ctx)) hits.push(id);
+    expect(hits).toEqual([2, 3]);
+  });
+
+  test('admin users and Users & Permissions users never share a function', async () => {
+    const admin = asUser('admin', editor).context;
+    expect(await upload(perUser, 2, admin)).toBe(false);
+    const both = inUserFolder({
+      admin: () => '/docs/**',
+      usersPermissions: () => '/private/**',
+    });
+    expect(await upload(both, 5, admin)).toBe(true);
+    expect(await upload(both, 2, admin)).toBe(false);
+    const site = asUser('users-permissions', member).context;
+    expect(await upload(both, 2, site)).toBe(true);
+    expect(await upload(both, 5, site)).toBe(false);
+  });
+
+  test('does not match without a signed-in user, or for another strategy, and skips the function', async () => {
+    const pattern = vi.fn(() => '/private/**');
+    const test = inUserFolder({ admin: pattern, usersPermissions: pattern });
+    for (const ctx of [
+      asUser('content-api-token').context,
+      asUser('users-permissions').context, // the Public role
+      asUser('admin-token').context,
+      asUser('my-sso', { ...member, roles: editor.roles }).context,
+      { strapi: { requestContext: { get: () => undefined } } as unknown as Core.Strapi },
+    ]) {
+      expect(await upload(test, 2, ctx)).toBe(false);
+    }
+    expect(pattern).not.toHaveBeenCalled();
+  });
+
+  test('uploads at the root do not match and never call the function', async () => {
+    const pattern = vi.fn(() => '/private/**');
+    const { context: ctx, findOne } = asUser('users-permissions', member);
+    expect(await upload(inUserFolder({ usersPermissions: pattern }), null, ctx)).toBe(false);
+    expect(pattern).not.toHaveBeenCalled();
+    expect(findOne).not.toHaveBeenCalled();
+  });
+
+  test("a user whose folder doesn't exist yet doesn't match, instead of failing the upload", async () => {
+    const { context: ctx } = asUser('users-permissions', { ...member, id: 'nobody' });
+    expect(await upload(perUser, 2, ctx)).toBe(false);
+    expect(await upload(not(perUser), 2, ctx)).toBe(true);
+  });
+
+  test('behind inFolder() on the parent, a renamed parent fails uploads instead of not matching', async () => {
+    const { context: ctx } = asUser('users-permissions', member);
+    const guarded = and(inFolder('/private/**'), perUser);
+    expect(await upload(guarded, 3, ctx)).toBe(true);
+    expect(await upload(guarded, 4, ctx)).toBe(false);
+    // The parent "users" doesn't exist (renamed): uploads into folders fail, root uploads don't.
+    const renamed = and(
+      inFolder('/users/**'),
+      inUserFolder({ usersPermissions: (user) => `/users/${String(user['id'])}/**` }),
+    );
+    await expect(upload(renamed, 2, ctx)).rejects.toThrow(/no folder "\/users"/);
+    await expect(upload(not(renamed), 2, ctx)).rejects.toThrow(/no folder "\/users"/);
+    expect(await upload(renamed, null, ctx)).toBe(false);
+  });
+
+  test('the function may be async, and gets the signed-in user', async () => {
+    const seen: unknown[] = [];
+    const test = inUserFolder({
+      usersPermissions: (user) => {
+        seen.push(user);
+        return Promise.resolve('/private/reports');
+      },
+    });
+    expect(await upload(test, 2, asUser('users-permissions', member).context)).toBe(true);
+    expect(seen).toEqual([member]);
+  });
+
+  test('a result that is not a valid pattern fails the upload', async () => {
+    const { context: ctx } = asUser('users-permissions', member);
+    const returning = (value: unknown) => inUserFolder({ usersPermissions: () => value as string });
+    await expect(upload(returning(undefined), 2, ctx)).rejects.toThrow(
+      "inUserFolder()'s usersPermissions function must return a folder pattern such as '/users/1/**', not undefined.",
+    );
+    await expect(upload(returning(''), 2, ctx)).rejects.toThrow(/not ""\./);
+    await expect(upload(returning(7), 2, ctx)).rejects.toThrow(/not 7\./);
+    await expect(upload(returning(['/private']), 2, ctx)).rejects.toThrow(/not an array\./);
+    await expect(upload(returning('/**'), 2, ctx)).rejects.toThrow(
+      /usersPermissions function returned "\/\*\*": name a folder/,
+    );
+    await expect(upload(returning('private/x'), 2, ctx)).rejects.toThrow(
+      /returned "private\/x": start the path with "\/"/,
+    );
+    await expect(upload(not(returning('/a//b')), 2, ctx)).rejects.toThrow(/empty folder name/);
+  });
+
+  test('shares the per-upload lookup with inFolder() on the same folder', async () => {
+    const { context: ctx, findOne } = asUser('users-permissions', member);
+    const file = Object.freeze(fileIn(3));
+    const results = await Promise.all(
+      [perUser, inFolder('/private/reports/**')].map((test) => Promise.resolve(test(file, ctx))),
+    );
+    expect(results).toEqual([true, true]);
+    expect(findOne).toHaveBeenCalledTimes(2); // "private", then "reports", once
+  });
+
+  test('cacheMs keeps one entry per resolved folder and drops expired ones', async () => {
+    vi.useFakeTimers({ now: 0, toFake: ['Date'] });
+    try {
+      const { context: ctx, findOne } = asUser('users-permissions', member);
+      const other = asUser('users-permissions', { ...member, id: 'missing' });
+      const test = inUserFolder(
+        { usersPermissions: (user) => `/private/${String(user['id'])}/**` },
+        { cacheMs: 1000 },
+      );
+      expect(await upload(test, 2, ctx)).toBe(true);
+      expect(await upload(test, 2, ctx)).toBe(true);
+      expect(findOne).toHaveBeenCalledTimes(2); // cached after the first upload
+      // A missing folder isn't cached.
+      const otherStrapi = { ...other.context.strapi, db: ctx.strapi.db };
+      expect(await upload(test, 2, { strapi: otherStrapi })).toBe(false);
+      expect(await upload(test, 2, { strapi: otherStrapi })).toBe(false);
+      expect(findOne).toHaveBeenCalledTimes(6);
+      vi.setSystemTime(1000);
+      expect(await upload(test, 2, ctx)).toBe(true);
+      expect(findOne).toHaveBeenCalledTimes(8); // expired: looked up again
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('fails with the reason when re-run on a stored file', async () => {
+    const { replayContext } = await import('../src/replay.ts');
+    await expect(
+      Promise.resolve(perUser(Object.freeze(fileIn(2)), replayContext(library.strapi))),
+    ).rejects.toThrow(
+      'inUserFolder() reads the upload request, which a stored file no longer has.',
+    );
+  });
+
+  test('checks its arguments when the config loads', () => {
+    const unchecked = inUserFolder as unknown as (...args: unknown[]) => unknown;
+    expect(() => unchecked('/users/**')).toThrow(/pass \{ admin, usersPermissions \}/);
+    expect(() => unchecked(() => '/users/**')).toThrow(/pass \{ admin, usersPermissions \}/);
+    expect(() => unchecked([])).toThrow(/pass \{ admin, usersPermissions \}/);
+    expect(() => unchecked({ users: () => '/u' })).toThrow(/unknown key "users"/);
+    expect(() => unchecked({ toString: () => '/u' })).toThrow(/unknown key "toString"/);
+    expect(() => unchecked({})).toThrow(/needs a pattern function/);
+    expect(() => unchecked({ admin: '/editors/**' })).toThrow(/"admin" must be a function/);
+    expect(() => inUserFolder({ admin: () => '/e' }, { cacheMs: -1 })).toThrow(
+      'Upload router: inUserFolder(): "cacheMs" must be a non-negative number of milliseconds.',
+    );
   });
 });

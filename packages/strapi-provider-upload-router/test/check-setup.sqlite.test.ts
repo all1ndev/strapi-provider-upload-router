@@ -3,7 +3,16 @@
 import type { Core } from '@strapi/types';
 import { describe, expect, test, vi } from 'vitest';
 
-import { and, byExt, checkRouterSetup, inFolder, not, or, type RouteTest } from '../src/index.ts';
+import {
+  and,
+  byExt,
+  checkRouterSetup,
+  inFolder,
+  inUserFolder,
+  not,
+  or,
+  type RouteTest,
+} from '../src/index.ts';
 import { ROUTER, seed, storedBy, strapiWith, useFilesDatabase, withFolders } from './sqlite.ts';
 
 const database = useFilesDatabase();
@@ -57,6 +66,22 @@ describe('checkRouterSetup', () => {
       },
     ]);
     expect(vi.mocked(strapi.log.warn)).toHaveBeenCalledTimes(2);
+  });
+
+  test("skips inUserFolder()'s folders and says which routes use it", async () => {
+    const perUser = inUserFolder({ usersPermissions: (user) => `/users/${String(user['id'])}/**` });
+    const strapi = strapiWithFolders(['private'], {
+      routes: [
+        route('private', or(inFolder('/private/**'), perUser)),
+        route('public', not(or(inFolder('/private/**'), perUser))),
+        route('other', () => false),
+      ],
+    });
+    expect(await checkRouterSetup(strapi)).toEqual({ ok: true, problems: [] });
+    expect(vi.mocked(strapi.log.info)).toHaveBeenCalledWith(
+      `Upload router: checkRouterSetup() doesn't check the folders inUserFolder() names in routes "private", "public": they depend on who uploads.`,
+    );
+    expect(vi.mocked(strapi.log.warn)).not.toHaveBeenCalled();
   });
 
   test('finds files no configured route can delete or sign', async () => {
