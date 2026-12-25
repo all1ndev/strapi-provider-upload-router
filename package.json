@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@12.26.0",
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "scripts": {
     "format": "prettier --write --cache --cache-strategy content --cache-location .cache/prettier/.prettier-cache .",
@@ -31,7 +31,6 @@
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
     "@release-it/conventional-changelog": "catalog:",
-    "@tsconfig/node24": "catalog:",
     "@tsconfig/strictest": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",

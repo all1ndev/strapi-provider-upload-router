@@ -245,7 +245,7 @@ const adminUpload = async (
   headers: Headers = admin,
 ): Promise<Json> => {
   const form = new FormData();
-  form.append('files', new Blob([buffer], { type }), name);
+  form.append('files', new Blob([new Uint8Array(buffer)], { type }), name);
   form.append('fileInfo', JSON.stringify({ name, folder }));
   return (
     await call(`admin upload ${name}`, '/upload', { method: 'POST', headers, body: form })
@@ -260,7 +260,7 @@ const apiUpload = async (
   folder?: number,
 ): Promise<Json> => {
   const form = new FormData();
-  form.append('files', new Blob([buffer], { type }), name);
+  form.append('files', new Blob([new Uint8Array(buffer)], { type }), name);
   if (folder !== undefined) form.append('folder', String(folder));
   if (relation) {
     form.append('ref', UID);

@@ -42,7 +42,7 @@
     "ts-version-unsupported.d.ts"
   ],
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "publishConfig": {
     "access": "public"
