@@ -46,7 +46,7 @@ const upload = async (
   folder: number | null = null,
 ): Promise<Json> => {
   const form = new FormData();
-  form.append('files', new Blob([buffer], { type: 'image/png' }), name);
+  form.append('files', new Blob([new Uint8Array(buffer)], { type: 'image/png' }), name);
   form.append('fileInfo', JSON.stringify({ name, folder }));
   const response = await fetch(`${base}/upload`, { method: 'POST', headers: auth, body: form });
   const body: Json = await response.json();

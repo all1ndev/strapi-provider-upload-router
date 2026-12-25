@@ -84,7 +84,7 @@ as `@strapi/provider-upload-local` does ([`packages/providers/upload-local/src/i
 ### 2. `require()` vs `import()`, export shape
 
 `require()` ([`register.ts:95`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/register.ts#L95)), reading **only `mod.init`** with no `.default` interop. The type
-docs say the same ([`packages/core/types/src/providers/upload.ts:120-121`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/types/src/providers/upload.ts#L120-L121)). On Node 24,
+docs say the same ([`packages/core/types/src/providers/upload.ts:120-121`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/types/src/providers/upload.ts#L120-L121)). On Node 26,
 `require()` of an ESM module returns its namespace object, so the named `export function init`
 is what Strapi sees. `export default { init }` is also exported for tools that read `default`.
 No `module.exports` interop export is needed.
@@ -331,7 +331,7 @@ has no line there:
   `./types.ts`, which TypeScript resolves to the `.d.ts` files: the pack check type-checks a consumer
   under `nodenext`, `node20` and `bundler`.
 - **ESM-only** (`"type": "module"`, `exports` with `types` + `default` only). Strapi `require()`s the
-  provider, which works through `require(esm)` on Node 24. Lint rules guard what would break it
+  provider, which works through `require(esm)` on Node 26. Lint rules guard what would break it
   (tested in `packages/eslint-config/test/esm-rules.test.ts`):
   - `@typescript-eslint/no-restricted-imports` with `allowTypeImports`: no runtime import from
     `@strapi/*`. Its `import` condition loads Strapi's broken ESM builds, a second copy beside the
@@ -396,8 +396,8 @@ the cached `pnpm lint` is for the editor loop only.
 database with generated secrets and admin, runs `packages/playground/scripts/e2e.mts` (routing,
 formats, signed and private URLs through the admin API) and `e2e-matchers.mts` (every route-test
 helper, against admin, API-token and Users & Permissions uploads), and stops the server. CI's `e2e`
-job runs the same command, on Node 24 only: the check matrix already builds and tests on 24 and 26,
-and what this adds is Strapi's runtime behaviour, which doesn't depend on the Node major.
+job runs the same command on Node 26, the only version the check job tests; what it adds is
+Strapi's runtime behaviour.
 
 `migrateLegacyFiles()` also runs against a fresh SQLite file through `@strapi/database`
 (`test/migrate.sqlite.test.ts`), with the upload plugin's `files` columns copied by hand:

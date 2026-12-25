@@ -19,10 +19,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Our minimum, and the newest major Strapi 5.67.0 supports (engines: <=26.x.x).
-        node: ['24', '26']
+        # Our minimum, and also the newest major Strapi 5.67.0 supports (engines: <=26.x.x).
+        node: ['26']
     env:
-      # Overrides `node = "24"` from mise.toml for this job; pnpm still comes from mise.toml.
+      # Overrides `node = "26"` from mise.toml for this job; pnpm still comes from mise.toml.
       MISE_NODE_VERSION: ${{ matrix.node }}
       STRAPI_TELEMETRY_DISABLED: 'true'
       NODE_COMPILE_CACHE: ${{ github.workspace }}/.cache/node-compile
@@ -76,7 +76,7 @@ jobs:
         run: pnpm check:ci
 
       - name: Upload coverage
-        if: matrix.node == '24'
+        if: matrix.node == '26'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage
@@ -84,12 +84,10 @@ jobs:
           if-no-files-found: error
 
   # The end-to-end scripts against a real `strapi start` of the playground (fresh SQLite database,
-  # throwaway admin). One Node version: the matrix above already loads and builds everything on 24
-  # and 26 (tests, pack check, `strapi build`); what this job adds is Strapi's runtime behaviour
-  # (upload flow, signed URLs, route tests), which doesn't depend on the Node major. 24 is our
-  # minimum and mise.toml's default.
+  # throwaway admin). What this job adds to the check job is Strapi's runtime behaviour (upload
+  # flow, signed URLs, route tests). Node 26: our minimum and mise.toml's default.
   e2e:
-    name: End-to-end (Node 24)
+    name: End-to-end (Node 26)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -110,14 +108,14 @@ jobs:
           echo "pnpm=$(pnpm --version)" >> "$GITHUB_OUTPUT"
           echo "store=$(pnpm store path)" >> "$GITHUB_OUTPUT"
 
-      # Restore only: the Node 24 check job saves the same key, and both saving it would race.
+      # Restore only: the Node 26 check job saves the same key, and both saving it would race.
       - name: Restore pnpm store and global virtual store
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.versions.outputs.store }}
-          key: pnpm-${{ runner.os }}-${{ steps.versions.outputs.pnpm }}-node24-${{ hashFiles('pnpm-lock.yaml') }}
+          key: pnpm-${{ runner.os }}-${{ steps.versions.outputs.pnpm }}-node26-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
-            pnpm-${{ runner.os }}-${{ steps.versions.outputs.pnpm }}-node24-
+            pnpm-${{ runner.os }}-${{ steps.versions.outputs.pnpm }}-node26-
 
       - name: Install (strict settings)
         run: pnpm install --frozen-lockfile

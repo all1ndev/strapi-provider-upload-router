@@ -10,7 +10,7 @@
 [![npm](https://img.shields.io/npm/v/@all1ndev/strapi-provider-upload-router?style=flat-square&color=4945ff&label=npm)](https://www.npmjs.com/package/@all1ndev/strapi-provider-upload-router)
 [![CI](https://img.shields.io/github/actions/workflow/status/all1ndev/strapi-provider-upload-router/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/all1ndev/strapi-provider-upload-router/actions/workflows/ci.yml)
 [![Strapi 5](https://img.shields.io/badge/Strapi-5.65%2B-4945ff?style=flat-square)](#requirements)
-[![Node 24+](https://img.shields.io/badge/Node-24%2B-339933?style=flat-square)](#requirements)
+[![Node 26+](https://img.shields.io/badge/Node-26%2B-339933?style=flat-square)](#requirements)
 [![TypeScript](https://img.shields.io/badge/types-included-3178c6?style=flat-square)](#typescript)
 [![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)](#license)
 
@@ -57,13 +57,13 @@ forking any provider.
 |                | Supported                                  | Tested with                        |
 | -------------- | ------------------------------------------ | ---------------------------------- |
 | **Strapi**     | 5.65.0 or newer 5.x (peer range `^5.65.0`) | **5.65.0**, **5.66.0**, **5.67.0** |
-| **Node.js**    | 24 or newer, ESM only                      | 24, 26                             |
+| **Node.js**    | 26 or newer, ESM only                      | 26                                 |
 | **TypeScript** | 5.9 or newer, if you use the types         | **5.9**, **6.0**                   |
 
 - **Strapi:** how each release was verified is in the repo's
   [NOTES.md](https://github.com/all1ndev/strapi-provider-upload-router/blob/main/NOTES.md). Older
   5.x releases were never tested.
-- **Node.js:** Strapi loads upload providers with `require()`, which works because Node 24 can
+- **Node.js:** Strapi loads upload providers with `require()`, which works because Node 26 can
   `require()` an ES module. Older Node versions are not supported, even where Strapi itself still
   runs on them.
 - **TypeScript:** older versions get an empty placeholder instead of the types. TypeScript isn't

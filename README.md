@@ -10,7 +10,7 @@
 [![npm](https://img.shields.io/npm/v/@all1ndev/strapi-provider-upload-router?style=flat-square&color=4945ff&label=npm)](https://www.npmjs.com/package/@all1ndev/strapi-provider-upload-router)
 [![CI](https://img.shields.io/github/actions/workflow/status/all1ndev/strapi-provider-upload-router/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/all1ndev/strapi-provider-upload-router/actions/workflows/ci.yml)
 [![Strapi 5](https://img.shields.io/badge/Strapi-5.65%2B-4945ff?style=flat-square)](packages/strapi-provider-upload-router/README.md#requirements)
-[![Node 24+](https://img.shields.io/badge/Node-24%2B-339933?style=flat-square)](packages/strapi-provider-upload-router/README.md#requirements)
+[![Node 26+](https://img.shields.io/badge/Node-26%2B-339933?style=flat-square)](packages/strapi-provider-upload-router/README.md#requirements)
 [![TypeScript](https://img.shields.io/badge/types-included-3178c6?style=flat-square)](packages/strapi-provider-upload-router/README.md#typescript)
 [![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)](LICENSE)
 
@@ -182,7 +182,7 @@ const bigVideo = and(byMime('video/*'), largerThan(100 * 1024 * 1024));
 |            | Version                                                                                                  |
 | ---------- | -------------------------------------------------------------------------------------------------------- |
 | Strapi     | 5.65.0 or newer 5.x ([verified releases](packages/strapi-provider-upload-router/README.md#requirements)) |
-| Node.js    | 24 or newer (the package is ESM only)                                                                    |
+| Node.js    | 26 or newer (the package is ESM only)                                                                    |
 | TypeScript | 5.9 or newer, if you use the types                                                                       |
 
 <div align="center">
