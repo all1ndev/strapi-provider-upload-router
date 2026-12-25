@@ -33,6 +33,7 @@
     "@release-it/conventional-changelog": "catalog:",
     "@tsconfig/strictest": "catalog:",
     "@types/node": "catalog:",
+    "@typescript/native": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "conventional-changelog-conventionalcommits": "catalog:",
     "eslint": "catalog:",

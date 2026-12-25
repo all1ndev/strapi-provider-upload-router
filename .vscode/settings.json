@@ -1,0 +1,7 @@
+{
+  // TypeScript 7 > Experimental: Use Tsgo
+  "js/ts.experimental.useTsgo": true,
+  // The workspace's TypeScript 7. `node_modules/typescript` is TypeScript 6, kept only for
+  // typescript-eslint (see NOTES.md).
+  "js/ts.tsdk.path": "./node_modules/@typescript/native"
+}

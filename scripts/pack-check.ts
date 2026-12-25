@@ -32,6 +32,13 @@ function run(command: string, args: readonly string[], cwd: string): string {
   return execFileSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
+// A failed command's output, so a tsc that never ran (exit with only stderr) can't pass as clean.
+function failureOutput(error: unknown): string {
+  const { stdout, stderr } = error as { stdout?: string; stderr?: string };
+  const output = `${stdout ?? ''}${stderr ?? ''}`;
+  return output === '' ? String(error) : output;
+}
+
 function check(condition: boolean, message: string): void {
   if (condition) console.log(`  ok  ${message}`);
   else {
@@ -228,7 +235,8 @@ try {
   export const provider = init(options);
   `,
     );
-    const tsc = path.join(root, 'node_modules/typescript/bin/tsc');
+    // TypeScript 7 (`@typescript/native`); `typescript` is the TypeScript 6 API for typescript-eslint.
+    const tsc = path.join(root, 'node_modules/@typescript/native/bin/tsc');
     const modes = [
       ['nodenext', 'nodenext'],
       ['node20', 'nodenext'],
@@ -257,7 +265,7 @@ try {
           app,
         );
       } catch (error) {
-        output = String((error as { stdout?: unknown }).stdout ?? error);
+        output = failureOutput(error);
       }
       check(
         output === '',
@@ -278,7 +286,12 @@ try {
       try {
         return run(process.execPath, [tscPath, ...args], app);
       } catch (error) {
-        return String((error as { stdout?: unknown }).stdout ?? error);
+        const output = failureOutput(error);
+        // Only type errors are filtered below; anything else (tsc missing, a crash) is a failure.
+        if (!output.includes('error TS')) {
+          throw new Error(`${tscPath} failed without type errors:\n${output}`, { cause: error });
+        }
+        return output;
       }
     };
     const floorTypescript = typescriptAt('typescript-floor');

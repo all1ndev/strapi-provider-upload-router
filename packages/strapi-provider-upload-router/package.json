@@ -59,6 +59,7 @@
     "@strapi/types": "catalog:",
     "@strapi/utils": "catalog:",
     "@types/node": "catalog:",
+    "@typescript/native": "catalog:",
     "better-sqlite3": "catalog:",
     "test-provider-fs": "workspace:*",
     "typescript": "catalog:",
