@@ -99,10 +99,12 @@ catalog:
   styled-components: 6.7.0
   '@types/react': 18.3.32
   '@types/react-dom': 18.3.7
-  # One TypeScript for build, type-check and lint: the newest typescript-eslint supports
-  # (typescript-eslint 8.75.0 peer: typescript >=4.8.4 <6.1.0). The playground has none (Strapi
-  # builds with its own).
-  typescript: 6.0.3
+  # TypeScript 7 builds and type-checks (`tsc`, from `@typescript/native`). 7.x has no API
+  # typescript-eslint can use (8.75.0 peer: typescript >=4.8.4 <6.1.0), so `typescript` is
+  # TypeScript 6 (`@typescript/typescript6`, `tsc6`) for lint only. The playground has neither
+  # (Strapi builds with its own).
+  typescript: 'npm:@typescript/typescript6@6.0.2'
+  '@typescript/native': 'npm:typescript@7.1.2'
   eslint: 10.16.0
   '@eslint/js': 10.0.1
   typescript-eslint: 8.75.0

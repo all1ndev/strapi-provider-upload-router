@@ -15,16 +15,16 @@ pins, the `packageExtensions` peers and the package README to them, and `pnpm st
 
 What those files don't say:
 
-- TypeScript is 6.0.3 for build, type-check and lint: the newest typescript-eslint supports (peer
-  `<6.1.0`). TypeScript 7 waits for typescript-eslint. Strapi compiles the playground with its own
-  TypeScript (5.9.3, `@strapi/typescript-utils`).
+- TypeScript 7.1.2 builds and type-checks; TypeScript 6.0.2 (`@typescript/typescript6`, installed as
+  `typescript`) is only the compiler API for typescript-eslint (peer `<6.1.0`). Strapi compiles the
+  playground with its own TypeScript (5.9.3, `@strapi/typescript-utils`).
 - mise 2026.12.2 or newer: 2026.11.10 could not verify pnpm 12.26.0's GitHub release attestation
   (new signer identity).
 - ESLint loads its `.ts` config natively with `--flag unstable_native_nodejs_ts_config` (no jiti).
 - Strapi's engines allow Node `>=22.0.0 <=26.x.x`; ours start at 24, and CI also runs 26.
 
 `module` is **`node20`** (with `moduleResolution: nodenext`), at the maintainer's request instead of
-`NodeNext`. It is valid in TS 6.0.3 and Strapi's 5.9.3, and lets CommonJS files import ESM-only
+`NodeNext`. It is valid in TS 7.1.2 and Strapi's 5.9.3, and lets CommonJS files import ESM-only
 packages (`require(esm)`), which the playground relies on.
 
 ## Strapi internals (source of truth for the design)
@@ -319,9 +319,14 @@ has no line there:
 
 ## TypeScript, ESM-only and lint
 
-- **One TypeScript, 6.0.3**: the newest typescript-eslint 8.75.0 supports
-  (`peerDependencies.typescript: >=4.8.4 <6.1.0`, checked 2026-12-12). It builds, type-checks and
-  lints. TypeScript 7 (7.0.2 was used before) waits until typescript-eslint supports it.
+- **TypeScript 7 for `tsc`, TypeScript 6 for lint**, the side-by-side setup from the TypeScript 7.0
+  announcement. The catalog's `@typescript/native` is `npm:typescript@7.1.2` and provides `tsc`
+  (`tsc -b`, the router's `prepack`, the pack check's consumer type-check). The catalog's
+  `typescript` is `npm:@typescript/typescript6@6.0.2` (bin `tsc6`, no `tsc`): typescript-eslint
+  8.75.0 imports `typescript` and needs `>=4.8.4 <6.1.0` (checked 2026-12-25; 7.x's API is a
+  different one). Code that compiles cleanly on 6.0 compiles the same on 7; `dist/` differs only
+  in keeping the source's single quotes on rewritten import specifiers. Go back to one TypeScript
+  once typescript-eslint supports 7.
 - **Consumer TypeScript floor is 5.9** (`types@<5.9` / `typesVersions` `<5.9` → the empty stub),
   the latest 5.x minor: Strapi 5 ships and builds with TypeScript 5.9.3 (`@strapi/strapi` and
   `@strapi/typescript-utils` dependencies, 5.65.0 through 5.67.0). `pnpm pack:check` reads the
