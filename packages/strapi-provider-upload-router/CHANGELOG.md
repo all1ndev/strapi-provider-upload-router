@@ -7,15 +7,14 @@ since the previous release.
 
 ## [0.3.0](https://github.com/all1ndev/strapi-provider-upload-router/compare/v0.2.0...v0.3.0) (2026-12-27)
 
-
 ### ⚠ BREAKING CHANGES
 
-* require Node 26 ([#60](https://github.com/all1ndev/strapi-provider-upload-router/issues/60))
+- require Node 26 ([#60](https://github.com/all1ndev/strapi-provider-upload-router/issues/60))
 
 ### Features
 
-* add inUserFolder() to match each uploader's own folder ([#59](https://github.com/all1ndev/strapi-provider-upload-router/issues/59)) ([536d943](https://github.com/all1ndev/strapi-provider-upload-router/commit/536d9434629d4cf95dacda780e45eadc3d95b074))
-* require Node 26 ([#60](https://github.com/all1ndev/strapi-provider-upload-router/issues/60)) ([509aa4a](https://github.com/all1ndev/strapi-provider-upload-router/commit/509aa4ac7e91a8655367d5a04377e474c3b1af2d))
+- add inUserFolder() to match each uploader's own folder ([#59](https://github.com/all1ndev/strapi-provider-upload-router/issues/59)) ([536d943](https://github.com/all1ndev/strapi-provider-upload-router/commit/536d9434629d4cf95dacda780e45eadc3d95b074))
+- require Node 26 ([#60](https://github.com/all1ndev/strapi-provider-upload-router/issues/60)) ([509aa4a](https://github.com/all1ndev/strapi-provider-upload-router/commit/509aa4ac7e91a8655367d5a04377e474c3b1af2d))
 
 ## [0.2.0](https://github.com/all1ndev/strapi-provider-upload-router/compare/v0.1.2...v0.2.0) (2026-12-23)
 
