@@ -312,6 +312,9 @@ Every fix is scoped to one package; no global setting was loosened. Each `packag
 has no line there:
 
 - **`vite` as an explicit devDependency next to `vitest`**: `autoInstallPeers: false`; vite is a required peer of Vitest 5.
+- **`.pnpmfile.cjs` drops the `typescript` peer of `@branded-types/*`**: they are declaration-only but peer on `typescript >=7.1.2`. `typescript` is TypeScript 6 here (typescript-eslint) and Strapi brings 5.9.3, so pnpm failed the install (unmet peers) or, with the peer allowed, installed one `@branded-types/builtins` copy per TypeScript, whose brands don't match. Without the peer there is one copy.
+- **No `shamefullyHoist: false`**: pnpm 12.26.0 ignores `nodeLinker.hoist.public` when it is set, and TypeScript then silently loads its own lib files instead of the branded copies. Nothing else is hoisted either way (`hoist.private: []`).
+- **zod 4.6.7 patch**: zod's `File` redeclares `size: number`, which doesn't fit the branded `Blob#size` (`Bytes`), so `skipLibCheck: false` fails (TS2430). [colinhacks/zod#6825](https://github.com/colinhacks/zod/issues/6825).
 - **Playground has no `typescript` devDependency**: Its TS 6 broke react-intl's optional `typescript ^4.7 || 5` peer; Strapi builds with its own 5.9.3 anyway.
 - **`trustPolicyExclude`: `react-redux@8.1.3`, `webpack-dev-middleware@7.4.6`**: **Approved by the maintainer on 2026-12-04.** `trustPolicy: no-downgrade` flags both as possible takeovers. react-redux 8.1.3 (via `@strapi/plugin-users-permissions`) was published 2023-10-01 by a Redux maintainer without provenance, after 8.1.2 had it; webpack-dev-middleware 7.4.6 (via `@strapi/strapi`) was published 2026-09-03 by its usual maintainer. Found with a scan on a throwaway copy of the workspace; nothing else in the tree is flagged. Exact versions only.
 - **Playground scaffolded outside the repo**: `create-strapi-app@5.65.0` pins `@vercel/detect-agent@1.2.7`, also flagged by the trust policy. The maintainer chose to run `pnpm dlx create-strapi@5.65.0` in a temp dir (outside our policy, `--no-install`) and move the app in. Only the scaffolder needs that package.
@@ -319,6 +322,19 @@ has no line there:
 
 ## TypeScript, ESM-only and lint
 
+- **Brands from [@branded-types](https://github.com/all1ndev/branded-types)**: `@types/node` is
+  `npm:@branded-types/node` (overridden for every package, Strapi's included, so a program has one
+  copy), `@branded-types/lib` replaces TypeScript's lib files (`libReplacement: true`, its
+  `@typescript/lib-*` packages hoisted to the root), and `@branded-types/guards` makes branded values
+  (`Milliseconds(60_000)`, `Port(0)`, `Bytes(32)`). APIs that take a duration, size or port take the
+  brand, and `JSON.parse()`, `response.json()`, `Array.isArray()` and `Reflect.*` give `unknown`
+  instead of `any`. Fix an error with a guard or an annotation with the plain type
+  (`let mixed: number = Math.imul(…)`), not a cast. The router has `@branded-types/guards` as a
+  runtime dependency (`FORMAT_WAIT_MS`); its public `.d.ts` doesn't reference it, and the pack check
+  type-checks the tarball against the plain `@types/node`. Adopted 2026-12-27 with builtins 0.10.0,
+  node 26.6.36, lib 7.1.30, guards 0.1.6. The lib copies follow TypeScript's minor: update
+  `@branded-types/lib` with `@typescript/native`, and raise the `@types/node` alias with each
+  builtins minor (an older node copy doesn't take a newer builtins).
 - **TypeScript 7 for `tsc`, TypeScript 6 for lint**, the side-by-side setup from the TypeScript 7.0
   announcement. The catalog's `@typescript/native` is `npm:typescript@7.1.2` and provides `tsc`
   (`tsc -b`, the router's `prepack`, the pack check's consumer type-check). The catalog's

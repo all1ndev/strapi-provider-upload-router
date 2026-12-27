@@ -1,4 +1,5 @@
 import { strapiUtils } from '../src/strapi/runtime.ts';
+import { Milliseconds } from '@branded-types/guards';
 import { describe, expect, test, vi } from 'vitest';
 
 import { init, readRouterMetadata, type RouterFile, type RouteTest } from '../src/index.ts';
@@ -126,7 +127,7 @@ describe('routing originals', () => {
 
   test('tests may be async, and run once per file even with checkFileSize first', async () => {
     const privateTest = vi.fn(async (file: Readonly<RouterFile>) => {
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      await new Promise((resolve) => setTimeout(resolve, Milliseconds(5)));
       return file.folderPath === '/7';
     });
     const publicTest = vi.fn(async (file: Readonly<RouterFile>) => {

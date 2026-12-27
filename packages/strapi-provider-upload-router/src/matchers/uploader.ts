@@ -65,13 +65,15 @@ function roleIds(roles: readonly unknown[], fields: readonly string[]): string[]
 
 function readRoleList(key: keyof ByRoleOptions, value: unknown): ReadonlySet<string> {
   if (value === undefined) return new Set();
-  if (
-    !Array.isArray(value) ||
-    value.some((role: unknown) => typeof role !== 'string' || role.trim() === '')
-  ) {
-    throw routerError(`byRole(): "${key}" must be an array of role names such as ['Editor'].`);
+  const invalid = (): Error =>
+    routerError(`byRole(): "${key}" must be an array of role names such as ['Editor'].`);
+  if (!Array.isArray(value)) throw invalid();
+  const roles = new Set<string>();
+  for (const role of value) {
+    if (typeof role !== 'string' || role.trim() === '') throw invalid();
+    roles.add(role);
   }
-  return new Set(value as readonly string[]);
+  return roles;
 }
 
 /**
@@ -104,10 +106,9 @@ export function byRole(roles: ByRoleOptions): RouteTest {
     if (user === undefined) return false;
     if (uploader?.strategy === 'admin') {
       const userRoles: unknown = user['roles'];
-      return roleIds(Array.isArray(userRoles) ? (userRoles as unknown[]) : [], [
-        'code',
-        'name',
-      ]).some((role) => admin.has(role));
+      return roleIds(Array.isArray(userRoles) ? userRoles : [], ['code', 'name']).some((role) =>
+        admin.has(role),
+      );
     }
     if (uploader?.strategy === 'users-permissions') {
       return roleIds([user['role']], ['type', 'name']).some((role) => usersPermissions.has(role));

@@ -1,0 +1,26 @@
+diff --git a/v4/core/schemas.d.cts b/v4/core/schemas.d.cts
+index 4cfc93fd329bcde3eb8f8b905bbbff5bf7cb74f3..faccc974926901ae59f6965d8faed5d18e586f16 100644
+--- a/v4/core/schemas.d.cts
++++ b/v4/core/schemas.d.cts
+@@ -918,7 +918,7 @@ type _File = typeof globalThis extends {
+ /** Do not reference this directly. */
+ export interface File extends _File {
+     readonly type: string;
+-    readonly size: number;
++    readonly size: _File extends { readonly size: infer S } ? S : number;
+ }
+ export interface $ZodFileDef extends $ZodTypeDef {
+     type: "file";
+diff --git a/v4/core/schemas.d.ts b/v4/core/schemas.d.ts
+index 818c97bb3065ca2b9458376615cb2da682e9032f..c343d66c03ac20616b8dcee11be57be483dcc4fe 100644
+--- a/v4/core/schemas.d.ts
++++ b/v4/core/schemas.d.ts
+@@ -918,7 +918,7 @@ type _File = typeof globalThis extends {
+ /** Do not reference this directly. */
+ export interface File extends _File {
+     readonly type: string;
+-    readonly size: number;
++    readonly size: _File extends { readonly size: infer S } ? S : number;
+ }
+ export interface $ZodFileDef extends $ZodTypeDef {
+     type: "file";

@@ -126,7 +126,7 @@ export function fakeStrapi(options: FakeStrapiOptions = {}): Core.Strapi {
   const strapi = new Proxy(instance, {
     get: (target, key): unknown =>
       typeof key === 'symbol' || Object.hasOwn(target, key)
-        ? (Reflect.get(target, key) as unknown)
+        ? Reflect.get(target, key)
         : missing(key),
   });
   // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a stand-in for the parts of Strapi the router's helpers read; reading any other part throws

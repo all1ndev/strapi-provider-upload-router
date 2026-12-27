@@ -157,6 +157,8 @@ try {
   const strapiVersions = [
     ...new Set([...(floorParts === undefined ? [] : [floor]), catalogVersion(peerNames[0] ?? '')]),
   ];
+  const typesNode = catalogVersion('@types/node');
+  const plainTypesNodeMajor = /^npm:@branded-types\/node@(\d+)\./.exec(typesNode)?.[1] ?? typesNode;
   for (const strapiVersion of strapiVersions) {
     console.log(`\nwith @strapi/* ${strapiVersion}`);
     const app = path.join(work, `app-${strapiVersion}`);
@@ -172,7 +174,9 @@ try {
           dependencies: {
             [packageName]: `file:${tarball}`,
             ...Object.fromEntries(peerNames.map((name) => [name, strapiVersion])),
-            '@types/node': catalogVersion('@types/node'),
+            // Consumers get the plain @types/node of the same major: the published .d.ts must not
+            // need the repo's branded copy (npm:@branded-types/node@X.Y.Z).
+            '@types/node': plainTypesNodeMajor,
             // The floor's newest patch, and the newest release below it.
             'typescript-floor': `npm:typescript@~${tsFloor}.0`,
             'typescript-below-floor': `npm:typescript@<${tsFloor}`,

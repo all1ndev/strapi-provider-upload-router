@@ -1,3 +1,5 @@
+import { Milliseconds } from '@branded-types/guards';
+
 import { routerError } from './errors.ts';
 
 type Entry = {
@@ -11,7 +13,7 @@ type Entry = {
 };
 
 /** How long a data-transfer format waits for its original to be routed. */
-export const FORMAT_WAIT_MS = 60_000;
+export const FORMAT_WAIT_MS: Milliseconds = Milliseconds(60_000);
 
 /**
  * Keeps a stored promise's rejection from surfacing as an unhandled rejection: it may never be

@@ -60,7 +60,7 @@ function configuredRoutes(
   providerOptions: Readonly<Record<string, unknown>>,
 ): { readonly name: string; readonly test: unknown }[] {
   const routes = providerOptions['routes'];
-  return (Array.isArray(routes) ? (routes as unknown[]) : []).flatMap((route) =>
+  return (Array.isArray(routes) ? routes : []).flatMap((route) =>
     isRecord(route) && typeof route['name'] === 'string'
       ? [{ name: route['name'], test: route['test'] }]
       : [],
