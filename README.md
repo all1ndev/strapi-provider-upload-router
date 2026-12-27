@@ -216,8 +216,8 @@ pnpm e2e          # the playground on a real Strapi, with a throwaway database a
 pnpm clean        # removes .cache, packages/*/dist and coverage
 ```
 
-CI runs `pnpm check:ci` (`check` plus `strapi build`) and `pnpm e2e`. To release, run
-`pnpm release <version>` from the repo root (add `--dry-run` first). See
+CI runs `pnpm check:ci` (`check` plus `strapi build`) and `pnpm e2e`. Releases come from CI: merging
+release-please's release PR tags the version, creates the GitHub release and publishes to npm. See
 [NOTES.md](NOTES.md#releasing).
 
 | Path                                                                             | What                                                                 |

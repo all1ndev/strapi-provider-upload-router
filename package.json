@@ -24,7 +24,6 @@
     "check:ci": "pnpm check && pnpm --filter playground build",
     "e2e": "node scripts/e2e.ts",
     "strapi:canary": "node scripts/strapi-canary.ts",
-    "release": "cd packages/strapi-provider-upload-router && GITHUB_TOKEN=\"$(gh auth token)\" release-it --config ../../.release-it.ts",
     "prepare": "husky"
   },
   "devDependencies": {
@@ -33,17 +32,14 @@
     "@branded-types/lib": "catalog:",
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
-    "@release-it/conventional-changelog": "catalog:",
     "@tsconfig/strictest": "catalog:",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
     "@vitest/coverage-v8": "catalog:",
-    "conventional-changelog-conventionalcommits": "catalog:",
     "eslint": "catalog:",
     "eslint-config": "workspace:*",
     "husky": "catalog:",
     "prettier": "catalog:",
-    "release-it": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

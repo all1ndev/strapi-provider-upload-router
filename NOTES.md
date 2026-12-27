@@ -428,17 +428,23 @@ back at the router. The entity manager's `create`/`update` open their transactio
 
 ## Releasing
 
-`pnpm release` runs [release-it](https://github.com/release-it/release-it) in
-`packages/strapi-provider-upload-router` with [.release-it.ts](.release-it.ts) (its header lists the
-steps) and `GITHUB_TOKEN` from `gh auth token`. It asks before each step. Useful flags after
-`pnpm release`: `--dry-run`, `--preRelease=next` (a prerelease on the `next` dist-tag), or a version
-(`pnpm release 0.3.0`) to override the computed one.
+Releases publish from CI; don't publish by hand, and don't edit the package's version:
+[release-please](https://github.com/googleapis/release-please) owns it
+([release-please-config.json](release-please-config.json), with the released version in
+[.release-please-manifest.json](.release-please-manifest.json)).
 
-Order: release-it's checks (`main`, clean tree, upstream, commits since the last tag), then
-`pnpm check` (the `after:init` hook) → version → package.json and CHANGELOG.md → `pnpm publish` →
-commit `chore(release): x.y.z`, tag `vx.y.z`, push → GitHub release. npm publishes before the git
-steps, and on a failed publish release-it resets the version change, so nothing is tagged or pushed
-for a version that isn't on npm.
+[release.yml](.github/workflows/release.yml) runs release-please on every push to `main`. It keeps
+one release PR open (`chore(release): x.y.z`) with the next version in the package's `package.json`
+and the new section of its [CHANGELOG.md](packages/strapi-provider-upload-router/CHANGELOG.md),
+which ships in the tarball. On top of release-please's commit, the `format` job runs Prettier on
+those files, since release-please's Markdown isn't Prettier's. The PR is opened with `GITHUB_TOKEN`,
+which starts no workflows, so the job starts [ci.yml](.github/workflows/ci.yml) on its branch.
+
+Merging the release PR tags `vx.y.z` and creates the GitHub release `vx.y.z` with the changelog's
+section. Then the `publish` job runs `pnpm check` and `pnpm publish --provenance` in the package, and
+skips a version that's already on npm, so a rerun from the Actions tab (on `main`) is safe. A
+prerelease goes under the `next` dist-tag. To pick a version yourself (a prerelease, or `1.0.0`),
+merge a commit with a `Release-As: x.y.z` footer.
 
 **Conventional Commits.** Commit messages and PR titles follow
 [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), checked by commitlint
@@ -447,41 +453,23 @@ husky `commit-msg` hook ([.husky/commit-msg](.husky/commit-msg), installed by `p
 for PR titles by [.github/workflows/pr-title.yml](.github/workflows/pr-title.yml). The repo allows
 only squash merges, with the PR title as the commit subject, so each PR is one entry.
 
-`@release-it/conventional-changelog` (preset `conventionalcommits`) reads those commits. The bump is
-`whatBump` in .release-it.ts: breaking → major (minor while `0.x`), `feat` → minor, `fix`, `perf`,
-`revert` → patch, nothing else releases. It writes the section into the package's
-[CHANGELOG.md](packages/strapi-provider-upload-router/CHANGELOG.md), which ships in the tarball, and
-release-it uses it as the GitHub release notes. `docs` commits are listed without bumping;
-`refactor`, `test`, `build`, `ci`, `chore` and `style` are left out. The plugin keeps the file's
-intro only while it equals `changelogHeader` in .release-it.ts: change both together.
-
-- **The preset is a direct dev dependency, passed as a path**: the preset loader `import()`s a bare
-  name from its own directory, which pnpm's isolated store keeps apart from this repo, so
-  `name: 'conventionalcommits'` fails with "Unable to load the preset".
-- **PRs up to #54 are merge commits** whose titles aren't conventional, so the changelog generator
-  skips them: write the first release's (0.2.0) section for those PRs by hand.
+release-please reads the commits on `main` that touch `packages/strapi-provider-upload-router/`:
+breaking → major (minor while `0.x`, `bump-minor-pre-major`), `feat` → minor, anything else listed
+in the changelog (`fix`, `perf`, `revert`, `docs`) → patch. `refactor`, `test`, `build`, `ci`,
+`chore` and `style` release nothing. A change elsewhere in the repo (root README, scripts) doesn't
+release the package.
 
 While the version is `0.x`, a minor release may break things and a patch release must not (see the
 package README's "Versioning while 0.x"). Mark a breaking PR with `!` in its title, and when
 merging, put `BREAKING CHANGE: <what an app has to change>` in the squash commit's description: the
-changelog lists that text under **Breaking changes**.
+changelog lists that text under **⚠ BREAKING CHANGES**.
 
-**Why release-it, not np.** np (12.1.1, the latest on 2026-12-23) publishes with `pnpm publish` in a
-subprocess without a terminal. Since pnpm 11, `pnpm publish` is pnpm's own code: it offers npm's
-browser login ("Authenticate your account at: …", needed by accounts with only a passkey or security
-key) **only in an interactive terminal**, and otherwise fails with `ERR_PNPM_OTP_NON_INTERACTIVE`.
-np's unreleased fix (`707e759`) retries with an OTP prompt, which such accounts can't answer
-([np#805](https://github.com/sindresorhus/np/issues/805)). `np --package-manager=npm` would get
-npm's browser login, but `npm publish` doesn't replace `catalog:` / `workspace:*`. release-it 21's
-`npm.publishPackageManager: 'pnpm'` runs `pnpm publish` with the terminal attached (outside CI), so
-pnpm offers the browser login and replaces the catalog and workspace specifiers.
+**npm trusted publishing.** The package trusts `release.yml` in this repo
+(`npm trust github @all1ndev/strapi-provider-upload-router --repo all1ndev/strapi-provider-upload-router --file release.yml`),
+so the job publishes with its OIDC token: no `NPM_TOKEN` secret, and provenance attached. On the
+package's npm settings page, publishing access can require 2FA and disallow tokens: trusted
+publishing still works.
 
-**Expired pnpm token.** pnpm saves the token from its browser login in its own `auth.ini`
-(`~/Library/Preferences/pnpm/` on macOS), not in `~/.npmrc`. Once that token expires, `pnpm publish`
-sends it, npm answers `404 Not Found`, and pnpm doesn't offer the browser login (this broke the first
-0.2.0 attempt). So the `after:init` hook runs `pnpm logout` when `pnpm whoami` fails, and the
-publish asks for the browser login again.
-
-`npm.skipChecks`: release-it's `npm whoami` check fails before the browser login has happened.
-`--no-git-checks`: release-it checks the branch and tree; pnpm's checks would see the uncommitted
-version bump.
+**History.** 0.1.0 to 0.1.2 were published with a release script and 0.2.0 with release-it, both
+from the maintainer's terminal; their tags and GitHub releases match what's on npm. PRs up to #54 are
+merge commits whose titles aren't Conventional Commits.

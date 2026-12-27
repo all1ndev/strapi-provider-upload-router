@@ -1,8 +1,9 @@
 # Changelog
 
 All notable changes to `@all1ndev/strapi-provider-upload-router`. While the version is 0.x, a minor
-release may break things and a patch release must not. `pnpm release` writes each section from the
-[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) since the previous release.
+release may break things and a patch release must not. [release-please](https://github.com/googleapis/release-please)
+writes each section from the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
+since the previous release.
 
 ## [0.2.0](https://github.com/all1ndev/strapi-provider-upload-router/compare/v0.1.2...v0.2.0) (2026-12-23)
 
