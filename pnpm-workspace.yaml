@@ -8,9 +8,12 @@ virtualStoreType: global
 nodeLinker:
   type: isolated
   hoist:
-    public: []
+    # TypeScript loads lib replacements (libReplacement) only from the node_modules next to the
+    # tsconfig, so @branded-types/lib's @typescript/lib-* packages are hoisted to the root.
+    public: ['@typescript/lib-*']
     private: []
-shamefullyHoist: false
+# No `shamefullyHoist: false`: with it, pnpm 12.26.0 ignores `hoist.public` above (nothing else is
+# hoisted either way).
 hoistWorkspacePackages: false
 
 # ---------------------------------------------------------------------------
@@ -25,6 +28,10 @@ resolvePeersFromWorkspaceRoot: false
 peerDependencyRules:
   allowedVersions:
     '@base-ui/react>date-fns': '2'
+
+# Every package (Strapi's too) gets the branded @types/node, so a program never has two copies.
+overrides:
+  '@types/node': 'catalog:'
 
 # ---------------------------------------------------------------------------
 # Engines and package manager
@@ -74,7 +81,12 @@ minimumReleaseAgeExclude: []
 # ---------------------------------------------------------------------------
 catalog:
   '@tsconfig/strictest': 2.0.9
-  '@types/node': 26.6.12
+  # @types/node with the brands of @branded-types/builtins written in (Node 26), the lib copies for
+  # TypeScript 7.1 (libReplacement), and the guards that make branded values. See NOTES.md.
+  '@types/node': 'npm:@branded-types/node@26.6.36'
+  '@branded-types/builtins': 0.10.0
+  '@branded-types/lib': 7.1.30
+  '@branded-types/guards': 0.1.6
   '@vitest/coverage-v8': 5.1.2
   prettier: 3.10.2
   '@commitlint/cli': 21.3.0
@@ -174,3 +186,9 @@ packageExtensions:
   '@typescript-eslint/types@8':
     peerDependencies:
       typescript: '>=4.8.4 <6.1.0'
+
+# zod 4's File redeclares `size: number`, which no longer fits the branded Blob#size (Bytes),
+# so skipLibCheck: false fails with TS2430. The patch takes size's type from the global File.
+# Remove once https://github.com/colinhacks/zod/issues/6825 is fixed in the zod Strapi uses.
+patchedDependencies:
+  zod@4.6.7: patches/zod@4.6.7.patch

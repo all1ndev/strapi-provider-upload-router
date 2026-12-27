@@ -8,6 +8,7 @@
  * `--no-build` reuses the last `tsc -b` and `strapi build`. `E2E_ARTIFACTS=<dir>` writes the server
  * log and the matcher log there instead of a temporary directory (CI uploads it after a failure).
  */
+import { Bytes, Milliseconds, Port } from '@branded-types/guards';
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync } from 'node:fs';
@@ -41,7 +42,7 @@ function freePort(): Promise<number> {
   const { promise, resolve, reject } = Promise.withResolvers<number>();
   const server = createServer();
   server.once('error', reject);
-  server.listen(0, '127.0.0.1', () => {
+  server.listen(Port(0), '127.0.0.1', () => {
     const { port } = server.address() as AddressInfo;
     server.close(() => {
       resolve(port);
@@ -50,7 +51,7 @@ function freePort(): Promise<number> {
   return promise;
 }
 
-const sleep = (ms: number): Promise<void> =>
+const sleep = (ms: Milliseconds): Promise<void> =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
@@ -62,7 +63,7 @@ async function stop(child: ChildProcess): Promise<void> {
   if (hasExited(child)) return;
   child.kill('SIGTERM');
   for (let waited = 0; waited < STOP_TIMEOUT_MS && !hasExited(child); waited += 250) {
-    await sleep(250);
+    await sleep(Milliseconds(250));
   }
   if (!hasExited(child)) {
     console.warn(`Strapi did not stop within ${String(STOP_TIMEOUT_MS / 1000)}s, killing it`);
@@ -83,11 +84,11 @@ const artifacts = process.env['E2E_ARTIFACTS'] ?? work;
 mkdirSync(artifacts, { recursive: true });
 const serverLog = path.join(artifacts, 'strapi.log');
 
-const secret = (): string => randomBytes(32).toString('base64');
+const secret = (): string => randomBytes(Bytes(32)).toString('base64');
 const port = await freePort();
 const baseUrl = `http://127.0.0.1:${String(port)}`;
 const email = 'e2e@example.com';
-const password = `E2e-${randomBytes(24).toString('hex')}`;
+const password = `E2e-${randomBytes(Bytes(24)).toString('hex')}`;
 if (process.env['GITHUB_ACTIONS'] === 'true') console.log(`::add-mask::${password}`);
 const env: NodeJS.ProcessEnv = {
   ...process.env,
@@ -142,7 +143,7 @@ try {
       () => false,
     );
     if (healthy) break;
-    await sleep(500);
+    await sleep(Milliseconds(500));
   }
   console.log(`Strapi is ready on ${baseUrl} after ${String(Date.now() - started)} ms`);
 

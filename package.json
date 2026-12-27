@@ -28,6 +28,9 @@
     "prepare": "husky"
   },
   "devDependencies": {
+    "@branded-types/builtins": "catalog:",
+    "@branded-types/guards": "catalog:",
+    "@branded-types/lib": "catalog:",
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
     "@release-it/conventional-changelog": "catalog:",

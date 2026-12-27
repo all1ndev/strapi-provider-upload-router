@@ -62,7 +62,7 @@ export function resolveInit(routeName: string, module: unknown): (options: unkno
       const owner = candidate as object;
       const init: unknown = Reflect.get(owner, 'init');
       if (typeof init === 'function') {
-        return (options: unknown): unknown => Reflect.apply(init, owner, [options]) as unknown;
+        return (options: unknown): unknown => Reflect.apply(init, owner, [options]);
       }
     }
   }
@@ -78,7 +78,7 @@ function bindMethods(instance: object): Partial<Record<MethodName, BoundMethod>>
     const method: unknown = Reflect.get(instance, name);
     if (typeof method === 'function') {
       methods[name] = async (...args: readonly unknown[]): Promise<unknown> =>
-        (await Reflect.apply(method, instance, args)) as unknown;
+        await Reflect.apply(method, instance, args);
     }
   }
   return methods;
