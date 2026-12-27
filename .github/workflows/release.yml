@@ -27,7 +27,8 @@ jobs:
       pull-requests: write
       issues: write
     outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
+      # The package isn't at the root (`.`), so the action prefixes its outputs with the path.
+      release_created: ${{ steps.release.outputs['packages/strapi-provider-upload-router--release_created'] }}
       pr: ${{ steps.release.outputs.pr }}
     steps:
       - id: release
