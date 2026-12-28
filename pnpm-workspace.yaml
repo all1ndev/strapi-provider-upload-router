@@ -86,9 +86,9 @@ catalog:
   # @types/node with the brands of @branded-types/builtins written in (Node 26), the lib copies for
   # TypeScript 7.1 (libReplacement), and the guards that make branded values. See NOTES.md.
   '@types/node': 'npm:@branded-types/node@26.6.37'
-  '@branded-types/builtins': 0.10.2
+  '@branded-types/builtins': 0.10.3
   '@branded-types/lib': 7.1.31
-  '@branded-types/guards': 0.1.8
+  '@branded-types/guards': 0.1.9
   '@vitest/coverage-v8': 5.1.2
   prettier: 3.10.2
   '@commitlint/cli': 21.3.0

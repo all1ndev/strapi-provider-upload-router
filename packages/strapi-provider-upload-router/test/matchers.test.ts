@@ -20,7 +20,8 @@ import {
   isAdminUploader,
   isUsersPermissionsUploader,
   largerThan,
-  type MimePattern,
+  MimeEssence,
+  type MimeRange,
   not,
   or,
   smallerThan,
@@ -368,13 +369,27 @@ describe('byMime', () => {
     expect(await run(byMime('image/*'), file as RouterFile)).toBe(false);
   });
 
+  test("'*/*' matches every file with a mime", async () => {
+    expect(await run(byMime('*/*'), original({ mime: 'application/zip' }))).toBe(true);
+  });
+
+  test('an essence that contains "*" but is no range only matches exactly', async () => {
+    const test = byMime(MimeEssence('image/p*g'));
+    expect(await run(test, original({ mime: 'image/png' }))).toBe(false);
+    expect(await run(test, original({ mime: 'image/p*g' }))).toBe(true);
+  });
+
+  test('uppercase patterns are refused', () => {
+    expect(() => byMime(pretend<MimeRange>('Image/PNG'))).toThrow(/not a lowercase MIME type/);
+  });
+
   test('rejects missing or malformed patterns', () => {
-    expect(() => byMime(...pretend<[MimePattern]>([]))).toThrow(/at least one/);
-    expect(() => byMime(pretend<MimePattern>('pdf'))).toThrow(
-      `Upload router: byMime(): "pdf" is not a MIME type such as 'application/pdf' or 'image/*'.`,
+    expect(() => byMime(...pretend<[MimeRange]>([]))).toThrow(/at least one/);
+    expect(() => byMime(pretend<MimeRange>('pdf'))).toThrow(
+      `Upload router: byMime(): "pdf" is not a lowercase MIME type such as 'application/pdf', or a range such as 'image/*'.`,
     );
-    expect(() => byMime(pretend<MimePattern>('*/*/x'))).toThrow(/not a MIME type/);
-    expect(() => byMime(pretend<MimePattern>(7))).toThrow(/7 is not a MIME type/);
+    expect(() => byMime(pretend<MimeRange>('*/*/x'))).toThrow(/not a lowercase MIME type/);
+    expect(() => byMime(pretend<MimeRange>(7))).toThrow(/7 is not a lowercase MIME type/);
   });
 });
 

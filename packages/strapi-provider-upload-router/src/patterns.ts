@@ -1,13 +1,16 @@
-import type { Brand, DotlessExtension, DottedExtension } from '@branded-types/builtins';
+import type {
+  Brand,
+  DotlessExtension,
+  DottedExtension,
+  MimeEssence,
+  MimeRange,
+} from '@branded-types/builtins';
 import { guard } from '@branded-types/guards';
 
 import { describeError } from './errors.ts';
 
 /** A string one of the guards below checked, tagged with what it was checked as. */
 type Checked<TTag extends string> = Brand<string, TTag>;
-
-/** A MIME pattern `byMime()` accepts, such as `'application/pdf'` or `'image/*'`. */
-export type MimePattern = Checked<'MimePattern'>;
 
 /** A folder pattern `inFolder()` accepts, such as `'/private'` or `'/private/**'`. */
 export type FolderPattern = Checked<'FolderPattern'>;
@@ -31,32 +34,94 @@ type NeedsGuard<
   TGuard extends string,
 > = `${TCall}: a string built at runtime has to be checked first, with ${TGuard}(value).`;
 
-type MimeIsValid<P extends string> =
-  Trim<P> extends `${infer TType}/${infer TSubtype}`
-    ? TType extends ''
-      ? false
-      : TSubtype extends '' | `${string}/${string}`
-        ? false
-        : HasWhitespace<Trim<P>> extends true
-          ? false
-          : true
-    : false;
+/** A character of a lowercase MIME token (RFC 9110's tchar, without uppercase letters). */
+type LowercaseTokenChar =
+  | '!'
+  | '#'
+  | '$'
+  | '%'
+  | '&'
+  | "'"
+  | '*'
+  | '+'
+  | '.'
+  | '^'
+  | '_'
+  | '`'
+  | '|'
+  | '~'
+  | '-'
+  | '0'
+  | '1'
+  | '2'
+  | '3'
+  | '4'
+  | '5'
+  | '6'
+  | '7'
+  | '8'
+  | '9'
+  | 'a'
+  | 'b'
+  | 'c'
+  | 'd'
+  | 'e'
+  | 'f'
+  | 'g'
+  | 'h'
+  | 'i'
+  | 'j'
+  | 'k'
+  | 'l'
+  | 'm'
+  | 'n'
+  | 'o'
+  | 'p'
+  | 'q'
+  | 'r'
+  | 's'
+  | 't'
+  | 'u'
+  | 'v'
+  | 'w'
+  | 'x'
+  | 'y'
+  | 'z';
+type IsLowercaseToken<S extends string> = S extends ''
+  ? false
+  : S extends `${infer TChar}${infer TRest}`
+    ? TChar extends LowercaseTokenChar
+      ? TRest extends ''
+        ? true
+        : IsLowercaseToken<TRest>
+      : false
+    : true;
+
+/**
+ * What `MimeRange` or `MimeEssence` accepts: a lowercase type and subtype without parameters.
+ * Together they accept the same strings as `MimeEssence`, since a range is an essence too.
+ */
+type MimeIsValid<P extends string> = P extends `${infer TType}/${infer TSubtype}`
+  ? IsLowercaseToken<TType> extends true
+    ? IsLowercaseToken<TSubtype>
+    : false
+  : false;
 
 /** The problem `byMime()` reports for a pattern, or `never`. */
 type MimeProblem<P extends string> =
   MimeIsValid<P> extends true
     ? never
-    : `"${P}" is not a MIME type such as 'application/pdf' or 'image/*'.`;
+    : `"${P}" is not a lowercase MIME type such as 'application/pdf', or a range such as 'image/*'.`;
 
 /**
  * `P` if `byMime()` accepts it, otherwise the error `byMime()` would throw. A plain `string` has to
- * be checked with `MimePattern()` first.
+ * be checked first, with `MimeRange()` or `MimeEssence()`.
  */
-export type CheckMimePattern<P> = P extends MimePattern
+export type CheckMime<P> = P extends MimeRange | MimeEssence
   ? P
   : P extends string
     ? string extends P
-      ? NeedsGuard<'byMime()', 'MimePattern'>
+      ? `byMime(): a string built at runtime has to be checked first, with MimeRange(value) or MimeEssence(value).`
       : [MimeProblem<P>] extends [never]
         ? P
         : `byMime(): ${MimeProblem<P>}`
@@ -215,17 +280,6 @@ export type CheckFolderPath<P> = P extends FolderPath
 /** Makes the error for a problem a check found in a value. */
 export type ProblemError = (problem: string) => Error;
 
-/** `byMime()`'s check: the pattern trimmed and lowercased, or the error `fail` makes. */
-export function normalizeMimePattern(pattern: string, fail: ProblemError): string {
-  const normalized = pattern.trim().toLowerCase();
-  if (!/^[^/\s]+\/[^/\s]+$/.test(normalized)) {
-    throw fail(
-      `${JSON.stringify(pattern)} is not a MIME type such as 'application/pdf' or 'image/*'.`,
-    );
-  }
-  return normalized;
-}
-
 /**
  * `byExt()`'s check: what `DotlessExtension` or `DottedExtension` accepts, without whitespace.
  * Returns the extension as `file.ext` has it, lowercased (`'.pdf'`), or the error `fail` makes.
@@ -321,7 +375,6 @@ export function parseFolderPath(path: string, fail: ProblemError): readonly stri
 
 /** Each guard's check, as the problem it reports for a literal `P`, or `never`. */
 type GuardProblems<P extends string> = {
-  readonly MimePattern: MimeProblem<P>;
   readonly FolderPattern: FolderPatternProblem<P>;
   readonly FolderPath: FolderPathProblem<P>;
 };
@@ -368,15 +421,6 @@ function checkedGuard<TName extends keyof GuardProblems<string>, T extends strin
     }
   });
 }
-
-/**
- * Checks a MIME pattern built at runtime, for `byMime()`: `byMime(MimePattern(config.mime))`.
- * `MimePattern.is(value)` and `MimePattern.assert(value)` narrow instead.
- */
-export const MimePattern: PatternGuard<'MimePattern', MimePattern> = checkedGuard(
-  'MimePattern',
-  normalizeMimePattern,
-);
 
 /**
  * Checks a folder pattern built at runtime, for `inFolder()`: `inFolder(FolderPattern(path))`.

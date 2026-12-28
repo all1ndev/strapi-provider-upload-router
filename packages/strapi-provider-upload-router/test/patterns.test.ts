@@ -10,7 +10,7 @@ import {
   type CheckExtension,
   type CheckFolderPath,
   type CheckFolderPattern,
-  type CheckMimePattern,
+  type CheckMime,
   DotlessExtension,
   DottedExtension,
   ensureFolder,
@@ -18,7 +18,8 @@ import {
   FolderPattern,
   type GuardArgument,
   inFolder,
-  MimePattern,
+  MimeEssence,
+  MimeRange,
 } from '../src/index.ts';
 
 import { asPlainString, pretend } from './helpers.ts';
@@ -46,7 +47,7 @@ function rejects(check: (value: string) => unknown, value: string, expected: str
 type Cases<T, TCheck extends Record<keyof T, string>> = T & TCheck;
 type FolderPatternCases<T> = { readonly [P in keyof T]: CheckFolderPattern<P> };
 type FolderPathCases<T> = { readonly [P in keyof T]: CheckFolderPath<P> };
-type MimeCases<T> = { readonly [P in keyof T]: CheckMimePattern<P> };
+type MimeCases<T> = { readonly [P in keyof T]: CheckMime<P> };
 type ExtensionCases<T> = { readonly [P in keyof T]: CheckExtension<P> };
 const folderPatternCases = <const T extends Record<string, string>>(
   cases: Cases<T, FolderPatternCases<T>>,
@@ -57,7 +58,7 @@ const folderPathCases = <const T extends Record<string, string>>(
 const mimeCases = <const T extends Record<string, string>>(cases: Cases<T, MimeCases<T>>): T =>
   cases;
 const guardCases = <
-  TName extends 'MimePattern' | 'FolderPattern' | 'FolderPath',
+  TName extends 'FolderPattern' | 'FolderPath',
   const T extends Record<string, string>,
 >(
   _name: TName,
@@ -145,9 +146,10 @@ describe('ensureFolder() paths', () => {
 describe('byMime() and byExt() patterns', () => {
   test('valid literals and checked strings type-check', () => {
     expectTypeOf(() =>
-      byMime('image/*', 'application/pdf', ' Text/Plain '),
+      byMime('image/*', 'application/pdf', '*/*', 'application/vnd.ms-excel'),
     ).returns.not.toBeNever();
-    expectTypeOf(() => byMime(MimePattern(asPlainString('image/png')))).returns.not.toBeNever();
+    expectTypeOf(() => byMime(MimeRange(asPlainString('image/*')))).returns.not.toBeNever();
+    expectTypeOf(() => byMime(MimeEssence(asPlainString('image/png')))).returns.not.toBeNever();
     expectTypeOf(() => byExt('pdf', '.DOCX')).returns.not.toBeNever();
     expectTypeOf(() => byExt(DotlessExtension(asPlainString('pdf')))).returns.not.toBeNever();
     expectTypeOf(() => byExt(DottedExtension(asPlainString('.pdf')))).returns.not.toBeNever();
@@ -155,14 +157,17 @@ describe('byMime() and byExt() patterns', () => {
 
   test('each invalid literal is a type error with the runtime message', () => {
     const mimes = mimeCases({
-      pdf: `byMime(): "pdf" is not a MIME type such as 'application/pdf' or 'image/*'.`,
-      '/pdf': `byMime(): "/pdf" is not a MIME type such as 'application/pdf' or 'image/*'.`,
-      'image/': `byMime(): "image/" is not a MIME type such as 'application/pdf' or 'image/*'.`,
-      '*/*/x': `byMime(): "*/*/x" is not a MIME type such as 'application/pdf' or 'image/*'.`,
-      'text /plain': `byMime(): "text /plain" is not a MIME type such as 'application/pdf' or 'image/*'.`,
+      pdf: `byMime(): "pdf" is not a lowercase MIME type such as 'application/pdf', or a range such as 'image/*'.`,
+      '/pdf': `byMime(): "/pdf" is not a lowercase MIME type such as 'application/pdf', or a range such as 'image/*'.`,
+      'image/': `byMime(): "image/" is not a lowercase MIME type such as 'application/pdf', or a range such as 'image/*'.`,
+      '*/*/x': `byMime(): "*/*/x" is not a lowercase MIME type such as 'application/pdf', or a range such as 'image/*'.`,
+      'text /plain': `byMime(): "text /plain" is not a lowercase MIME type such as 'application/pdf', or a range such as 'image/*'.`,
+      'Image/PNG': `byMime(): "Image/PNG" is not a lowercase MIME type such as 'application/pdf', or a range such as 'image/*'.`,
+      ' image/png': `byMime(): " image/png" is not a lowercase MIME type such as 'application/pdf', or a range such as 'image/*'.`,
+      'text/html;charset=utf-8': `byMime(): "text/html;charset=utf-8" is not a lowercase MIME type such as 'application/pdf', or a range such as 'image/*'.`,
     });
     for (const [pattern, message] of Object.entries(mimes)) {
-      rejects((value) => byMime(pretend<MimePattern>(value)), pattern, message);
+      rejects((value) => byMime(pretend<MimeRange>(value)), pattern, message);
     }
     const extensions = extensionCases({
       '': `byExt(): "" is not an extension such as 'pdf' or '.pdf'.`,
@@ -181,8 +186,8 @@ describe('byMime() and byExt() patterns', () => {
     expectTypeOf(byMime).parameters.not.toExtend<[]>();
     expectTypeOf(byExt).parameters.not.toExtend<[]>();
     expectTypeOf<
-      CheckMimePattern<string>
-    >().toEqualTypeOf<'byMime(): a string built at runtime has to be checked first, with MimePattern(value).'>();
+      CheckMime<string>
+    >().toEqualTypeOf<'byMime(): a string built at runtime has to be checked first, with MimeRange(value) or MimeEssence(value).'>();
     expectTypeOf<
       CheckExtension<string>
     >().toEqualTypeOf<'byExt(): a string built at runtime has to be checked first, with DotlessExtension(value) or DottedExtension(value).'>();
@@ -191,13 +196,9 @@ describe('byMime() and byExt() patterns', () => {
 
 describe('the guards', () => {
   test('Guard(value) returns the value, or throws the helper’s message', () => {
-    expect(MimePattern('image/*')).toBe('image/*');
     expect(FolderPattern('/private/**')).toBe('/private/**');
     expect(FolderPath('/private')).toBe('/private');
     // A plain string type-checks and is checked when the guard runs.
-    expect(thrown(() => MimePattern(asPlainString('pdf')))).toBe(
-      `Expected MimePattern, received "pdf": "pdf" is not a MIME type such as 'application/pdf' or 'image/*'.`,
-    );
     expect(thrown(() => FolderPath(asPlainString('/private/**')))).toMatch(
       /^Expected FolderPath, received "\/private\/\*\*": name the folder itself/,
     );
@@ -208,9 +209,6 @@ describe('the guards', () => {
 
   test('a literal the guard would reject is a type error with its runtime message', () => {
     const cases = {
-      MimePattern: guardCases('MimePattern', {
-        pdf: `Expected MimePattern, received "pdf": "pdf" is not a MIME type such as 'application/pdf' or 'image/*'.`,
-      }),
       FolderPattern: guardCases('FolderPattern', {
         private: `Expected FolderPattern, received "private": start the path with "/" (the top of the Media Library): inFolder('/private').`,
         '/a/*/b': `Expected FolderPattern, received "/a/*/b": "*" and "**" are only allowed as the last segment: inFolder('/a/b/*') for the folders directly inside, inFolder('/a/b/**') for the folder and everything below.`,
@@ -219,7 +217,7 @@ describe('the guards', () => {
         '/private/*': `Expected FolderPath, received "/private/*": name the folder itself, without "*" or "**": those are inFolder() wildcards, and inFolder() can't target a folder whose name contains "*".`,
       }),
     };
-    const guards = { MimePattern, FolderPattern, FolderPath };
+    const guards = { FolderPattern, FolderPath };
     for (const [name, table] of Object.entries(cases)) {
       for (const [value, message] of Object.entries(table)) {
         rejects((v) => guards[name as keyof typeof guards](asPlainString(v)), value, message);
@@ -242,6 +240,12 @@ describe('the guards', () => {
     });
   });
 
+  test('the MIME guards are @branded-types/guards’ own: a range has wildcards, an essence has none', () => {
+    expect(MimeRange.is('image/*')).toBe(true);
+    expect(MimeRange.is('*/png')).toBe(false);
+    expect(MimeEssence.is('*/png')).toBe(true);
+  });
+
   test('the extension guards are @branded-types/guards’ own', () => {
     expect(DotlessExtension('pdf')).toBe('pdf');
     expect(DottedExtension.is('pdf')).toBe(false);
@@ -261,10 +265,10 @@ describe('the guards', () => {
     expect(FolderPath.is('/private')).toBe(true);
     expect(FolderPath.is('/private/*')).toBe(false);
     expect(FolderPattern.is('/private/*')).toBe(true);
-    expect(MimePattern.is(null)).toBe(false);
-    const mime: string = asPlainString('image/png');
-    MimePattern.assert(mime);
-    expectTypeOf(mime).toEqualTypeOf<MimePattern>();
+    expect(FolderPattern.is(null)).toBe(false);
+    const folder: string = asPlainString('/private');
+    FolderPath.assert(folder);
+    expectTypeOf(folder).toEqualTypeOf<FolderPath>();
     expect(() => {
       FolderPattern.assert('');
     }).toThrow(/name a folder/);
@@ -273,7 +277,6 @@ describe('the guards', () => {
   test('a FolderPath is a FolderPattern, not the other way round', () => {
     expectTypeOf<FolderPath>().toExtend<FolderPattern>();
     expectTypeOf<FolderPattern>().not.toExtend<FolderPath>();
-    expectTypeOf<MimePattern>().not.toExtend<FolderPattern>();
   });
 });
 

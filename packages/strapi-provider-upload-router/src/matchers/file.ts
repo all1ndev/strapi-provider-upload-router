@@ -1,40 +1,37 @@
 import type { UID } from '@strapi/types';
 
+import { MimeEssence, MimeRange } from '@branded-types/guards';
+
 import { routerError } from '../errors.ts';
 import { describeArgument, isRecord } from '../guards.ts';
 import { failOnReplay } from '../replay.ts';
-import {
-  type CheckExtension,
-  type CheckMimePattern,
-  normalizeExtension,
-  normalizeMimePattern,
-} from '../patterns.ts';
+import { type CheckExtension, type CheckMime, normalizeExtension } from '../patterns.ts';
 import type { MediaFieldOf } from '../strapi/schema.ts';
 import type { RouterFile, RouteTest } from '../types.ts';
 
 /**
- * Matches files by MIME type. Patterns are exact (`'application/pdf'`) or end in `/*`
- * (`'image/*'`); case doesn't matter. A pattern that isn't a MIME type is a type error; check a
- * string built at runtime with `MimePattern()` first.
+ * Matches files by MIME type, ignoring the case of `file.mime`. A pattern is a `MimeRange`
+ * (`'image/png'`, `'image/*'`, or `*` for both parts) or, matched exactly, any other `MimeEssence`, both lowercase and without
+ * parameters. Anything else is a type error; check a string built at runtime with `MimeRange()` or
+ * `MimeEssence()` first.
  */
 export function byMime<const TPatterns extends readonly [string, ...string[]]>(
-  ...patterns: { readonly [K in keyof TPatterns]: CheckMimePattern<TPatterns[K]> }
+  ...patterns: { readonly [K in keyof TPatterns]: CheckMime<TPatterns[K]> }
 ): RouteTest {
   const given: readonly unknown[] = patterns;
   if (given.length === 0) throw routerError('byMime() needs at least one MIME type.');
   const exact = new Set<string>();
   const prefixes: string[] = [];
   for (const pattern of given) {
-    if (typeof pattern !== 'string') {
+    if (MimeRange.is(pattern) && pattern.endsWith('/*')) {
+      prefixes.push(pattern === '*/*' ? '' : pattern.slice(0, -1));
+    } else if (MimeEssence.is(pattern)) {
+      exact.add(pattern);
+    } else {
       throw routerError(
-        `byMime(): ${describeArgument(pattern)} is not a MIME type such as 'application/pdf' or 'image/*'.`,
+        `byMime(): ${describeArgument(pattern)} is not a lowercase MIME type such as 'application/pdf', or a range such as 'image/*'.`,
       );
     }
-    const normalized = normalizeMimePattern(pattern, (problem) =>
-      routerError(`byMime(): ${problem}`),
-    );
-    if (normalized.endsWith('/*')) prefixes.push(normalized.slice(0, -1));
-    else exact.add(normalized);
   }
   return (file) => {
     if (typeof file.mime !== 'string') return false;

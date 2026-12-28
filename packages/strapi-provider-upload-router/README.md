@@ -317,7 +317,7 @@ combine.
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `inFolder('/private/**')`                         | Files in a Media Library folder: `/private` alone, `/private/*` its direct subfolders, `/private/**` all of it. |
 | `inUserFolder({ usersPermissions: (user) => … })` | Files in the uploader's own folder, such as `/users/<id>/**`. See below.                                        |
-| `byMime('image/*', 'application/pdf')`            | Files whose MIME type is one of these; `type/*` matches a whole type. Case-insensitive.                         |
+| `byMime('image/*', 'application/pdf')`            | Files whose MIME type is one of these; `type/*` matches a whole type, `*/*` any. Patterns are lowercase.        |
 | `byExt('pdf', '.docx')`                           | Files with one of these extensions, with or without the dot. Case-insensitive.                                  |
 | `byName(/^invoice-/i)`                            | Files whose name matches one of these regular expressions.                                                      |
 | `largerThan(50 * 1024 * 1024)`                    | Files larger than this many bytes.                                                                              |
@@ -343,7 +343,7 @@ with the message they would throw at startup:
 inFolder('private/**');
 // Argument of type '"private/**"' is not assignable to parameter of type
 // '"inFolder(\"private/**\"): start the path with \"/\" (the top of the Media Library): inFolder('/private/**')."'.
-byMime('pdf'); // byMime(): "pdf" is not a MIME type such as 'application/pdf' or 'image/*'.
+byMime('pdf'); // byMime(): "pdf" is not a lowercase MIME type such as 'application/pdf', or a range such as 'image/*'.
 ```
 
 A template literal such as `` `/users/${user.id}` `` is checked as far as its fixed parts go. A
@@ -351,26 +351,27 @@ plain `string`, for example one read from an environment variable, is a type err
 with the guard of the same name. For a bad value it throws a `BrandError` at the line that reads
 it, whose reason is the helper's message:
 
-| Guard                     | For                                 | Accepts                          |
-| ------------------------- | ----------------------------------- | -------------------------------- |
-| `FolderPattern(value)`    | `inFolder()`                        | `'/private'`, `'/private/**'`    |
-| `FolderPath(value)`       | `ensureFolder()` (and `inFolder()`) | `'/private'`, with no wildcard   |
-| `MimePattern(value)`      | `byMime()`                          | `'application/pdf'`, `'image/*'` |
-| `DotlessExtension(value)` | `byExt()`                           | `'pdf'`                          |
-| `DottedExtension(value)`  | `byExt()`                           | `'.pdf'`                         |
+| Guard                     | For                                 | Accepts                             |
+| ------------------------- | ----------------------------------- | ----------------------------------- |
+| `FolderPattern(value)`    | `inFolder()`                        | `'/private'`, `'/private/**'`       |
+| `FolderPath(value)`       | `ensureFolder()` (and `inFolder()`) | `'/private'`, with no wildcard      |
+| `MimeRange(value)`        | `byMime()`                          | `'image/png'`, `'image/*'`, `'*/*'` |
+| `MimeEssence(value)`      | `byMime()`, matched exactly         | `'application/pdf'`                 |
+| `DotlessExtension(value)` | `byExt()`                           | `'pdf'`                             |
+| `DottedExtension(value)`  | `byExt()`                           | `'.pdf'`                            |
 
 ```ts
-import { FolderPattern, inFolder, MimePattern } from '@all1ndev/strapi-provider-upload-router';
+import { FolderPattern, inFolder, MimeRange } from '@all1ndev/strapi-provider-upload-router';
 
 const privateFolder = inFolder(FolderPattern(env('PRIVATE_FOLDER', '/private/**')));
-if (MimePattern.is(value)) byMime(value); // narrows instead of throwing
-MimePattern.assert(value); // throws or narrows
+if (MimeRange.is(value)) byMime(value); // narrows instead of throwing
+MimeRange.assert(value); // throws or narrows
 ```
 
 They follow [`@branded-types/guards`](https://github.com/all1ndev/branded-types/tree/main/packages-public/guards#readme):
 `Guard(value)` returns the value as the checked type, `Guard.is(value)` narrows, and
 `Guard.assert(value)` throws or narrows. `Guard(value)` checks a literal at compile time too, so
-`FolderPattern('private')` is a type error like `inFolder('private')`. The two extension guards are `@branded-types/guards`' own, re-exported so an app needn't depend on it.
+`FolderPattern('private')` is a type error like `inFolder('private')`. The MIME and extension guards are `@branded-types/guards`' own, re-exported so an app needn't depend on it.
 
 Some combinations:
 
@@ -1044,7 +1045,7 @@ providers typed with `Providers.Upload.Factory` fit routes directly. Exports inc
 `RouterProviderOptions`, `Route`, `AnyRoute`, `RouteTest`, `RouteTestContext`, `InFolderOptions`, `UploadProviderModule`, `ProviderOptionsOf`,
 `ProviderFile`, `RouterFile` and `RouterMetadata`. The checked strings of
 [Patterns checked by the type checker](#patterns-checked-by-the-type-checker) are `FolderPattern`,
-`FolderPath` and `MimePattern` (plus `DotlessExtension` and `DottedExtension` from `@branded-types/guards`), and `CheckFolderPattern<P>` and its siblings give the
+`FolderPath` (plus `MimeRange`, `MimeEssence`, `DotlessExtension` and `DottedExtension` from `@branded-types/guards`), and `CheckFolderPattern<P>` and its siblings give the
 type error for a value `P`, or `P` if it is valid.
 
 The types need **TypeScript 5.9 or newer**, the TypeScript Strapi 5 builds with. Older versions
