@@ -72,9 +72,11 @@ trustPolicyExclude:
   - webpack-dev-middleware@7.4.6 # via @strapi/strapi; published by its usual webpack maintainer
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
-# None needed right now: Strapi 5.68.0 is older than 1 day. If a brand-new Strapi is needed, add
-# a scoped exclude here (e.g. '@strapi/*'), never a lower global minimumReleaseAge.
-minimumReleaseAgeExclude: []
+# If a brand-new Strapi is needed, add a scoped exclude here (e.g. '@strapi/*'), never a lower
+# global minimumReleaseAge. @branded-types/* (the maintainer's own packages): its 2026-12-28
+# release was adopted the same day; drop this once those versions are a day old.
+minimumReleaseAgeExclude:
+  - '@branded-types/*'
 
 # ---------------------------------------------------------------------------
 # Catalogs (shared dev dependency versions)
@@ -83,10 +85,10 @@ catalog:
   '@tsconfig/strictest': 2.0.9
   # @types/node with the brands of @branded-types/builtins written in (Node 26), the lib copies for
   # TypeScript 7.1 (libReplacement), and the guards that make branded values. See NOTES.md.
-  '@types/node': 'npm:@branded-types/node@26.6.36'
-  '@branded-types/builtins': 0.10.0
-  '@branded-types/lib': 7.1.30
-  '@branded-types/guards': 0.1.6
+  '@types/node': 'npm:@branded-types/node@26.6.37'
+  '@branded-types/builtins': 0.10.3
+  '@branded-types/lib': 7.1.31
+  '@branded-types/guards': 0.1.9
   '@vitest/coverage-v8': 5.1.2
   prettier: 3.10.2
   '@commitlint/cli': 21.3.0

@@ -27,7 +27,7 @@ import {
   uploadedFile,
 } from '../src/index.ts';
 
-import { atRuntime } from './helpers.ts';
+import { asPlainString } from './helpers.ts';
 
 type S3Options = { bucket: string; region?: string };
 
@@ -181,7 +181,7 @@ describe('schema-inferred types, without generated types (checked by tsc -b)', (
     expectTypeOf<{ uid: string }>().not.toExtend<UploadedFileRelation>();
     // A uid built at runtime takes a cast.
     expectTypeOf(forRelation).toBeCallableWith(
-      atRuntime('api::invoice.invoice') as UID.ContentType,
+      asPlainString('api::invoice.invoice') as UID.ContentType,
     );
     expect(() => forRelation('invoice' as unknown as UID.Schema)).toThrow(/not a content type uid/);
   });
@@ -193,7 +193,9 @@ describe('schema-inferred types, without generated types (checked by tsc -b)', (
     });
     expectTypeOf(uploadedFile).toBeCallableWith({
       name: 'a.pdf',
-      related: [{ uid: atRuntime('api::invoice.invoice') as UID.ContentType, id: 2, field: 'pdf' }],
+      related: [
+        { uid: asPlainString('api::invoice.invoice') as UID.ContentType, id: 2, field: 'pdf' },
+      ],
     });
     expectTypeOf<UploadedFileRelation['field']>().toEqualTypeOf<string | undefined>();
   });

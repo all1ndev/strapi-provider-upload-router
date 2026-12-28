@@ -1,8 +1,13 @@
 import type { UID } from '@strapi/types';
+import { type CheckExtension, type CheckMime } from '../patterns.ts';
 import type { MediaFieldOf } from '../strapi/schema.ts';
 import type { RouteTest } from '../types.ts';
-export declare function byMime(...patterns: readonly string[]): RouteTest;
-export declare function byExt(...extensions: readonly string[]): RouteTest;
+export declare function byMime<const TPatterns extends readonly [string, ...string[]]>(...patterns: {
+    readonly [K in keyof TPatterns]: CheckMime<TPatterns[K]>;
+}): RouteTest;
+export declare function byExt<const TExtensions extends readonly [string, ...string[]]>(...extensions: {
+    readonly [K in keyof TExtensions]: CheckExtension<TExtensions[K]>;
+}): RouteTest;
 export declare function byName(...patterns: readonly RegExp[]): RouteTest;
 export declare function largerThan(bytes: number): RouteTest;
 export declare function smallerThan(bytes: number): RouteTest;

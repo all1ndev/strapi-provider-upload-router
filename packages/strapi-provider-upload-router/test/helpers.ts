@@ -235,7 +235,19 @@ export function callsOf(instance: FakeInstance | undefined): readonly Call[] {
   return instance.calls;
 }
 
-/** `value` as a plain `string`, the way a uid built at runtime is typed: no literal checks apply. */
-export function atRuntime(value: string): string {
+/**
+ * `value` typed as a plain `string`, as a value read from config or the environment is: no
+ * literal check applies to it. Not a guard: it checks nothing.
+ */
+export function asPlainString(value: string): string {
   return value;
+}
+
+/**
+ * `value` as a type it may not have: for tests of the runtime checks behind the literal checks, such
+ * as `byMime(pretend<MimeRange>('pdf'))`.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the point: the caller names the type to bypass
+export function pretend<T>(value: unknown): T {
+  return value as T;
 }

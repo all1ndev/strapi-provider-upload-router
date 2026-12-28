@@ -13,7 +13,7 @@ import {
   type UploadedFileRelation,
   type UsersPermissionsUser,
 } from '../../src/index.ts';
-import { atRuntime } from '../helpers.ts';
+import { asPlainString } from '../helpers.ts';
 
 // These tests type-check against ./contentTypes.d.ts, as in an app that ran
 // `strapi ts:generate-types`. ../types.test.ts covers the same helpers without generated types.
@@ -44,7 +44,7 @@ describe('with the app’s generated types (checked by tsc -b)', () => {
   test('a uid typed string fails type-checking until it is cast to the app’s uids', () => {
     expectTypeOf<string>().not.toExtend<Parameters<typeof forRelation>[0]>();
     expectTypeOf<{ uid: string }>().not.toExtend<UploadedFileRelation>();
-    const uid = atRuntime('api::invoice.invoice') as UID.ContentType;
+    const uid = asPlainString('api::invoice.invoice') as UID.ContentType;
     expectTypeOf(forRelation).toBeCallableWith(uid);
     expectTypeOf(uploadedFile).toBeCallableWith({ name: 'a.pdf', related: [{ uid }] });
   });

@@ -1,6 +1,13 @@
 import { routerError } from '../errors.ts';
 import { describeArgument, isRecord } from '../guards.ts';
 import { failOnReplay } from '../replay.ts';
+import {
+  type CheckFolderPattern,
+  type FolderScope,
+  type ParsedFolderPattern,
+  parseFolderPattern,
+  type ProblemError,
+} from '../patterns.ts';
 import { lookupFolderPath } from '../strapi/folders.ts';
 import { uploaderOf } from '../strapi/request.ts';
 import { describeTest } from '../test-info.ts';
@@ -13,64 +20,14 @@ import type { RouterFile, RouteTest, RouteTestContext } from '../types.ts';
  */
 const folderLookups = new WeakMap<object, Map<string, Promise<string | null>>>();
 
-/** Which files under the named folder match: the folder, its direct subfolders, or everything. */
-type FolderScope = 'folder' | 'children' | 'tree';
-
-type FolderPattern = { readonly names: readonly string[]; readonly scope: FolderScope };
-
-/**
- * Parses `inFolder()`'s pattern: the shape of Strapi's `folderPath` (`'/3/7'`) with folder names
- * in place of path ids (`'/clients/acme'`), each a name Strapi would accept for a folder, plus an
- * optional last segment `*` (folders directly inside) or `**` (the folder and everything below).
- * Anything else throws at startup instead of silently matching nothing. Strapi allows `*` in
- * folder names, but here it's a glob attempt that would look for a folder literally named `*`, and
- * like Strapi, a name may not start or end with a space.
- */
-function parseFolderPattern(
-  pattern: string,
-  error: (problem: string) => Error = (problem) =>
-    routerError(`inFolder(${JSON.stringify(pattern)}): ${problem}`),
-): FolderPattern {
-  const fail = (problem: string): never => {
-    throw error(problem);
-  };
+/** Parses `inFolder()`'s pattern, or throws the error `inFolder()` reports. */
+function parseInFolder(pattern: unknown, fail: ProblemError): ParsedFolderPattern {
   if (typeof pattern !== 'string') {
     throw routerError(
       `inFolder(): the folder must be a string such as '/private' or '/private/**'.`,
     );
   }
-  if (pattern === '' || pattern === '/' || pattern === '/*' || pattern === '/**') {
-    fail(
-      `name a folder, such as '/private/**'. The root of the Media Library can't be routed by folder.`,
-    );
-  }
-  if (!pattern.startsWith('/')) {
-    fail(`start the path with "/" (the top of the Media Library): inFolder('/${pattern}').`);
-  }
-  if (pattern.endsWith('/')) {
-    fail(`remove the trailing "/": inFolder('${pattern.replace(/\/+$/, '')}').`);
-  }
-  const segments = pattern.slice(1).split('/');
-  if (segments.includes('')) {
-    fail(`empty folder name between slashes ("//").`);
-  }
-  const last = segments.at(-1);
-  const scope: FolderScope = last === '**' ? 'tree' : last === '*' ? 'children' : 'folder';
-  const names = scope === 'folder' ? segments : segments.slice(0, -1);
-  if (names.some((name) => name.includes('*'))) {
-    const plain = names.filter((name) => !name.includes('*'));
-    const base = plain.length === 0 ? '/private' : `/${plain.join('/')}`;
-    fail(
-      `"*" and "**" are only allowed as the last segment: inFolder('${base}/*') for the folders directly inside, inFolder('${base}/**') for the folder and everything below.`,
-    );
-  }
-  const spaced = names.find((name) => name.trim() !== name);
-  if (spaced !== undefined) {
-    fail(
-      `folder ${JSON.stringify(spaced)} starts or ends with a space, which Strapi doesn't allow in folder names.`,
-    );
-  }
-  return { names, scope };
+  return parseFolderPattern(pattern, fail);
 }
 
 /** Whether a file's `folderPath` falls within the folder at `path`, for the pattern's scope. */
@@ -167,9 +124,17 @@ export type InFolderOptions = {
  * (Content API uploads land in Strapi's "API Uploads" folder, so they do).
  * Moving a stored file into the folder later doesn't move it between providers: routing happens
  * only at upload.
+ *
+ * A pattern the check above rejects is a type error, with the same message; check a string built
+ * at runtime with `FolderPattern()` first.
  */
-export function inFolder(pattern: string, options: InFolderOptions = {}): RouteTest {
-  const { names, scope } = parseFolderPattern(pattern);
+export function inFolder<const TPattern extends string>(
+  pattern: CheckFolderPattern<TPattern>,
+  options: InFolderOptions = {},
+): RouteTest {
+  const { names, scope } = parseInFolder(pattern, (problem) =>
+    routerError(`inFolder(${JSON.stringify(pattern)}): ${problem}`),
+  );
   const lookup = cachedLookup(readCacheMs(`inFolder(${JSON.stringify(pattern)})`, options));
   const key = names.join('/');
   return describeTest(
@@ -281,7 +246,7 @@ export function inUserFolder(
           `${subject} must return a folder pattern such as '/users/1/**', not ${describePattern(pattern)}.`,
         );
       }
-      const { names, scope } = parseFolderPattern(
+      const { names, scope } = parseInFolder(
         pattern,
         (problem) => new Error(`${subject} returned ${JSON.stringify(pattern)}: ${problem}`),
       );

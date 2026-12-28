@@ -25,6 +25,7 @@ const DECLARATIONS = [
   'matchers/uploader',
   'strapi/request',
   'strapi/schema',
+  'patterns',
 ];
 
 /** A declaration file without its doc comments and blank lines: the signatures alone. */
@@ -54,10 +55,14 @@ describe('public API', () => {
         "default",
         "defineRoute",
         "defineRouter",
+        "DotlessExtension",
+        "DottedExtension",
         "ensureFolder",
         "explainRoute",
         "fakeStrapi",
         "findMisroutedFiles",
+        "FolderPath",
+        "FolderPattern",
         "forRelation",
         "fromAdmin",
         "fromContentApi",
@@ -69,6 +74,8 @@ describe('public API', () => {
         "isUsersPermissionsUploader",
         "largerThan",
         "migrateLegacyFiles",
+        "MimeEssence",
+        "MimeRange",
         "not",
         "or",
         "readRouterMetadata",

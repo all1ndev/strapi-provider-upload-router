@@ -26,6 +26,7 @@ export {
   type UserFolderPatterns,
 } from './matchers/folder.ts';
 export {
+  type AdminRoleName,
   byRole,
   type ByRoleOptions,
   byUploader,
@@ -33,7 +34,19 @@ export {
   fromContentApi,
   isAdminUploader,
   isUsersPermissionsUploader,
+  type UsersPermissionsRoleName,
 } from './matchers/uploader.ts';
+export {
+  type CheckExtension,
+  type CheckFolderPath,
+  type CheckFolderPattern,
+  type CheckMime,
+  FolderPath,
+  FolderPattern,
+  type GuardArgument,
+  type PatternGuard,
+} from './patterns.ts';
+export { DotlessExtension, DottedExtension, MimeEssence, MimeRange } from '@branded-types/guards';
 export type {
   AdminUploader,
   AdminUser,

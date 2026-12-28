@@ -1,7 +1,8 @@
 import type { Core, Data } from '@strapi/types';
+import { type CheckFolderPath } from './patterns.ts';
 export type EnsureFolderReport = {
         readonly id: Data.ID;
         readonly path: string;
         readonly created: readonly string[];
 };
-export declare function ensureFolder(strapi: Core.Strapi, path: string): Promise<EnsureFolderReport>;
+export declare function ensureFolder<const TPath extends string>(strapi: Core.Strapi, path: CheckFolderPath<TPath>): Promise<EnsureFolderReport>;

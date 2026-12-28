@@ -9,6 +9,10 @@ import {
   byName,
   byRole,
   byUploader,
+  DotlessExtension,
+  DottedExtension,
+  FolderPath,
+  FolderPattern,
   forRelation,
   fromAdmin,
   fromContentApi,
@@ -18,11 +22,18 @@ import {
   isAdminUploader,
   isUsersPermissionsUploader,
   largerThan,
+  MimeEssence,
+  MimeRange,
   not,
   or,
   type RouteTest,
   smallerThan,
 } from '@all1ndev/strapi-provider-upload-router';
+
+/** A value typed as a plain `string`, the way one read from config or the environment is. */
+function configured(value: string): string {
+  return value;
+}
 
 /**
  * Every helper, as scripts/e2e-matchers.mts expects them. The script uploads files whose expected
@@ -41,10 +52,18 @@ const probes: Readonly<Record<string, RouteTest>> = {
     admin: (user) => `/editors/${String(user['id'])}/**`,
     usersPermissions: (user) => `/users/${String(user['id'])}/**`,
   }),
+  // Patterns typed `string` go through the guards, which check them as the helpers do.
+  checkedFolder: inFolder(FolderPattern(configured('/e2e-matchers/**'))),
+  checkedFolderPath: inFolder(FolderPath(configured('/e2e-matchers/a'))),
   mimeImage: byMime('image/*'),
-  mimePdf: byMime('APPLICATION/PDF'),
+  mimePdf: byMime('application/pdf'),
+  mimeAll: byMime('*/*'),
   extPdf: byExt('pdf'),
   extTxt: byExt('.TXT'),
+  checkedMime: byMime(MimeRange(configured('image/*'))),
+  checkedMimeEssence: byMime(MimeEssence(configured('application/pdf'))),
+  checkedExt: byExt(DotlessExtension(configured('txt'))),
+  checkedDottedExt: byExt(DottedExtension(configured('.TXT'))),
   nameProbe: byName(/^probe-/i),
   large: largerThan(100_000),
   small: smallerThan(100_000),
