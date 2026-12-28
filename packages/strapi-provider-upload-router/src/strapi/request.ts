@@ -2,6 +2,7 @@ import type { Core } from '@strapi/types';
 
 import { isRecord } from '../guards.ts';
 import { currentStrapi } from './runtime.ts';
+import type { EntryOf } from './schema.ts';
 
 /** Who uploaded a file, read from the HTTP request that triggered the upload. */
 export type Uploader = {
@@ -19,6 +20,33 @@ export type Uploader = {
    * user (with `role`). Content API tokens and the Public role have none.
    */
   readonly user: Readonly<Record<string, unknown>> | undefined;
+};
+
+/**
+ * An admin panel user: the entry type the app's generated types give `admin::user` (with `roles`,
+ * which Strapi loads for the request), or `Readonly<Record<string, unknown>>` without them.
+ */
+export type AdminUser = EntryOf<'admin::user'>;
+
+/**
+ * A Users & Permissions user: the entry type the app's generated types give
+ * `plugin::users-permissions.user` (with `role`, which Strapi loads for the request), or
+ * `Readonly<Record<string, unknown>>` without them.
+ */
+export type UsersPermissionsUser = EntryOf<'plugin::users-permissions.user'>;
+
+/** An upload by a signed-in admin panel user (or an admin API token's user): see `isAdminUploader()`. */
+export type AdminUploader = {
+  readonly api: Uploader['api'];
+  readonly strategy: 'admin' | 'admin-token';
+  readonly user: AdminUser;
+};
+
+/** An upload by a signed-in Users & Permissions user: see `isUsersPermissionsUploader()`. */
+export type UsersPermissionsUploader = {
+  readonly api: Uploader['api'];
+  readonly strategy: 'users-permissions';
+  readonly user: UsersPermissionsUser;
 };
 
 /** The uploader of the request in progress, or undefined outside an admin/Content API request. */

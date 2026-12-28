@@ -1,6 +1,9 @@
+import type { UID } from '@strapi/types';
+
 import { routerError } from '../errors.ts';
 import { describeArgument, isRecord } from '../guards.ts';
 import { failOnReplay } from '../replay.ts';
+import type { MediaFieldOf, RuntimeString } from '../strapi/schema.ts';
 import type { RouterFile, RouteTest } from '../types.ts';
 
 /**
@@ -134,12 +137,27 @@ export function imageLargerThan(size: ImageSize): RouteTest {
     (height !== undefined && typeof file.height === 'number' && file.height > height);
 }
 
+/** `forRelation()` with a uid known only at runtime (a `string`): any field is accepted. */
+export function forRelation<TUid extends string>(
+  uid: RuntimeString<TUid>,
+  field?: string,
+): RouteTest;
 /**
  * Matches files the upload attaches to an entry: a Content API upload with `ref` (the content
  * type, e.g. `'api::invoice.invoice'`), `refId` and `field`, or server code passing the same to
  * Strapi's upload service. With `field`, only uploads into that field match. Files attached to an
  * entry later, by picking them in the Content Manager, don't: they were uploaded unattached.
+ *
+ * With the app's generated types (`strapi ts:generate-types`), `uid` must be one of its content
+ * types or components and `field` one of its media fields. A uid only known at runtime (a
+ * `string`) is accepted with any field.
+ *
+ * @example forRelation('api::invoice.invoice', 'pdf')
  */
+export function forRelation<TUid extends UID.Schema>(
+  uid: TUid,
+  field?: MediaFieldOf<TUid>,
+): RouteTest;
 export function forRelation(uid: string, field?: string): RouteTest {
   if (typeof uid !== 'string' || !/^([\w-]+::)?[\w-]+\.[\w-]+$/.test(uid)) {
     throw routerError(
@@ -153,7 +171,7 @@ export function forRelation(uid: string, field?: string): RouteTest {
   }
   return (file, context) => {
     failOnReplay(context, 'forRelation()');
-    const related = file['related'];
+    const related: unknown = file.related;
     return (
       Array.isArray(related) &&
       related.some(

@@ -24,6 +24,7 @@ const DECLARATIONS = [
   'matchers/folder',
   'matchers/uploader',
   'strapi/request',
+  'strapi/schema',
 ];
 
 /** A declaration file without its doc comments and blank lines: the signatures alone. */
@@ -64,6 +65,8 @@ describe('public API', () => {
         "inFolder",
         "init",
         "inUserFolder",
+        "isAdminUploader",
+        "isUsersPermissionsUploader",
         "largerThan",
         "migrateLegacyFiles",
         "not",

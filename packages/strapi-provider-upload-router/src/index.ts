@@ -31,8 +31,17 @@ export {
   byUploader,
   fromAdmin,
   fromContentApi,
+  isAdminUploader,
+  isUsersPermissionsUploader,
 } from './matchers/uploader.ts';
-export type { Uploader } from './strapi/request.ts';
+export type {
+  AdminUploader,
+  AdminUser,
+  Uploader,
+  UsersPermissionsUploader,
+  UsersPermissionsUser,
+} from './strapi/request.ts';
+export type { MediaFieldOf } from './strapi/schema.ts';
 export {
   checkRouterSetup,
   type CheckRouterSetupOptions,
@@ -54,6 +63,7 @@ export {
   type FakeStrapiOptions,
   uploadedFile,
   type UploadedFileFields,
+  type UploadedFileRelation,
 } from './test-doubles.ts';
 export {
   reportStoredRoutes,
@@ -74,6 +84,7 @@ export type {
   ProviderFile,
   ProviderOptionsOf,
   Route,
+  RelatedEntry,
   RouteActionOptions,
   RouteDecision,
   RouteEvent,

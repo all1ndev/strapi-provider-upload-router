@@ -1,8 +1,9 @@
-import type { Core } from '@strapi/types';
+import type { Core, UID } from '@strapi/types';
 
 import { routerError } from './errors.ts';
 import { isRecord } from './guards.ts';
 import type { Uploader } from './strapi/request.ts';
+import type { HasGeneratedTypes, MediaFieldOf, RuntimeString } from './strapi/schema.ts';
 import type { RouterFile } from './types.ts';
 
 const FOLDER_UID = 'plugin::upload.folder';
@@ -133,7 +134,33 @@ export function fakeStrapi(options: FakeStrapiOptions = {}): Core.Strapi {
   return strapi as unknown as Core.Strapi;
 }
 
-export type UploadedFileFields = {
+/**
+ * One entry `uploadedFile({ related })` attaches the upload to, as `forRelation()` sees it. With
+ * the app's generated types, `uid` is one of its content types or components and `field` one of
+ * its media fields.
+ */
+export type UploadedFileRelation = HasGeneratedTypes extends true
+  ? {
+      readonly [TUid in UID.Schema]: {
+        readonly uid: TUid;
+        /** The entry's id. Default 1. */
+        readonly id?: number;
+        readonly field?: MediaFieldOf<TUid>;
+      };
+    }[UID.Schema]
+  : {
+      readonly uid: UID.Schema;
+      /** The entry's id. Default 1. */
+      readonly id?: number;
+      readonly field?: string;
+    };
+
+/**
+ * The fields `uploadedFile()` takes.
+ *
+ * @template TRelation - The type of each `related` entry.
+ */
+export type UploadedFileFields<TRelation = UploadedFileRelation> = {
   /** The file name, with its extension: `'report.pdf'`. */
   readonly name: string;
   /** Default: from the extension for common types, else `'application/octet-stream'`. */
@@ -148,15 +175,19 @@ export type UploadedFileFields = {
    * The entries the upload attaches to (Content API uploads with `ref`, `refId` and `field`), for
    * `forRelation()`.
    */
-  readonly related?: readonly {
-    readonly uid: string;
-    readonly id?: number;
-    readonly field?: string;
-  }[];
+  readonly related?: readonly TRelation[];
   /** Any other field your tests read, such as `caption`. */
   readonly [field: string]: unknown;
 };
 
+/** `uploadedFile()` with `related` uids known only at runtime (`string`s): any field is accepted. */
+export function uploadedFile<TUid extends string>(
+  fields: UploadedFileFields<{
+    readonly uid: RuntimeString<TUid>;
+    readonly id?: number;
+    readonly field?: string;
+  }>,
+): RouterFile;
 /**
  * A file as Strapi hands it to the router when it's uploaded, for unit tests with
  * `explainRoute()`: `ext`, `hash`, `size` and `sizeInBytes` are filled in the way Strapi fills
@@ -166,7 +197,14 @@ export type UploadedFileFields = {
  * @example
  * uploadedFile({ name: 'payroll.pdf', folder: '/private/hr', size: 2_000_000 })
  */
-export function uploadedFile(fields: UploadedFileFields): RouterFile {
+export function uploadedFile(fields: UploadedFileFields): RouterFile;
+export function uploadedFile(
+  fields: UploadedFileFields<{
+    readonly uid: string;
+    readonly id?: number;
+    readonly field?: string;
+  }>,
+): RouterFile {
   if (!isRecord(fields) || typeof fields.name !== 'string' || fields.name === '') {
     throw routerError("uploadedFile(): pass at least a name, such as { name: 'report.pdf' }.");
   }

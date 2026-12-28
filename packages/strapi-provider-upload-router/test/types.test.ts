@@ -1,11 +1,21 @@
 import type { Providers } from '@strapi/types';
-import { describe, expectTypeOf, test } from 'vitest';
+import { describe, expect, expectTypeOf, test } from 'vitest';
 
 import {
+  byUploader,
   defineRoute,
   defineRouter,
+  forRelation,
   init,
+  isAdminUploader,
+  isUsersPermissionsUploader,
+  type AdminUser,
   type AnyRoute,
+  type MediaFieldOf,
+  type RelatedEntry,
+  type RouterFile,
+  type UploadedFileRelation,
+  type UsersPermissionsUser,
   type ProviderOptionsOf,
   type Route,
   type RouteDecision,
@@ -14,7 +24,11 @@ import {
   type RouterProviderOptions,
   type UploadProviderInstance,
   type UploadProviderModule,
+  uploadedFile,
 } from '../src/index.ts';
+import type { RuntimeString } from '../src/strapi/schema.ts';
+
+import { atRuntime } from './helpers.ts';
 
 type S3Options = { bucket: string; region?: string };
 
@@ -149,5 +163,61 @@ describe('exported config types (checked by tsc -b)', () => {
     expectTypeOf<{ routes: typeof routes; fallback: 'publik' }>().not.toExtend<Options>();
     expectTypeOf<{ routes: typeof routes; legacyRoute: 'archive' }>().not.toExtend<Options>();
     expectTypeOf(defineRouter({ routes })).toEqualTypeOf<RouterProviderOptions>();
+  });
+});
+
+// Without the app's generated types: test/generated-types covers the same helpers with them.
+describe('schema-inferred types, without generated types (checked by tsc -b)', () => {
+  test('forRelation() takes any namespaced uid or component uid, with any field', () => {
+    expectTypeOf(forRelation).toBeCallableWith('api::invoice.invoice', 'pdf');
+    expectTypeOf(forRelation).toBeCallableWith('plugin::users-permissions.user', 'avatar');
+    expectTypeOf(forRelation).toBeCallableWith('shared.seo', 'metaImage');
+    expectTypeOf(forRelation).toBeCallableWith(atRuntime('api::invoice.invoice'), 'pdf');
+    expectTypeOf<MediaFieldOf<'api::invoice.invoice'>>().toEqualTypeOf<string>();
+  });
+
+  test('a literal that is no Strapi uid fails type-checking, a runtime string never does', () => {
+    expectTypeOf<'invoice'>().not.toExtend<Parameters<typeof forRelation>[0]>();
+    expectTypeOf<{ uid: 'invoice' }>().not.toExtend<UploadedFileRelation>();
+    // The overloads for runtime strings take no literal, so a literal meets the strict ones.
+    expectTypeOf<RuntimeString<'invoice'>>().toBeNever();
+    expectTypeOf<RuntimeString<string>>().toEqualTypeOf<string>();
+    expect(() => forRelation(atRuntime('invoice'))).toThrow(/not a content type uid/);
+  });
+
+  test('uploadedFile({ related }) takes any uid with any field', () => {
+    expectTypeOf(uploadedFile).toBeCallableWith({
+      name: 'a.pdf',
+      related: [{ uid: 'api::invoice.invoice', field: 'pdf' }],
+    });
+    expectTypeOf(uploadedFile).toBeCallableWith({
+      name: 'a.pdf',
+      related: [{ uid: atRuntime('api::invoice.invoice'), id: 2, field: 'pdf' }],
+    });
+    expectTypeOf<UploadedFileRelation['field']>().toEqualTypeOf<string | undefined>();
+  });
+
+  test('RouterFile.related is typed, so tests read it without casts', () => {
+    expectTypeOf<RouterFile['related']>().toEqualTypeOf<readonly RelatedEntry[] | undefined>();
+    const fields = (file: RouterFile): string[] =>
+      (file.related ?? []).flatMap((entry) => entry.__pivot?.field ?? []);
+    expect(
+      fields(uploadedFile({ name: 'a.pdf', related: [{ uid: 'api::a.a', field: 'f' }] })),
+    ).toEqual(['f']);
+  });
+
+  test('the uploader guards narrow strategy, and user to a plain record', () => {
+    expectTypeOf<AdminUser>().toEqualTypeOf<Readonly<Record<string, unknown>>>();
+    expectTypeOf<UsersPermissionsUser>().toEqualTypeOf<Readonly<Record<string, unknown>>>();
+    byUploader((uploader) => {
+      if (isAdminUploader(uploader)) {
+        expectTypeOf(uploader.strategy).toEqualTypeOf<'admin' | 'admin-token'>();
+        expectTypeOf(uploader.user).toEqualTypeOf<AdminUser>();
+      }
+      if (isUsersPermissionsUploader(uploader)) {
+        expectTypeOf(uploader.user).toEqualTypeOf<UsersPermissionsUser>();
+      }
+      return false;
+    });
   });
 });

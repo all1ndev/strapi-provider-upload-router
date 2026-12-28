@@ -234,3 +234,8 @@ export function callsOf(instance: FakeInstance | undefined): readonly Call[] {
   if (instance === undefined) throw new Error('no such instance');
   return instance.calls;
 }
+
+/** `value` as a plain `string`, the way a uid built at runtime is typed: no literal checks apply. */
+export function atRuntime(value: string): string {
+  return value;
+}
