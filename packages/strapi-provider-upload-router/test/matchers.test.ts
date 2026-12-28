@@ -393,6 +393,7 @@ describe('byExt', () => {
       `Upload router: byExt(): "tar.gz" is not an extension such as 'pdf'.`,
     );
     expect(() => byExt(pretend<Extension>(' '))).toThrow(/not an extension/);
+    expect(() => byExt(pretend<Extension>(7))).toThrow(/7 is not an extension/);
   });
 });
 

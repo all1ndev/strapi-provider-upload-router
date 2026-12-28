@@ -1,4 +1,5 @@
 import type { Core } from '@strapi/types';
+import { BrandError, DottedExtension } from '@branded-types/guards';
 import { describe, expect, expectTypeOf, test } from 'vitest';
 
 import {
@@ -193,30 +194,30 @@ describe('the guards', () => {
     expect(FolderPath('/private')).toBe('/private');
     // A plain string type-checks and is checked when the guard runs.
     expect(thrown(() => MimePattern(asPlainString('pdf')))).toBe(
-      `MimePattern("pdf"): "pdf" is not a MIME type such as 'application/pdf' or 'image/*'.`,
+      `Expected MimePattern, received "pdf": "pdf" is not a MIME type such as 'application/pdf' or 'image/*'.`,
     );
     expect(thrown(() => FolderPath(asPlainString('/private/**')))).toMatch(
-      /^FolderPath\("\/private\/\*\*"\): name the folder itself/,
+      /^Expected FolderPath, received "\/private\/\*\*": name the folder itself/,
     );
     expect(thrown(() => Extension(pretend<string>(7)))).toBe(
-      "Extension(): expected a string such as 'pdf', got 7.",
+      'Expected Extension, received 7: not a string',
     );
   });
 
   test('a literal the guard would reject is a type error with its runtime message', () => {
     const cases = {
       MimePattern: guardCases('MimePattern', {
-        pdf: `MimePattern("pdf"): "pdf" is not a MIME type such as 'application/pdf' or 'image/*'.`,
+        pdf: `Expected MimePattern, received "pdf": "pdf" is not a MIME type such as 'application/pdf' or 'image/*'.`,
       }),
       Extension: guardCases('Extension', {
-        'tar.gz': `Extension("tar.gz"): "tar.gz" is not an extension such as 'pdf'.`,
+        'tar.gz': `Expected Extension, received "tar.gz": "tar.gz" is not an extension such as 'pdf'.`,
       }),
       FolderPattern: guardCases('FolderPattern', {
-        private: `FolderPattern("private"): start the path with "/" (the top of the Media Library): inFolder('/private').`,
-        '/a/*/b': `FolderPattern("/a/*/b"): "*" and "**" are only allowed as the last segment: inFolder('/a/b/*') for the folders directly inside, inFolder('/a/b/**') for the folder and everything below.`,
+        private: `Expected FolderPattern, received "private": start the path with "/" (the top of the Media Library): inFolder('/private').`,
+        '/a/*/b': `Expected FolderPattern, received "/a/*/b": "*" and "**" are only allowed as the last segment: inFolder('/a/b/*') for the folders directly inside, inFolder('/a/b/**') for the folder and everything below.`,
       }),
       FolderPath: guardCases('FolderPath', {
-        '/private/*': `FolderPath("/private/*"): name the folder itself, without "*" or "**": those are inFolder() wildcards, and inFolder() can't target a folder whose name contains "*".`,
+        '/private/*': `Expected FolderPath, received "/private/*": name the folder itself, without "*" or "**": those are inFolder() wildcards, and inFolder() can't target a folder whose name contains "*".`,
       }),
     };
     const guards = { MimePattern, Extension, FolderPattern, FolderPath };
@@ -225,6 +226,25 @@ describe('the guards', () => {
         rejects((v) => guards[name as keyof typeof guards](asPlainString(v)), value, message);
       }
     }
+  });
+
+  test('a refused value throws a BrandError with the helper’s problem as its reason', () => {
+    let error: unknown;
+    try {
+      FolderPattern(asPlainString('private'));
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toBeInstanceOf(BrandError);
+    expect(error).toMatchObject({
+      brand: 'FolderPattern',
+      value: 'private',
+      reason: `start the path with "/" (the top of the Media Library): inFolder('/private').`,
+    });
+  });
+
+  test('byExt() also takes a DottedExtension from @branded-types/guards', () => {
+    expectTypeOf(() => byExt(DottedExtension(asPlainString('.pdf')))).returns.not.toBeNever();
   });
 
   test('a guard takes a value it already checked', () => {

@@ -1,7 +1,5 @@
-declare const brand: unique symbol;
-type Checked<TTag extends string> = string & {
-    readonly [brand]: Readonly<Record<TTag, true>>;
-};
+import type { Brand, DottedExtension } from '@branded-types/builtins';
+type Checked<TTag extends string> = Brand<string, TTag>;
 export type MimePattern = Checked<'MimePattern'>;
 export type Extension = Checked<'Extension'>;
 export type FolderPattern = Checked<'FolderPattern'>;
@@ -19,7 +17,7 @@ export type CheckMimePattern<P> = P extends MimePattern ? P : P extends string ?
 type WithoutDot<S extends string> = S extends `.${infer Rest}` ? Rest : S;
 type ExtensionIsValid<P extends string> = WithoutDot<Trim<P>> extends infer TName extends string ? TName extends '' | `${string}.${string}` | `${string}/${string}` ? false : true : false;
 type ExtensionProblem<P extends string> = ExtensionIsValid<P> extends true ? never : `"${P}" is not an extension such as 'pdf'.`;
-export type CheckExtension<P> = P extends Extension ? P : P extends string ? string extends P ? NeedsGuard<'byExt()', 'Extension'> : [ExtensionProblem<P>] extends [never] ? P : `byExt(): ${ExtensionProblem<P>}` : never;
+export type CheckExtension<P> = P extends Extension | DottedExtension ? P : P extends string ? string extends P ? NeedsGuard<'byExt()', 'Extension'> : [ExtensionProblem<P>] extends [never] ? P : `byExt(): ${ExtensionProblem<P>}` : never;
 type Split<S extends string> = S extends `${infer THead}/${infer TRest}` ? [THead, ...Split<TRest>] : [S];
 type Join<T extends readonly string[]> = T extends readonly [
     infer THead extends string,
@@ -59,7 +57,7 @@ type GuardProblems<P extends string> = {
     readonly FolderPattern: FolderPatternProblem<P>;
     readonly FolderPath: FolderPathProblem<P>;
 };
-export type GuardArgument<TName extends keyof GuardProblems<string>, T, P> = P extends T ? P : P extends string ? string extends P ? P : [GuardProblems<P>[TName]] extends [never] ? P : `${TName}("${P}"): ${GuardProblems<P>[TName]}` : never;
+export type GuardArgument<TName extends keyof GuardProblems<string>, T, P> = P extends T ? P : P extends string ? string extends P ? P : [GuardProblems<P>[TName]] extends [never] ? P : `Expected ${TName}, received "${P}": ${GuardProblems<P>[TName]}` : never;
 export type PatternGuard<TName extends keyof GuardProblems<string>, T extends string> = {
     <const P extends string>(value: GuardArgument<TName, T, P>): T;
     is(value: unknown): value is T;

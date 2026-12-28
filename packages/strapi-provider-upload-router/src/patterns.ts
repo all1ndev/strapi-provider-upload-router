@@ -1,15 +1,10 @@
-import { routerError } from './errors.ts';
-import { describeArgument } from './guards.ts';
+import type { Brand, DottedExtension } from '@branded-types/builtins';
+import { guard } from '@branded-types/guards';
 
-declare const brand: unique symbol;
+import { describeError } from './errors.ts';
 
-/**
- * A string a guard checked, tagged with what it was checked as. Tags combine the way
- * `@branded-types/builtins` brands do, so a `FolderPath` is also a `FolderPattern`.
- */
-type Checked<TTag extends string> = string & {
-  readonly [brand]: Readonly<Record<TTag, true>>;
-};
+/** A string one of the guards below checked, tagged with what it was checked as. */
+type Checked<TTag extends string> = Brand<string, TTag>;
 
 /** A MIME pattern `byMime()` accepts, such as `'application/pdf'` or `'image/*'`. */
 export type MimePattern = Checked<'MimePattern'>;
@@ -85,9 +80,9 @@ type ExtensionProblem<P extends string> =
 
 /**
  * `P` if `byExt()` accepts it, otherwise the error `byExt()` would throw. A plain `string` has to
- * be checked with `Extension()` first.
+ * be checked first, with `Extension()` or `@branded-types/guards`' `DottedExtension()`.
  */
-export type CheckExtension<P> = P extends Extension
+export type CheckExtension<P> = P extends Extension | DottedExtension
   ? P
   : P extends string
     ? string extends P
@@ -341,7 +336,7 @@ export type GuardArgument<TName extends keyof GuardProblems<string>, T, P> = P e
       ? P
       : [GuardProblems<P>[TName]] extends [never]
         ? P
-        : `${TName}("${P}"): ${GuardProblems<P>[TName]}`
+        : `Expected ${TName}, received "${P}": ${GuardProblems<P>[TName]}`
     : never;
 
 /**
@@ -355,33 +350,22 @@ export type PatternGuard<TName extends keyof GuardProblems<string>, T extends st
   assert(value: unknown): asserts value is T;
 };
 
-/** Builds a {@link PatternGuard}, whose errors are the ones the helper taking the value throws. */
+/**
+ * Builds a {@link PatternGuard} with `@branded-types/guards`' `guard()`. A value it refuses throws a
+ * `BrandError` whose reason is the problem the helper taking the value reports.
+ */
 function checkedGuard<TName extends keyof GuardProblems<string>, T extends string>(
   name: TName,
-  example: string,
   check: (value: string, fail: ProblemError) => unknown,
 ): PatternGuard<TName, T> {
-  const assert: (value: unknown) => asserts value is T = (value) => {
-    if (typeof value !== 'string') {
-      throw routerError(
-        `${name}(): expected a string such as ${example}, got ${describeArgument(value)}.`,
-      );
-    }
-    check(value, (problem) => routerError(`${name}(${JSON.stringify(value)}): ${problem}`));
-  };
-  const is = (value: unknown): value is T => {
+  return guard<string, T>(name, 'string', (value) => {
     try {
-      assert(value);
+      check(value, (problem) => new Error(problem));
       return true;
-    } catch {
-      return false;
+    } catch (error) {
+      return describeError(error);
     }
-  };
-  const make = (value: string): T => {
-    assert(value);
-    return value;
-  };
-  return Object.assign(make, { is, assert });
+  });
 }
 
 /**
@@ -390,7 +374,6 @@ function checkedGuard<TName extends keyof GuardProblems<string>, T extends strin
  */
 export const MimePattern: PatternGuard<'MimePattern', MimePattern> = checkedGuard(
   'MimePattern',
-  "'application/pdf'",
   normalizeMimePattern,
 );
 
@@ -400,7 +383,6 @@ export const MimePattern: PatternGuard<'MimePattern', MimePattern> = checkedGuar
  */
 export const Extension: PatternGuard<'Extension', Extension> = checkedGuard(
   'Extension',
-  "'pdf'",
   normalizeExtension,
 );
 
@@ -410,7 +392,6 @@ export const Extension: PatternGuard<'Extension', Extension> = checkedGuard(
  */
 export const FolderPattern: PatternGuard<'FolderPattern', FolderPattern> = checkedGuard(
   'FolderPattern',
-  "'/private/**'",
   parseFolderPattern,
 );
 
@@ -421,6 +402,5 @@ export const FolderPattern: PatternGuard<'FolderPattern', FolderPattern> = check
  */
 export const FolderPath: PatternGuard<'FolderPath', FolderPath> = checkedGuard(
   'FolderPath',
-  "'/private'",
   parseFolderPath,
 );

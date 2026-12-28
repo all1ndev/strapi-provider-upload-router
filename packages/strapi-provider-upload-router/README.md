@@ -348,8 +348,8 @@ byMime('pdf'); // byMime(): "pdf" is not a MIME type such as 'application/pdf' o
 
 A template literal such as `` `/users/${user.id}` `` is checked as far as its fixed parts go. A
 plain `string`, for example one read from an environment variable, is a type error: check it first
-with the guard of the same name, which throws the helper's message for a bad value at the line that
-reads it:
+with the guard of the same name. For a bad value it throws a `BrandError` at the line that reads
+it, whose reason is the helper's message:
 
 | Guard                  | For                                 | Accepts                          |
 | ---------------------- | ----------------------------------- | -------------------------------- |
@@ -369,7 +369,7 @@ MimePattern.assert(value); // throws or narrows
 They follow [`@branded-types/guards`](https://github.com/all1ndev/branded-types/tree/main/packages-public/guards#readme):
 `Guard(value)` returns the value as the checked type, `Guard.is(value)` narrows, and
 `Guard.assert(value)` throws or narrows. `Guard(value)` checks a literal at compile time too, so
-`FolderPattern('private')` is a type error like `inFolder('private')`.
+`FolderPattern('private')` is a type error like `inFolder('private')`. `byExt()` also takes a `DottedExtension` from `@branded-types/guards`.
 
 Some combinations:
 
