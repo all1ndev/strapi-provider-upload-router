@@ -152,8 +152,7 @@ export function imageLargerThan(size: ImageSize): RouteTest {
 export function forRelation<TUid extends UID.Schema>(
   uid: TUid,
   field?: MediaFieldOf<TUid>,
-): RouteTest;
-export function forRelation(uid: string, field?: string): RouteTest {
+): RouteTest {
   if (typeof uid !== 'string' || !/^([\w-]+::)?[\w-]+\.[\w-]+$/.test(uid)) {
     throw routerError(
       `forRelation(): ${describeArgument(uid)} is not a content type uid such as 'api::invoice.invoice'.`,
