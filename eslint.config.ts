@@ -8,6 +8,8 @@ export default createConfig({
   ignores: [
     // What Strapi generates, and its scaffold's example files for customising the admin.
     'packages/playground/{build,.strapi,.tmp,.cache,types,public}/**',
+    // A copy of the types Strapi generates, kept in the form it writes them.
+    'packages/strapi-provider-upload-router/test/generated-types/contentTypes.d.ts',
     'packages/playground/src/admin/**',
     'coverage/**',
     // pnpm's hook file: CommonJS, outside every tsconfig.

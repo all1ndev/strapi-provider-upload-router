@@ -1,11 +1,23 @@
-import type { Core } from '@strapi/types';
+import type { Core, Data, UID } from '@strapi/types';
 import type { Uploader } from './strapi/request.ts';
+import type { HasGeneratedTypes, MediaFieldOf } from './strapi/schema.ts';
 import type { RouterFile } from './types.ts';
 export type FakeStrapiOptions = {
         readonly folders?: readonly string[];
         readonly uploader?: Uploader;
 };
 export declare function fakeStrapi(options?: FakeStrapiOptions): Core.Strapi;
+export type UploadedFileRelation = HasGeneratedTypes extends true ? {
+    readonly [TUid in UID.Schema]: {
+        readonly uid: TUid;
+                readonly id?: Data.ID;
+        readonly field?: MediaFieldOf<TUid>;
+    };
+}[UID.Schema] : {
+    readonly uid: UID.Schema;
+        readonly id?: Data.ID;
+    readonly field?: string;
+};
 export type UploadedFileFields = {
         readonly name: string;
         readonly mime?: string;
@@ -13,11 +25,7 @@ export type UploadedFileFields = {
         readonly size?: number;
     readonly width?: number;
     readonly height?: number;
-        readonly related?: readonly {
-        readonly uid: string;
-        readonly id?: number;
-        readonly field?: string;
-    }[];
+        readonly related?: readonly UploadedFileRelation[];
         readonly [field: string]: unknown;
 };
 export declare function uploadedFile(fields: UploadedFileFields): RouterFile;

@@ -12,6 +12,7 @@
     "allowImportingTsExtensions": true
   },
   "include": ["test", "vitest.config.ts"],
+  "exclude": ["test/generated-types"],
   "references": [
     {
       "path": "./tsconfig.json"

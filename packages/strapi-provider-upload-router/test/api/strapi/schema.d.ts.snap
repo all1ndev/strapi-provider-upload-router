@@ -1,0 +1,6 @@
+import type { Data, Schema, UID } from '@strapi/types';
+export type HasGeneratedTypes = `admin::${string}` extends UID.ContentType ? false : true;
+type IsGeneratedContentType<TUid extends string> = HasGeneratedTypes extends true ? TUid extends UID.ContentType ? true : false : false;
+export type MediaFieldOf<TUid extends string> = HasGeneratedTypes extends true ? TUid extends UID.Schema ? Schema.AttributeNamesByType<TUid, 'media'> : string : string;
+export type EntryOf<TUid extends string> = IsGeneratedContentType<TUid> extends true ? Readonly<Data.ContentType<Extract<TUid, UID.ContentType>>> : Readonly<Record<string, unknown>>;
+export {};

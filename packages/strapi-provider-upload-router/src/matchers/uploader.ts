@@ -1,7 +1,12 @@
 import { routerError } from '../errors.ts';
 import { describeArgument, isRecord } from '../guards.ts';
 import { failOnReplay } from '../replay.ts';
-import { type Uploader, uploaderOf } from '../strapi/request.ts';
+import {
+  type AdminUploader,
+  type Uploader,
+  uploaderOf,
+  type UsersPermissionsUploader,
+} from '../strapi/request.ts';
 import { checkResult } from '../test-result.ts';
 import type { RouterFile, RouteTest } from '../types.ts';
 
@@ -137,4 +142,30 @@ export function byUploader(
       uploader !== undefined && checkResult(await test(uploader, file), "byUploader()'s function")
     );
   };
+}
+
+/**
+ * Whether the upload is by a signed-in admin panel user (`strategy` `'admin'` or
+ * `'admin-token'`). Narrows `user` to the app's generated `admin::user` type, for `byUploader()`.
+ *
+ * @example byUploader((uploader) => isAdminUploader(uploader) && uploader.user.email?.endsWith('@example.com') === true)
+ */
+export function isAdminUploader(uploader: Uploader): uploader is AdminUploader {
+  return (
+    isRecord(uploader) &&
+    (uploader.strategy === 'admin' || uploader.strategy === 'admin-token') &&
+    isRecord(uploader.user)
+  );
+}
+
+/**
+ * Whether the upload is by a signed-in Users & Permissions user (not the Public role). Narrows
+ * `user` to the app's generated `plugin::users-permissions.user` type, for `byUploader()`.
+ *
+ * @example byUploader((uploader) => isUsersPermissionsUploader(uploader) && uploader.user.confirmed === true)
+ */
+export function isUsersPermissionsUploader(
+  uploader: Uploader,
+): uploader is UsersPermissionsUploader {
+  return isRecord(uploader) && uploader.strategy === 'users-permissions' && isRecord(uploader.user);
 }

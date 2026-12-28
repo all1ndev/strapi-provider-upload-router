@@ -1,4 +1,4 @@
-import type { Core, Providers } from '@strapi/types';
+import type { Core, Data, Providers } from '@strapi/types';
 
 /** A value or a promise of it: Strapi awaits what a provider method returns. */
 export type Awaitable<T> = T | Promise<T>;
@@ -28,8 +28,30 @@ export type UploadTimeFields = {
   folderPath?: string | undefined;
   /** Data-transfer restore only: the parent file's hash, on format uploads. */
   mainHash?: string | undefined;
+  /**
+   * The entries the upload attaches the file to: set for Content API uploads with `ref`, `refId`
+   * and `field`, and for server code passing the same to Strapi's upload service. What
+   * `forRelation()` reads.
+   */
+  related?: readonly RelatedEntry[] | undefined;
   /** Strapi's other fields (`getStream`, `tmpWorkingDirectory`, data-transfer's `type`, …). */
   [field: string]: unknown;
+};
+
+/** One entry an upload attaches the file to, as Strapi sets it in `file.related`. */
+export type RelatedEntry = {
+  /**
+   * The upload's `ref`: a content type uid such as `'api::invoice.invoice'` (or a component's).
+   * It comes from the request, so it's typed as any string.
+   */
+  readonly __type: string;
+  /** The entry row's id. A `refId` sent as a numeric string in a form stays a string. */
+  readonly id: Data.ID;
+  /**
+   * The media field (`field`). Strapi always sets it; `uploadedFile()` leaves it out when you
+   * give no `field`.
+   */
+  readonly __pivot?: { readonly field: string };
 };
 
 /** A file as Strapi hands it to an upload provider: Strapi's type plus the upload-time fields. */

@@ -1,4 +1,4 @@
-import type { Core } from '@strapi/types';
+import type { Core, Data } from '@strapi/types';
 
 import { readRouterOptions } from './config.ts';
 import { evaluateRoutes } from './decide.ts';
@@ -32,7 +32,7 @@ export type FindMisroutedFilesOptions = {
 
 /** A stored file, as the report names it. */
 export type StoredFileRef = {
-  readonly id: number;
+  readonly id: Data.ID;
   readonly name: string;
   /** Strapi's `folderPath` now (path ids, `'/'` for the root). */
   readonly folderPath: string | undefined;

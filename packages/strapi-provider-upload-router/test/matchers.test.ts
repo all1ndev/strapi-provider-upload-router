@@ -1,4 +1,4 @@
-import type { Core } from '@strapi/types';
+import type { Core, UID } from '@strapi/types';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import {
@@ -15,6 +15,8 @@ import {
   inFolder,
   init,
   inUserFolder,
+  isAdminUploader,
+  isUsersPermissionsUploader,
   largerThan,
   not,
   or,
@@ -560,8 +562,10 @@ describe('forRelation', () => {
   });
 
   test('rejects a malformed uid or an empty field', () => {
-    expect(() => forRelation('invoice')).toThrow(/"invoice" is not a content type uid/);
-    expect(() => forRelation(42 as unknown as string)).toThrow(/42 is not a content type uid/);
+    expect(() => forRelation('invoice' as unknown as UID.Schema)).toThrow(
+      /"invoice" is not a content type uid/,
+    );
+    expect(() => forRelation(42 as unknown as UID.Schema)).toThrow(/42 is not a content type uid/);
     expect(() => forRelation('api::invoice.invoice', ' ')).toThrow(/field must be/);
   });
 });
@@ -676,6 +680,31 @@ describe('uploader helpers', () => {
     await expect(check(truthy, requestTo('admin'))).rejects.toThrow(
       'byUploader()\'s function must return true or false, not "yes" (a string).',
     );
+  });
+
+  test('isAdminUploader and isUsersPermissionsUploader need the strategy and a signed-in user', () => {
+    const as = (strategy: string | undefined, user?: Record<string, unknown>): Uploader => ({
+      api: strategy === 'admin' || strategy === 'admin-token' ? 'admin' : 'content-api',
+      strategy,
+      user,
+    });
+    const cases: [Uploader, boolean, boolean][] = [
+      [as('admin', editor), true, false],
+      [as('admin-token', editor), true, false],
+      [as('admin'), false, false],
+      [as('users-permissions', member), false, true],
+      [as('users-permissions'), false, false], // the Public role
+      [as('content-api-token'), false, false],
+      [as('my-sso', member), false, false],
+      [as(undefined), false, false],
+    ];
+    for (const [uploader, admin, usersPermissions] of cases) {
+      expect([isAdminUploader(uploader), isUsersPermissionsUploader(uploader)]).toEqual([
+        admin,
+        usersPermissions,
+      ]);
+    }
+    expect(isAdminUploader(undefined as unknown as Uploader)).toBe(false);
   });
 
   test('byUploader is not called outside a request', async () => {

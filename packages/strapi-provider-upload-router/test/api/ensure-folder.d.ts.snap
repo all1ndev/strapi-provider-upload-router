@@ -1,6 +1,6 @@
-import type { Core } from '@strapi/types';
+import type { Core, Data } from '@strapi/types';
 export type EnsureFolderReport = {
-        readonly id: number;
+        readonly id: Data.ID;
         readonly path: string;
         readonly created: readonly string[];
 };

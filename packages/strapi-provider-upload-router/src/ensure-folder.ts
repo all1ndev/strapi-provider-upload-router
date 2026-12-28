@@ -1,11 +1,11 @@
-import type { Core } from '@strapi/types';
+import type { Core, Data } from '@strapi/types';
 
 import { describeError, routerError } from './errors.ts';
 import { createFolder, findFolder } from './strapi/folders.ts';
 
 export type EnsureFolderReport = {
   /** The folder's database id, which an upload's `folder` field takes. */
-  readonly id: number;
+  readonly id: Data.ID;
   /** The folder's Strapi `path` of path ids (e.g. `'/1/4'`), as files in it have in `folderPath`. */
   readonly path: string;
   /** The folders that were missing and were created, from the top: `['/private', '/private/reports']`. */
@@ -72,8 +72,8 @@ function folderNames(path: string): readonly string[] {
 export async function ensureFolder(strapi: Core.Strapi, path: string): Promise<EnsureFolderReport> {
   const names = folderNames(path);
   const created: string[] = [];
-  let parent: number | null = null;
-  let folderId = 0;
+  let parent: Data.ID | null = null;
+  let folderId: Data.ID = 0;
   let folderPath = '';
   let namePath = '';
   for (const name of names) {

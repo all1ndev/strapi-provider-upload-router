@@ -1,0 +1,14 @@
+{
+  "//": "Type tests against an app's generated content types (contentTypes.d.ts). A project of its own: the fixture augments @strapi/types for every file it type-checks.",
+  "extends": "../../tsconfig.test.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "tsBuildInfoFile": "../../../../.cache/tsc/strapi-provider-upload-router.generated-types.tsbuildinfo",
+    // Strapi's own .d.ts files don't pass a full library check once an app's types are generated
+    // (the playground has the same override).
+    "skipLibCheck": true
+  },
+  "include": ["."],
+  "exclude": [],
+  "references": [{ "path": "../../tsconfig.json" }]
+}

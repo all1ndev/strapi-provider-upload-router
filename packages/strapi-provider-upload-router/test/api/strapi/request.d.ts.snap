@@ -1,8 +1,21 @@
 import type { Core } from '@strapi/types';
+import type { EntryOf } from './schema.ts';
 export type Uploader = {
         readonly api: 'admin' | 'content-api';
         readonly strategy: string | undefined;
         readonly user: Readonly<Record<string, unknown>> | undefined;
+};
+export type AdminUser = EntryOf<'admin::user'>;
+export type UsersPermissionsUser = EntryOf<'plugin::users-permissions.user'>;
+export type AdminUploader = {
+    readonly api: Uploader['api'];
+    readonly strategy: 'admin' | 'admin-token';
+    readonly user: AdminUser;
+};
+export type UsersPermissionsUploader = {
+    readonly api: Uploader['api'];
+    readonly strategy: 'users-permissions';
+    readonly user: UsersPermissionsUser;
 };
 export declare function uploaderOf(strapi: Core.Strapi): Uploader | undefined;
 export declare function inContentApiRequest(): boolean;

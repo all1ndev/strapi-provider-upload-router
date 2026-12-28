@@ -5,6 +5,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
+import type { Data } from '@strapi/types';
+
 const base = process.argv[2] ?? 'http://localhost:1337';
 /** What Strapi's admin API answers: untyped JSON. */
 type Json = any;
@@ -228,7 +230,7 @@ const removed = await fetch(`${base}/upload/actions/bulk-delete`, {
 });
 check(removed.ok, `remove the ${createdFolders.length} folders this run created`);
 
-const renameFolder = async (id: number, name: string): Promise<void> => {
+const renameFolder = async (id: Data.ID, name: string): Promise<void> => {
   const response = await fetch(`${base}/upload/folders/${id}`, {
     method: 'PUT',
     headers: { ...auth, 'content-type': 'application/json' },

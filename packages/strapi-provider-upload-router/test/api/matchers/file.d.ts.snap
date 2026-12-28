@@ -1,3 +1,5 @@
+import type { UID } from '@strapi/types';
+import type { MediaFieldOf } from '../strapi/schema.ts';
 import type { RouteTest } from '../types.ts';
 export declare function byMime(...patterns: readonly string[]): RouteTest;
 export declare function byExt(...extensions: readonly string[]): RouteTest;
@@ -9,4 +11,4 @@ export type ImageSize = {
         readonly height?: number;
 };
 export declare function imageLargerThan(size: ImageSize): RouteTest;
-export declare function forRelation(uid: string, field?: string): RouteTest;
+export declare function forRelation<TUid extends UID.Schema>(uid: TUid, field?: MediaFieldOf<TUid>): RouteTest;

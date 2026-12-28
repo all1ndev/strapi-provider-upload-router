@@ -20,6 +20,9 @@
       "path": "./packages/strapi-provider-upload-router/tsconfig.test.json"
     },
     {
+      "path": "./packages/strapi-provider-upload-router/test/generated-types"
+    },
+    {
       "path": "./packages/playground/tsconfig.check.json"
     },
     {

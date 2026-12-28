@@ -29,9 +29,12 @@ pnpm e2e          # the playground on a real Strapi, with a throwaway database a
                   # then `strapi transfer` between two more copies
 pnpm format       # fix formatting
 pnpm lint:fix     # fix what ESLint can
+pnpm types:generate  # regenerate the playground's content types (packages/playground/types)
 ```
 
-CI runs `pnpm check:ci` (`check` plus `strapi build`) and `pnpm e2e`.
+CI runs `pnpm check:ci` (`check`, then `types:check`, then `strapi build`) and `pnpm e2e`.
+`types:check` fails when the committed playground types differ from its content types: after
+changing a content type or upgrading Strapi, run `pnpm types:generate` and commit the result.
 
 ## Pull requests
 

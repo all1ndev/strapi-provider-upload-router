@@ -1,8 +1,9 @@
-import type { Core } from '@strapi/types';
+import type { Core, Data, UID } from '@strapi/types';
 
 import { routerError } from './errors.ts';
 import { isRecord } from './guards.ts';
 import type { Uploader } from './strapi/request.ts';
+import type { HasGeneratedTypes, MediaFieldOf } from './strapi/schema.ts';
 import type { RouterFile } from './types.ts';
 
 const FOLDER_UID = 'plugin::upload.folder';
@@ -69,9 +70,9 @@ export type FakeStrapiOptions = {
  */
 export function fakeStrapi(options: FakeStrapiOptions = {}): Core.Strapi {
   if (!isRecord(options)) throw routerError('fakeStrapi(): pass { folders, uploader }.');
-  const folders = new Map<string, { id: number; path: string }>();
+  const folders = new Map<string, { id: Data.ID; path: string }>();
   for (const path of options.folders ?? []) {
-    let parent: number | null = null;
+    let parent: Data.ID | null = null;
     let current = '';
     for (const name of folderNames('fakeStrapi()', path)) {
       current = `${current}/${name}`;
@@ -133,6 +134,28 @@ export function fakeStrapi(options: FakeStrapiOptions = {}): Core.Strapi {
   return strapi as unknown as Core.Strapi;
 }
 
+/**
+ * One entry `uploadedFile({ related })` attaches the upload to, as `forRelation()` sees it. With
+ * the app's generated types, `uid` is one of its content types or components and `field` one of
+ * its media fields.
+ */
+export type UploadedFileRelation = HasGeneratedTypes extends true
+  ? {
+      readonly [TUid in UID.Schema]: {
+        readonly uid: TUid;
+        /** The entry's id. Default 1. */
+        readonly id?: Data.ID;
+        readonly field?: MediaFieldOf<TUid>;
+      };
+    }[UID.Schema]
+  : {
+      readonly uid: UID.Schema;
+      /** The entry's id. Default 1. */
+      readonly id?: Data.ID;
+      readonly field?: string;
+    };
+
+/** The fields `uploadedFile()` takes. */
 export type UploadedFileFields = {
   /** The file name, with its extension: `'report.pdf'`. */
   readonly name: string;
@@ -148,11 +171,7 @@ export type UploadedFileFields = {
    * The entries the upload attaches to (Content API uploads with `ref`, `refId` and `field`), for
    * `forRelation()`.
    */
-  readonly related?: readonly {
-    readonly uid: string;
-    readonly id?: number;
-    readonly field?: string;
-  }[];
+  readonly related?: readonly UploadedFileRelation[];
   /** Any other field your tests read, such as `caption`. */
   readonly [field: string]: unknown;
 };

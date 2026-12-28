@@ -1,5 +1,7 @@
 import { appendFileSync } from 'node:fs';
 
+import type { UID } from '@strapi/types';
+
 import {
   and,
   byExt,
@@ -13,6 +15,8 @@ import {
   imageLargerThan,
   inFolder,
   inUserFolder,
+  isAdminUploader,
+  isUsersPermissionsUploader,
   largerThan,
   not,
   or,
@@ -49,7 +53,8 @@ const probes: Readonly<Record<string, RouteTest>> = {
   relation: forRelation('api::e2e-entry.e2e-entry'),
   relationAttachment: forRelation('api::e2e-entry.e2e-entry', 'attachment'),
   relationGallery: forRelation('api::e2e-entry.e2e-entry', 'gallery'),
-  relationOther: forRelation('api::other.other'),
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a content type the app doesn't have, on purpose: never matches
+  relationOther: forRelation('api::other.other' as UID.ContentType),
   admin: fromAdmin(),
   contentApi: fromContentApi(),
   superAdmin: byRole({ admin: ['strapi-super-admin'] }),
@@ -58,6 +63,14 @@ const probes: Readonly<Record<string, RouteTest>> = {
   apiToken: byUploader(({ strategy }) => strategy === 'content-api-token'),
   endUser: byUploader(
     ({ strategy, user }) => strategy === 'users-permissions' && user !== undefined,
+  ),
+  // The guards narrow user to the generated user types: the roles Strapi loads for the request.
+  adminUser: byUploader(
+    (uploader) => isAdminUploader(uploader) && (uploader.user.roles?.length ?? 0) > 0,
+  ),
+  usersPermissionsUser: byUploader(
+    (uploader) =>
+      isUsersPermissionsUploader(uploader) && uploader.user.role?.type === 'authenticated',
   ),
   bigImage: and(byMime('image/*'), largerThan(100_000)),
   pdfOrTree: or(byExt('pdf'), inFolder('/e2e-matchers/**')),

@@ -21,7 +21,16 @@
     // Override: Strapi loads every file in dist/config as config, including .js.map files.
     "sourceMap": false
   },
-  "include": ["./*.ts", "config/**/*.ts", "src/**/*.ts", "database/**/*.ts", "src/**/*.json"],
+  // types/generated: the content types `pnpm types:generate` writes, so forRelation() and the
+  // uploader guards are checked against them.
+  "include": [
+    "./*.ts",
+    "config/**/*.ts",
+    "src/**/*.ts",
+    "database/**/*.ts",
+    "src/**/*.json",
+    "types/generated/**/*.d.ts"
+  ],
   "exclude": [
     "node_modules/",
     "build/",
