@@ -388,6 +388,8 @@ try {
       folderTree: inTree,
       folderTreeCached: inTree,
       folderA: folder === 'a',
+      checkedFolder: inTree,
+      checkedFolderPath: folder === 'a',
       // A missing folder fails uploads into any folder, including the "API Uploads" folder Strapi
       // puts Content API uploads in; only admin uploads at the root never look it up.
       folderMissing: folder === 'root' ? false : 'threw',
@@ -397,6 +399,8 @@ try {
       mimePdf: file.mime === 'application/pdf',
       extPdf,
       extTxt: file.ext.toLowerCase() === '.txt',
+      checkedMime: file.mime === 'application/pdf',
+      checkedExt: file.ext.toLowerCase() === '.txt',
       nameProbe: /^probe-/i.test(file.name),
       large: bytes > 100_000,
       small: bytes < 100_000,

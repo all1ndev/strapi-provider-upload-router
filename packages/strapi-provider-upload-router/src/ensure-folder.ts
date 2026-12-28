@@ -1,6 +1,7 @@
 import type { Core, Data } from '@strapi/types';
 
 import { describeError, routerError } from './errors.ts';
+import { type CheckFolderPath, parseFolderPath } from './patterns.ts';
 import { createFolder, findFolder } from './strapi/folders.ts';
 
 export type EnsureFolderReport = {
@@ -11,44 +12,6 @@ export type EnsureFolderReport = {
   /** The folders that were missing and were created, from the top: `['/private', '/private/reports']`. */
   readonly created: readonly string[];
 };
-
-/**
- * The folder names in `path`, checked the way `inFolder()` checks a pattern without a wildcard,
- * so any path that `ensureFolder()` accepts can be given to `inFolder()` as well.
- */
-function folderNames(path: string): readonly string[] {
-  const fail = (problem: string): never => {
-    throw routerError(`ensureFolder(${JSON.stringify(path)}): ${problem}`);
-  };
-  if (typeof path !== 'string') {
-    throw routerError(`ensureFolder(): the folder must be a string such as '/private'.`);
-  }
-  if (path === '' || path === '/') {
-    fail(`name a folder, such as '/private'. The root of the Media Library always exists.`);
-  }
-  if (!path.startsWith('/')) {
-    fail(
-      `start the path with "/" (the top of the Media Library): ensureFolder(strapi, '/${path}').`,
-    );
-  }
-  if (path.endsWith('/')) {
-    fail(`remove the trailing "/": ensureFolder(strapi, '${path.replace(/\/+$/, '')}').`);
-  }
-  const names = path.slice(1).split('/');
-  if (names.includes('')) fail(`empty folder name between slashes ("//").`);
-  if (names.some((name) => name.includes('*'))) {
-    fail(
-      `name the folder itself, without "*" or "**": those are inFolder() wildcards, and inFolder() can't target a folder whose name contains "*".`,
-    );
-  }
-  const spaced = names.find((name) => name.trim() !== name);
-  if (spaced !== undefined) {
-    fail(
-      `folder ${JSON.stringify(spaced)} starts or ends with a space, which Strapi doesn't allow in folder names.`,
-    );
-  }
-  return names;
-}
 
 /**
  * Creates the Media Library folder at `path` (names from the top, as in `inFolder()`), with any
@@ -65,12 +28,24 @@ function folderNames(path: string): readonly string[] {
  * siblings with one name. Strapi's Media Library has the same race; on a cluster, run it from one
  * instance or create the folder once in a deploy script.
  *
+ * A path the check rejects (as `inFolder()` checks a pattern without a wildcard) is a type error,
+ * with the same message; check a string built at runtime with `FolderPath()` first.
+ *
  * @example
  * // src/index.ts
  * async bootstrap({ strapi }) { await ensureFolder(strapi, '/private'); }
  */
-export async function ensureFolder(strapi: Core.Strapi, path: string): Promise<EnsureFolderReport> {
-  const names = folderNames(path);
+export async function ensureFolder<const TPath extends string>(
+  strapi: Core.Strapi,
+  path: CheckFolderPath<TPath>,
+): Promise<EnsureFolderReport> {
+  const given: unknown = path;
+  if (typeof given !== 'string') {
+    throw routerError(`ensureFolder(): the folder must be a string such as '/private'.`);
+  }
+  const names = parseFolderPath(given, (problem) =>
+    routerError(`ensureFolder(${JSON.stringify(given)}): ${problem}`),
+  );
   const created: string[] = [];
   let parent: Data.ID | null = null;
   let folderId: Data.ID = 0;

@@ -43,18 +43,30 @@ export function fromContentApi(...args: readonly never[]): RouteTest {
   };
 }
 
+/** The admin roles Strapi creates, by code and by name. Custom roles are matched by name. */
+export type AdminRoleName =
+  'strapi-super-admin' | 'strapi-editor' | 'strapi-author' | 'Super Admin' | 'Editor' | 'Author';
+
+/**
+ * The Users & Permissions role a signed-in user has unless given another, by type and by name.
+ * The Public role isn't here: its uploads have no signed-in user, so `byRole()` never matches them.
+ */
+export type UsersPermissionsRoleName = 'authenticated' | 'Authenticated';
+
 /** The roles `byRole()` matches, per kind of user. */
 export type ByRoleOptions = {
   /**
    * Admin panel users' roles, by code (`'strapi-super-admin'`, `'strapi-editor'`,
    * `'strapi-author'`) or name (`'Editor'`). Only uploads signed in through the admin panel match.
+   * The editor suggests Strapi's own roles; any custom role name is accepted.
    */
-  readonly admin?: readonly string[];
+  readonly admin?: readonly (AdminRoleName | (string & {}))[];
   /**
    * Users & Permissions roles, by type (`'authenticated'`) or name. Only uploads by a signed-in
-   * Users & Permissions user match.
+   * Users & Permissions user match. The editor suggests the Authenticated role; any custom role
+   * name is accepted.
    */
-  readonly usersPermissions?: readonly string[];
+  readonly usersPermissions?: readonly (UsersPermissionsRoleName | (string & {}))[];
 };
 
 /** A role's identifiers: `fields` of each role object, as strings. */

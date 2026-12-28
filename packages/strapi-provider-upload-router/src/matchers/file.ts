@@ -3,24 +3,36 @@ import type { UID } from '@strapi/types';
 import { routerError } from '../errors.ts';
 import { describeArgument, isRecord } from '../guards.ts';
 import { failOnReplay } from '../replay.ts';
+import {
+  type CheckExtension,
+  type CheckMimePattern,
+  normalizeExtension,
+  normalizeMimePattern,
+} from '../patterns.ts';
 import type { MediaFieldOf } from '../strapi/schema.ts';
 import type { RouterFile, RouteTest } from '../types.ts';
 
 /**
  * Matches files by MIME type. Patterns are exact (`'application/pdf'`) or end in `/*`
- * (`'image/*'`); case doesn't matter.
+ * (`'image/*'`); case doesn't matter. A pattern that isn't a MIME type is a type error; check a
+ * string built at runtime with `MimePattern()` first.
  */
-export function byMime(...patterns: readonly string[]): RouteTest {
-  if (patterns.length === 0) throw routerError('byMime() needs at least one MIME type.');
+export function byMime<const TPatterns extends readonly [string, ...string[]]>(
+  ...patterns: { readonly [K in keyof TPatterns]: CheckMimePattern<TPatterns[K]> }
+): RouteTest {
+  const given: readonly unknown[] = patterns;
+  if (given.length === 0) throw routerError('byMime() needs at least one MIME type.');
   const exact = new Set<string>();
   const prefixes: string[] = [];
-  for (const pattern of patterns) {
-    const normalized = pattern.trim().toLowerCase();
-    if (!/^[^/\s]+\/[^/\s]+$/.test(normalized)) {
+  for (const pattern of given) {
+    if (typeof pattern !== 'string') {
       throw routerError(
-        `byMime(): ${JSON.stringify(pattern)} is not a MIME type such as 'application/pdf' or 'image/*'.`,
+        `byMime(): ${describeArgument(pattern)} is not a MIME type such as 'application/pdf' or 'image/*'.`,
       );
     }
+    const normalized = normalizeMimePattern(pattern, (problem) =>
+      routerError(`byMime(): ${problem}`),
+    );
     if (normalized.endsWith('/*')) prefixes.push(normalized.slice(0, -1));
     else exact.add(normalized);
   }
@@ -31,18 +43,24 @@ export function byMime(...patterns: readonly string[]): RouteTest {
   };
 }
 
-/** Matches files by extension, with or without the dot (`'pdf'` or `'.pdf'`); case doesn't matter. */
-export function byExt(...extensions: readonly string[]): RouteTest {
-  if (extensions.length === 0) throw routerError('byExt() needs at least one extension.');
+/**
+ * Matches files by extension, with or without the dot (`'pdf'` or `'.pdf'`); case doesn't matter.
+ * An empty extension, or one with a `.` or `/` inside, is a type error; check a string built at
+ * runtime with `Extension()` first.
+ */
+export function byExt<const TExtensions extends readonly [string, ...string[]]>(
+  ...extensions: { readonly [K in keyof TExtensions]: CheckExtension<TExtensions[K]> }
+): RouteTest {
+  const given: readonly unknown[] = extensions;
+  if (given.length === 0) throw routerError('byExt() needs at least one extension.');
   const wanted = new Set(
-    extensions.map((extension) => {
-      const normalized = extension.trim().toLowerCase().replace(/^\./, '');
-      if (normalized === '' || normalized.includes('.') || normalized.includes('/')) {
+    given.map((extension) => {
+      if (typeof extension !== 'string') {
         throw routerError(
-          `byExt(): ${JSON.stringify(extension)} is not an extension such as 'pdf'.`,
+          `byExt(): ${describeArgument(extension)} is not an extension such as 'pdf'.`,
         );
       }
-      return `.${normalized}`;
+      return normalizeExtension(extension, (problem) => routerError(`byExt(): ${problem}`));
     }),
   );
   return (file) => typeof file.ext === 'string' && wanted.has(file.ext.toLowerCase());

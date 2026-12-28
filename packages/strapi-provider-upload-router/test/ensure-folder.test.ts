@@ -1,8 +1,8 @@
 import type { Core } from '@strapi/types';
 import { describe, expect, test, vi } from 'vitest';
 
-import { ensureFolder, inFolder, type RouteTestContext } from '../src/index.ts';
-import { original } from './helpers.ts';
+import { ensureFolder, type FolderPath, inFolder, type RouteTestContext } from '../src/index.ts';
+import { original, pretend } from './helpers.ts';
 
 type Folder = { id: number; name: string; parent: number | null; pathId: number; path: string };
 
@@ -158,7 +158,7 @@ describe('ensureFolder', () => {
     const { strapi, create } = fakeStrapi();
     const message = async (path: string): Promise<string> => {
       try {
-        await ensureFolder(strapi, path);
+        await ensureFolder(strapi, pretend<FolderPath>(path));
       } catch (error) {
         return (error as Error).message;
       }
@@ -182,7 +182,7 @@ describe('ensureFolder', () => {
     expect(await message('/private/ reports')).toBe(
       `${prefix('/private/ reports')}folder " reports" starts or ends with a space, which Strapi doesn't allow in folder names.`,
     );
-    expect(await message(7 as unknown as string)).toBe(
+    expect(await message(pretend<string>(7))).toBe(
       "Upload router: ensureFolder(): the folder must be a string such as '/private'.",
     );
     expect(create).not.toHaveBeenCalled();

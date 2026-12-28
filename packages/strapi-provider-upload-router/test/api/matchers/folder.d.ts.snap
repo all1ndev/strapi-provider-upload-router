@@ -1,8 +1,9 @@
+import { type CheckFolderPattern } from '../patterns.ts';
 import type { RouteTest } from '../types.ts';
 export type InFolderOptions = {
         readonly cacheMs?: number;
 };
-export declare function inFolder(pattern: string, options?: InFolderOptions): RouteTest;
+export declare function inFolder<const TPattern extends string>(pattern: CheckFolderPattern<TPattern>, options?: InFolderOptions): RouteTest;
 export type UserFolderPattern = (user: Readonly<Record<string, unknown>>) => string | Promise<string>;
 export type UserFolderPatterns = {
         readonly admin?: UserFolderPattern;

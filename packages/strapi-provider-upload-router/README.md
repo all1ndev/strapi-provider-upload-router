@@ -43,14 +43,14 @@ forking any provider.
 
 ## Contents
 
-|                   |                                                                                                                                                                                                                                                                                                                                                            |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Get started**   | [Requirements](#requirements) · [Versioning](#versioning-while-0x) · [Install](#install) · [Configure](#configure) · [Route options](#route-options)                                                                                                                                                                                                       |
-| **Routing**       | [Exactly one match](#the-exactly-one-match-rule) · [Writing tests](#writing-tests) · [Test helpers](#test-helpers) · [`inFolder()`](#infolder) · [`inUserFolder()`](#inuserfolder) · [`forRelation()`](#forrelation) · [Who uploaded](#who-uploaded-fromadmin-fromcontentapi-byrole-byuploader)                                                            |
-| **Testing**       | [`explainRoute()`, `fakeStrapi()`, `uploadedFile()`](#checking-a-config-explainroute) · [Keeping the router in its own module](#keeping-the-router-in-its-own-module)                                                                                                                                                                                      |
-| **In production** | [Hooks and logging](#hooks-and-logging) · [Delete, signed URLs, replace](#after-upload-delete-signed-urls-replace) · [CSP](#security-headers-csp) · [CORS](#cors-on-private-buckets) · [pnpm](#using-pnpm) · [TypeScript](#typescript)                                                                                                                     |
-| **Stored files**  | [Migrating an existing app](#fallback-legacy-files-and-migrating-an-existing-app) · [`checkRouterSetup()`](#checking-the-setup-at-startup-checkroutersetup) · [`reportStoredRoutes()`](#whats-stored-where-reportstoredroutes) · [`findMisroutedFiles()`](#files-on-the-wrong-route-findmisroutedfiles) · [`renameRoute()`](#renaming-a-route-renameroute) |
-| **More**          | [Possible future features](#possible-future-features) · [License](#license)                                                                                                                                                                                                                                                                                |
+|                   |                                                                                                                                                                                                                                                                                                                                                             |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Get started**   | [Requirements](#requirements) · [Versioning](#versioning-while-0x) · [Install](#install) · [Configure](#configure) · [Route options](#route-options)                                                                                                                                                                                                        |
+| **Routing**       | [Exactly one match](#the-exactly-one-match-rule) · [Writing tests](#writing-tests) · [Test helpers](#test-helpers) · [Checked patterns](#patterns-checked-by-the-type-checker) · [`inFolder()`](#infolder) · [`inUserFolder()`](#inuserfolder) · [`forRelation()`](#forrelation) · [Who uploaded](#who-uploaded-fromadmin-fromcontentapi-byrole-byuploader) |
+| **Testing**       | [`explainRoute()`, `fakeStrapi()`, `uploadedFile()`](#checking-a-config-explainroute) · [Keeping the router in its own module](#keeping-the-router-in-its-own-module)                                                                                                                                                                                       |
+| **In production** | [Hooks and logging](#hooks-and-logging) · [Delete, signed URLs, replace](#after-upload-delete-signed-urls-replace) · [CSP](#security-headers-csp) · [CORS](#cors-on-private-buckets) · [pnpm](#using-pnpm) · [TypeScript](#typescript)                                                                                                                      |
+| **Stored files**  | [Migrating an existing app](#fallback-legacy-files-and-migrating-an-existing-app) · [`checkRouterSetup()`](#checking-the-setup-at-startup-checkroutersetup) · [`reportStoredRoutes()`](#whats-stored-where-reportstoredroutes) · [`findMisroutedFiles()`](#files-on-the-wrong-route-findmisroutedfiles) · [`renameRoute()`](#renaming-a-route-renameroute)  |
+| **More**          | [Possible future features](#possible-future-features) · [License](#license)                                                                                                                                                                                                                                                                                 |
 
 ## Requirements
 
@@ -333,6 +333,42 @@ combine.
 
 Like the router, the combinators fail when a test inside them returns anything but `true` or
 `false`. Helpers check their arguments when your config loads, so `byMime('pdf')` fails at startup, not on the first upload.
+
+### Patterns checked by the type checker
+
+`inFolder()`, `ensureFolder()`, `byMime()` and `byExt()` check string literals at compile time too,
+with the message they would throw at startup:
+
+```ts
+inFolder('private/**');
+// Argument of type '"private/**"' is not assignable to parameter of type
+// '"inFolder(\"private/**\"): start the path with \"/\" (the top of the Media Library): inFolder('/private/**')."'.
+byMime('pdf'); // byMime(): "pdf" is not a MIME type such as 'application/pdf' or 'image/*'.
+```
+
+A template literal such as `` `/users/${user.id}` `` is checked as far as its fixed parts go. A
+plain `string`, for example one read from an environment variable, is a type error: check it first
+with the guard of the same name, which throws the helper's message for a bad value at the line that
+reads it:
+
+| Guard                  | For                                 | Accepts                          |
+| ---------------------- | ----------------------------------- | -------------------------------- |
+| `FolderPattern(value)` | `inFolder()`                        | `'/private'`, `'/private/**'`    |
+| `FolderPath(value)`    | `ensureFolder()` (and `inFolder()`) | `'/private'`, with no wildcard   |
+| `MimePattern(value)`   | `byMime()`                          | `'application/pdf'`, `'image/*'` |
+| `Extension(value)`     | `byExt()`                           | `'pdf'`, `'.pdf'`                |
+
+```ts
+import { FolderPattern, inFolder, MimePattern } from '@all1ndev/strapi-provider-upload-router';
+
+const privateFolder = inFolder(FolderPattern(env('PRIVATE_FOLDER', '/private/**')));
+if (MimePattern.is(value)) byMime(value); // narrows instead of throwing
+MimePattern.assert(value); // throws or narrows
+```
+
+They follow [`@branded-types/guards`](https://github.com/all1ndev/branded-types/tree/main/packages-public/guards#readme):
+`Guard(value)` returns the value as the checked type, `Guard.is(value)` narrows, and
+`Guard.assert(value)` throws or narrows.
 
 Some combinations:
 
@@ -618,7 +654,9 @@ These read the HTTP request that triggered the upload (Strapi's request context)
   `usersPermissions` lists Users & Permissions roles by type (`'authenticated'`) or name. Each list
   only matches users of its own kind, so a Users & Permissions role named `Editor` never passes for
   the admin role `Editor`. Uploads with an API token or through the Public role have no user and
-  don't match: `byRole({ admin: ['strapi-editor'], usersPermissions: ['authenticated'] })`.
+  don't match: `byRole({ admin: ['strapi-editor'], usersPermissions: ['authenticated'] })`. The
+  editor suggests Strapi's own roles (`AdminRoleName`, `UsersPermissionsRoleName`), and any custom
+  role name is accepted.
 - `byUploader(fn)` calls `fn({ api, strategy, user }, file)`, for anything else. `api` is
   `'admin'` or `'content-api'`; `strategy` is the auth strategy as Strapi names it (`'admin'`,
   `'admin-token'`, `'users-permissions'`, `'content-api-token'`); `user` is the signed-in user, if
@@ -1002,7 +1040,10 @@ Types are included. The router's file and provider types build on Strapi's own
 `Providers.Upload.*` types from `@strapi/types` (an optional peer dependency, types only), so
 providers typed with `Providers.Upload.Factory` fit routes directly. Exports include
 `RouterProviderOptions`, `Route`, `AnyRoute`, `RouteTest`, `RouteTestContext`, `InFolderOptions`, `UploadProviderModule`, `ProviderOptionsOf`,
-`ProviderFile`, `RouterFile` and `RouterMetadata`.
+`ProviderFile`, `RouterFile` and `RouterMetadata`. The checked strings of
+[Patterns checked by the type checker](#patterns-checked-by-the-type-checker) are `FolderPattern`,
+`FolderPath`, `MimePattern` and `Extension`, and `CheckFolderPattern<P>` and its siblings give the
+type error for a value `P`, or `P` if it is valid.
 
 The types need **TypeScript 5.9 or newer**, the TypeScript Strapi 5 builds with. Older versions
 resolve the package to an empty placeholder, so imports fail with "has no exported member"

@@ -8,6 +8,8 @@ import {
   byName,
   byRole,
   byUploader,
+  type Extension,
+  type FolderPattern,
   forRelation,
   fromAdmin,
   fromContentApi,
@@ -18,6 +20,7 @@ import {
   isAdminUploader,
   isUsersPermissionsUploader,
   largerThan,
+  type MimePattern,
   not,
   or,
   smallerThan,
@@ -26,7 +29,7 @@ import {
   type RouteTest,
   type RouteTestContext,
 } from '../src/index.ts';
-import { callsOf, fakeModule, original, strapiUpload } from './helpers.ts';
+import { callsOf, fakeModule, original, strapiUpload, pretend } from './helpers.ts';
 
 type Folder = { readonly id: number; readonly name: string; readonly parent: number | null };
 
@@ -89,7 +92,7 @@ const run = (test: RouteTest, file: RouterFile): Promise<boolean> =>
 describe('inFolder', () => {
   // private (1) ─ reports (2) ─ 2026 (3);  docs (4) ─ private (5)
   const matches = async (pattern: string): Promise<number[]> => {
-    const test = inFolder(pattern);
+    const test = inFolder(pretend<FolderPattern>(pattern));
     const hits: number[] = [];
     for (const id of [1, 2, 3, 4, 5]) if (await run(test, fileIn(id))) hits.push(id);
     if (await run(test, fileIn(null))) hits.push(0);
@@ -148,7 +151,7 @@ describe('inFolder', () => {
     const before = library.queries.length;
     const results = await Promise.all(
       ['/private', '/private/*', '/private/**'].map((pattern) =>
-        Promise.resolve(inFolder(pattern)(file, context)),
+        Promise.resolve(inFolder(pretend<FolderPattern>(pattern))(file, context)),
       ),
     );
     expect(results).toEqual([false, true, true]);
@@ -157,7 +160,7 @@ describe('inFolder', () => {
 
   const message = (pattern: string): string => {
     try {
-      inFolder(pattern);
+      inFolder(pretend<FolderPattern>(pattern));
     } catch (error) {
       return (error as Error).message.replace(
         `Upload router: inFolder(${JSON.stringify(pattern)}): `,
@@ -184,7 +187,7 @@ describe('inFolder', () => {
     expect(message('/ private/**')).toBe(
       `folder " private" starts or ends with a space, which Strapi doesn't allow in folder names.`,
     );
-    expect(() => inFolder(7 as unknown as string)).toThrow(/must be a string/);
+    expect(() => inFolder(pretend<FolderPattern>(7))).toThrow(/must be a string/);
   });
 
   test('wildcards anywhere but the last segment fail, suggesting both forms', () => {
@@ -366,9 +369,12 @@ describe('byMime', () => {
   });
 
   test('rejects missing or malformed patterns', () => {
-    expect(() => byMime()).toThrow(/at least one/);
-    expect(() => byMime('pdf')).toThrow(/not a MIME type/);
-    expect(() => byMime('*/*/x')).toThrow(/not a MIME type/);
+    expect(() => byMime(...pretend<[MimePattern]>([]))).toThrow(/at least one/);
+    expect(() => byMime(pretend<MimePattern>('pdf'))).toThrow(
+      `Upload router: byMime(): "pdf" is not a MIME type such as 'application/pdf' or 'image/*'.`,
+    );
+    expect(() => byMime(pretend<MimePattern>('*/*/x'))).toThrow(/not a MIME type/);
+    expect(() => byMime(pretend<MimePattern>(7))).toThrow(/7 is not a MIME type/);
   });
 });
 
@@ -381,9 +387,12 @@ describe('byExt', () => {
   });
 
   test('rejects missing or malformed extensions', () => {
-    expect(() => byExt()).toThrow(/at least one/);
-    expect(() => byExt('.')).toThrow(/not an extension/);
-    expect(() => byExt('tar.gz')).toThrow(/not an extension/);
+    expect(() => byExt(...pretend<[Extension]>([]))).toThrow(/at least one/);
+    expect(() => byExt(pretend<Extension>('.'))).toThrow(/not an extension/);
+    expect(() => byExt(pretend<Extension>('tar.gz'))).toThrow(
+      `Upload router: byExt(): "tar.gz" is not an extension such as 'pdf'.`,
+    );
+    expect(() => byExt(pretend<Extension>(' '))).toThrow(/not an extension/);
   });
 });
 
