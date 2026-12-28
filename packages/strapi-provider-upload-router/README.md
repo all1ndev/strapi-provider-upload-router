@@ -54,11 +54,11 @@ forking any provider.
 
 ## Requirements
 
-|                | Supported                                  | Tested with                        |
-| -------------- | ------------------------------------------ | ---------------------------------- |
-| **Strapi**     | 5.65.0 or newer 5.x (peer range `^5.65.0`) | **5.65.0**, **5.66.0**, **5.67.0** |
-| **Node.js**    | 26 or newer, ESM only                      | 26                                 |
-| **TypeScript** | 5.9 or newer, if you use the types         | **5.9**, **6.0**                   |
+|                | Supported                                  | Tested with                                    |
+| -------------- | ------------------------------------------ | ---------------------------------------------- |
+| **Strapi**     | 5.65.0 or newer 5.x (peer range `^5.65.0`) | **5.65.0**, **5.66.0**, **5.67.0**, **5.68.0** |
+| **Node.js**    | 26 or newer, ESM only                      | 26                                             |
+| **TypeScript** | 5.9 or newer, if you use the types         | **5.9**, **6.0**                               |
 
 - **Strapi:** how each release was verified is in the repo's
   [NOTES.md](https://github.com/all1ndev/strapi-provider-upload-router/blob/main/NOTES.md). Older
@@ -566,7 +566,7 @@ and returns an [`inFolder()`](#infolder) pattern, which is then matched like `in
   the folder for users who signed up before the hook, so no script is needed for them. Name
   folders by id: usernames and emails change, and a `/` in one would add a level. The
   [playground](https://github.com/all1ndev/strapi-provider-upload-router/tree/main/packages/playground)
-  runs this middleware and hook in its end-to-end tests (checked on Strapi 5.67.0). Admin users pick folders
+  runs this middleware and hook in its end-to-end tests (checked on Strapi 5.68.0). Admin users pick folders
   in the Media Library, so for them create the folders yourself (`ensureFolder()` returns the
   folder's `id`).
 
