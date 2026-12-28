@@ -9,6 +9,7 @@ import {
 import localProvider from '@strapi/provider-upload-local';
 import type { Core } from '@strapi/strapi';
 import { withMatcherProbe } from './e2e/matcher-probe';
+import { withOrigin } from './e2e/with-origin';
 import * as privateProvider from './private-files/provider';
 import { privateBaseUrl, privateDirectory } from './private-files/signing';
 
@@ -25,11 +26,16 @@ const inPrivateFolder = inFolder('/private/**');
 /** The router's `providerOptions`, from the same params Strapi passes config files (`{ env }`). */
 export const createUploadRouter = ({
   env,
-}: Core.Config.Shared.ConfigParams): RouterProviderOptions =>
-  defineRouter({
+}: Core.Config.Shared.ConfigParams): RouterProviderOptions => {
+  // Only for the transfer run of scripts/e2e.ts: the source app stores absolute URLs, which
+  // `strapi transfer` needs to read the files, and the destination app names its routes
+  // differently, to show which router's metadata the restored rows carry.
+  const origin = env('UPLOADS_ORIGIN', '');
+  const routeName = (name: string): string => `${env('E2E_ROUTE_PREFIX', '')}${name}`;
+  return defineRouter({
     routes: [
       defineRoute({
-        name: 'private',
+        name: routeName('private'),
         // withMatcherProbe changes nothing unless Strapi runs with E2E_MATCHERS_LOG
         // (scripts/e2e-matchers.mts).
         test: withMatcherProbe(inPrivateFolder),
@@ -39,15 +45,15 @@ export const createUploadRouter = ({
         provider: privateProvider,
         providerOptions: {
           directory: privateDirectory,
-          baseUrl: privateBaseUrl,
+          baseUrl: `${origin}${privateBaseUrl}`,
           private: true,
         },
       }),
       defineRoute({
-        name: 'public',
+        name: routeName('public'),
         test: not(inPrivateFolder),
         // Default import of a CJS provider.
-        provider: localProvider,
+        provider: origin === '' ? localProvider : withOrigin(localProvider, origin),
         providerOptions: {},
       }),
       // Only for scripts/e2e.mts: files named e2e-conflict-* match this route and the public one, so
@@ -64,5 +70,6 @@ export const createUploadRouter = ({
         : []),
     ],
     // Files uploaded before the router (provider column rewritten to the router) belong to local.
-    legacyRoute: 'public',
+    legacyRoute: routeName('public'),
   });
+};
