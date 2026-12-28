@@ -1,4 +1,4 @@
-import type { Core } from '@strapi/types';
+import type { Core, UID } from '@strapi/types';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import {
@@ -26,7 +26,7 @@ import {
   type RouteTest,
   type RouteTestContext,
 } from '../src/index.ts';
-import { atRuntime, callsOf, fakeModule, original, strapiUpload } from './helpers.ts';
+import { callsOf, fakeModule, original, strapiUpload } from './helpers.ts';
 
 type Folder = { readonly id: number; readonly name: string; readonly parent: number | null };
 
@@ -562,8 +562,10 @@ describe('forRelation', () => {
   });
 
   test('rejects a malformed uid or an empty field', () => {
-    expect(() => forRelation(atRuntime('invoice'))).toThrow(/"invoice" is not a content type uid/);
-    expect(() => forRelation(42 as unknown as string)).toThrow(/42 is not a content type uid/);
+    expect(() => forRelation('invoice' as unknown as UID.Schema)).toThrow(
+      /"invoice" is not a content type uid/,
+    );
+    expect(() => forRelation(42 as unknown as UID.Schema)).toThrow(/42 is not a content type uid/);
     expect(() => forRelation('api::invoice.invoice', ' ')).toThrow(/field must be/);
   });
 });

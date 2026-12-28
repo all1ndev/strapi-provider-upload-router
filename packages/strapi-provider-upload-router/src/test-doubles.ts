@@ -3,7 +3,7 @@ import type { Core, UID } from '@strapi/types';
 import { routerError } from './errors.ts';
 import { isRecord } from './guards.ts';
 import type { Uploader } from './strapi/request.ts';
-import type { HasGeneratedTypes, MediaFieldOf, RuntimeString } from './strapi/schema.ts';
+import type { HasGeneratedTypes, MediaFieldOf } from './strapi/schema.ts';
 import type { RouterFile } from './types.ts';
 
 const FOLDER_UID = 'plugin::upload.folder';
@@ -155,12 +155,8 @@ export type UploadedFileRelation = HasGeneratedTypes extends true
       readonly field?: string;
     };
 
-/**
- * The fields `uploadedFile()` takes.
- *
- * @template TRelation - The type of each `related` entry.
- */
-export type UploadedFileFields<TRelation = UploadedFileRelation> = {
+/** The fields `uploadedFile()` takes. */
+export type UploadedFileFields = {
   /** The file name, with its extension: `'report.pdf'`. */
   readonly name: string;
   /** Default: from the extension for common types, else `'application/octet-stream'`. */
@@ -175,19 +171,11 @@ export type UploadedFileFields<TRelation = UploadedFileRelation> = {
    * The entries the upload attaches to (Content API uploads with `ref`, `refId` and `field`), for
    * `forRelation()`.
    */
-  readonly related?: readonly TRelation[];
+  readonly related?: readonly UploadedFileRelation[];
   /** Any other field your tests read, such as `caption`. */
   readonly [field: string]: unknown;
 };
 
-/** `uploadedFile()` with `related` uids known only at runtime (`string`s): any field is accepted. */
-export function uploadedFile<TUid extends string>(
-  fields: UploadedFileFields<{
-    readonly uid: RuntimeString<TUid>;
-    readonly id?: number;
-    readonly field?: string;
-  }>,
-): RouterFile;
 /**
  * A file as Strapi hands it to the router when it's uploaded, for unit tests with
  * `explainRoute()`: `ext`, `hash`, `size` and `sizeInBytes` are filled in the way Strapi fills
@@ -197,14 +185,7 @@ export function uploadedFile<TUid extends string>(
  * @example
  * uploadedFile({ name: 'payroll.pdf', folder: '/private/hr', size: 2_000_000 })
  */
-export function uploadedFile(fields: UploadedFileFields): RouterFile;
-export function uploadedFile(
-  fields: UploadedFileFields<{
-    readonly uid: string;
-    readonly id?: number;
-    readonly field?: string;
-  }>,
-): RouterFile {
+export function uploadedFile(fields: UploadedFileFields): RouterFile {
   if (!isRecord(fields) || typeof fields.name !== 'string' || fields.name === '') {
     throw routerError("uploadedFile(): pass at least a name, such as { name: 'report.pdf' }.");
   }

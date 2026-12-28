@@ -1,4 +1,4 @@
-import type { Providers } from '@strapi/types';
+import type { Providers, UID } from '@strapi/types';
 import { describe, expect, expectTypeOf, test } from 'vitest';
 
 import {
@@ -26,7 +26,6 @@ import {
   type UploadProviderModule,
   uploadedFile,
 } from '../src/index.ts';
-import type { RuntimeString } from '../src/strapi/schema.ts';
 
 import { atRuntime } from './helpers.ts';
 
@@ -172,17 +171,19 @@ describe('schema-inferred types, without generated types (checked by tsc -b)', (
     expectTypeOf(forRelation).toBeCallableWith('api::invoice.invoice', 'pdf');
     expectTypeOf(forRelation).toBeCallableWith('plugin::users-permissions.user', 'avatar');
     expectTypeOf(forRelation).toBeCallableWith('shared.seo', 'metaImage');
-    expectTypeOf(forRelation).toBeCallableWith(atRuntime('api::invoice.invoice'), 'pdf');
     expectTypeOf<MediaFieldOf<'api::invoice.invoice'>>().toEqualTypeOf<string>();
   });
 
-  test('a literal that is no Strapi uid fails type-checking, a runtime string never does', () => {
+  test('a literal that is no Strapi uid fails type-checking, and so does a plain string', () => {
     expectTypeOf<'invoice'>().not.toExtend<Parameters<typeof forRelation>[0]>();
     expectTypeOf<{ uid: 'invoice' }>().not.toExtend<UploadedFileRelation>();
-    // The overloads for runtime strings take no literal, so a literal meets the strict ones.
-    expectTypeOf<RuntimeString<'invoice'>>().toBeNever();
-    expectTypeOf<RuntimeString<string>>().toEqualTypeOf<string>();
-    expect(() => forRelation(atRuntime('invoice'))).toThrow(/not a content type uid/);
+    expectTypeOf<string>().not.toExtend<Parameters<typeof forRelation>[0]>();
+    expectTypeOf<{ uid: string }>().not.toExtend<UploadedFileRelation>();
+    // A uid built at runtime takes a cast.
+    expectTypeOf(forRelation).toBeCallableWith(
+      atRuntime('api::invoice.invoice') as UID.ContentType,
+    );
+    expect(() => forRelation('invoice' as unknown as UID.Schema)).toThrow(/not a content type uid/);
   });
 
   test('uploadedFile({ related }) takes any uid with any field', () => {
@@ -192,7 +193,7 @@ describe('schema-inferred types, without generated types (checked by tsc -b)', (
     });
     expectTypeOf(uploadedFile).toBeCallableWith({
       name: 'a.pdf',
-      related: [{ uid: atRuntime('api::invoice.invoice'), id: 2, field: 'pdf' }],
+      related: [{ uid: atRuntime('api::invoice.invoice') as UID.ContentType, id: 2, field: 'pdf' }],
     });
     expectTypeOf<UploadedFileRelation['field']>().toEqualTypeOf<string | undefined>();
   });

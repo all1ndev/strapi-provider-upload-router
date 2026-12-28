@@ -1,3 +1,4 @@
+import type { UID } from '@strapi/types';
 import { describe, expect, expectTypeOf, test } from 'vitest';
 
 import {
@@ -40,10 +41,12 @@ describe('with the app’s generated types (checked by tsc -b)', () => {
     }>().not.toExtend<UploadedFileRelation>();
   });
 
-  test('a uid known only at runtime still type-checks, with any field', () => {
-    const uid = atRuntime('api::invoice.invoice');
-    expectTypeOf(forRelation).toBeCallableWith(uid, 'anything');
-    expectTypeOf(uploadedFile).toBeCallableWith({ name: 'a.pdf', related: [{ uid, field: 'x' }] });
+  test('a uid typed string fails type-checking until it is cast to the app’s uids', () => {
+    expectTypeOf<string>().not.toExtend<Parameters<typeof forRelation>[0]>();
+    expectTypeOf<{ uid: string }>().not.toExtend<UploadedFileRelation>();
+    const uid = atRuntime('api::invoice.invoice') as UID.ContentType;
+    expectTypeOf(forRelation).toBeCallableWith(uid);
+    expectTypeOf(uploadedFile).toBeCallableWith({ name: 'a.pdf', related: [{ uid }] });
   });
 
   test('uploadedFile({ related }) pairs each uid with its own media fields', () => {

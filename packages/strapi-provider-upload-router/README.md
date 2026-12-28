@@ -594,9 +594,11 @@ with `ref`, `refId` and `field` works the same way. Component uids (`'shared.seo
 If your app generates its types (`strapi ts:generate-types`, which Strapi also runs on
 `strapi develop`), `forRelation()` checks its arguments against them: the editor suggests your
 content types and, for the field, only that content type's media fields, and a typo such as
-`forRelation('api::invoice.invoice', 'pfd')` fails type-checking. A uid you only have at runtime
-(a `string`) is still accepted, with any field. Without generated types, any uid and field
-type-check, and the config check at startup still rejects a malformed uid.
+`forRelation('api::invoice.invoice', 'pfd')` fails type-checking. Without generated types, any
+uid shaped like Strapi's (`'api::invoice.invoice'`, `'shared.seo'`) and any field type-check. A
+uid you build at runtime is a `string`, which never type-checks: cast it,
+`forRelation(uid as UID.ContentType)` (`import type { UID } from '@strapi/types'`), and the
+config check at startup still rejects a malformed one.
 
 It does **not** see files attached later: uploading in the Content Manager, or picking a file from
 the Media Library for a media field, uploads the file unattached and links it when the entry is
