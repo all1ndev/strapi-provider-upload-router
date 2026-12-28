@@ -8,7 +8,7 @@
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
   <g transform="translate(-16 0)">
     <g opacity="0.32" fill="none" stroke="#ffffff">
-      <path d="M232 256 H 370 M232 256 C 300 256, 290 362, 370 362" stroke-width="26" stroke-linecap="round"/>
+      <path d="M232 256 H 364 M232 256 C 300 256, 290 362, 364 362" stroke-width="26" stroke-linecap="round"/>
       <circle cx="400" cy="256" r="24" stroke-width="12"/>
       <circle cx="400" cy="362" r="24" stroke-width="12"/>
     </g>
