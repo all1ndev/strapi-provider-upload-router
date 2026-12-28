@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Upload Router logo: one line forks into three routes, one taken">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a57ff"/>
+      <stop offset="1" stop-color="#3d39e6"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g transform="translate(-56 18)">
+    <g opacity="0.32" fill="none" stroke="#ffffff">
+      <path d="M232 256 H 374 M232 256 C 300 256, 290 362, 374 362" stroke-width="38" stroke-linecap="butt"/>
+      <circle cx="400" cy="256" r="34" fill="#ffffff" stroke="none"/>
+      <circle cx="400" cy="362" r="34" fill="#ffffff" stroke="none"/>
+    </g>
+    <path d="M176 256 H 232 C 300 256, 290 150, 372 150" fill="none" stroke="#ffffff" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="400" cy="150" r="40" fill="#ffffff"/>
+  </g>
+</svg>
