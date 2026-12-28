@@ -6,7 +6,10 @@ import path from 'node:path';
  * serves them) and are readable only through a URL signed here and checked by the
  * `global::private-files` middleware.
  */
-export const privateDirectory = path.join(process.cwd(), '.tmp/uploads-private');
+export const privateDirectory = path.resolve(
+  process.cwd(),
+  process.env['PRIVATE_UPLOADS_DIR'] ?? '.tmp/uploads-private',
+);
 export const privateBaseUrl = '/uploads-private';
 
 /** How long a signed URL stays valid. */
@@ -28,11 +31,17 @@ function signature(pathname: string, expires: number): string {
     .digest('hex');
 }
 
-/** `/uploads-private/x.png` → `/uploads-private/x.png?expires=<unix s>&signature=<hmac>`. */
+/**
+ * `/uploads-private/x.png` → `/uploads-private/x.png?expires=<unix s>&signature=<hmac>`. An
+ * absolute URL (`UPLOADS_ORIGIN`) keeps its origin; the signature covers only the path, which is
+ * what the middleware checks.
+ */
 export function signPrivateUrl(url: string, now: number = Date.now()): string {
-  const pathname = url.split('?')[0] ?? '';
+  const bare = url.split('?')[0] ?? '';
+  const origin = /^https?:\/\/[^/]+/.exec(bare)?.[0] ?? '';
+  const pathname = bare.slice(origin.length);
   const expires = Math.floor(now / 1000) + ttlSeconds;
-  return `${pathname}?expires=${String(expires)}&signature=${signature(pathname, expires)}`;
+  return `${origin}${pathname}?expires=${String(expires)}&signature=${signature(pathname, expires)}`;
 }
 
 /** Whether `expires`/`signature` are a valid, unexpired signature of `pathname`. */

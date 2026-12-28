@@ -233,12 +233,22 @@ version that has had the same checks.
   `provider_metadata`. Formats and originals are uploaded in no guaranteed order.
 - `#deleteAllAssets` (`local-destination/index.ts:142-169`) calls `delete` on **every** row and
   format, whatever its `provider` column says.
+- Reading the source ([`local-source/assets.ts:120-124`](https://github.com/strapi/strapi/blob/v5.68.0/packages/core/data-transfer/src/strapi/providers/local-source/assets.ts#L120-L124), for `strapi transfer` and
+  `strapi export`) opens a file from disk only when its `provider` column is `local`. Every other
+  row, so every router row, is read with `strapi.fetch(file.url)`, a plain `fetch`, after
+  `getSignedUrl` when the provider `isPrivate()` (`:74-90`). A relative URL, like the local
+  provider's `/uploads/<file>`, fails with "Failed to parse URL" and stops the whole transfer.
+  Since 5.68.0 the progress totals (`local-source/estimate-asset-totals.ts:92-97`) add up the
+  `size` column, which is in KB, as bytes, and the CLI's `readableBytes` throws on a total under 1
+  ("Cannot read properties of undefined (reading 'padStart')").
 
 **Router consequences:** data-transfer formats find their original by `mainHash` and wait (with a
 timeout) for it to be routed. After a transfer, delete/sign use whatever router metadata came
 from the source; rows without it go to `legacyRoute`. A transfer into a router app without
 `legacyRoute` fails in `#deleteAllAssets` if there are pre-router rows; the README says to set
-`legacyRoute` before importing.
+`legacyRoute` before importing. A router app is a transfer or export **source** only if every
+route stores absolute URLs; the README says so. The router can't work around it: Strapi decides
+from the `provider` column, before the router is asked anything.
 
 ### Changes in 5.67.0
 
@@ -440,7 +450,12 @@ the cached `pnpm lint` is for the editor loop only.
 `pnpm e2e` ([scripts/e2e.ts](scripts/e2e.ts)) builds, starts the playground on a throwaway SQLite
 database with generated secrets and admin, runs `packages/playground/scripts/e2e.mts` (routing,
 formats, signed and private URLs through the admin API) and `e2e-matchers.mts` (every route-test
-helper, against admin, API-token and Users & Permissions uploads), and stops the server. CI's `e2e`
+helper, against admin, API-token and Users & Permissions uploads), and stops the server. It then
+starts two more copies of the playground, each with its own database and storage (`PUBLIC_DIR`,
+`PRIVATE_UPLOADS_DIR`), and runs `e2e-transfer.mts`: `strapi transfer` from a source that stores
+absolute URLs (`UPLOADS_ORIGIN`) to a destination whose routes have other names
+(`E2E_ROUTE_PREFIX`), checking the restored rows' route names, storage, signed URLs and deletes,
+with the source's files left alone. CI's `e2e`
 job runs the same command on Node 26, the only version the check job tests; what it adds is
 Strapi's runtime behaviour.
 

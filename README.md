@@ -212,7 +212,8 @@ mise install
 pnpm install
 pnpm check:quick  # format, lint, tsc -b, tests with coverage, consistency: about 20 s
 pnpm check        # the same plus the pack check: a few minutes
-pnpm e2e          # the playground on a real Strapi, with a throwaway database and admin
+pnpm e2e          # the playground on a real Strapi, with a throwaway database and admin,
+                  # then `strapi transfer` between two more copies
 pnpm clean        # removes .cache, packages/*/dist and coverage
 ```
 

@@ -800,7 +800,16 @@ without router metadata then go to `legacyRoute`.
 Restored rows keep the **source's** `provider_metadata` on Strapi 5.66.0 and earlier, so after a
 transfer between two router apps, delete and signing use the source's route names: keep the same
 route names (and storage) on both sides. Strapi 5.67.0 and later store what the destination router sets
-([strapi/strapi#28105](https://github.com/strapi/strapi/pull/28105)).
+([strapi/strapi#28105](https://github.com/strapi/strapi/pull/28105)), so the two apps can name their
+routes differently; the end-to-end tests transfer between two such apps.
+
+> ⚠️ **Exporting or transferring _from_ a router app needs absolute URLs on every route.** Strapi
+> reads a file from disk only when its `provider` column is `local`; router files are downloaded
+> from their URL (signed first, for private routes). A route whose provider stores relative URLs,
+> like `@strapi/provider-upload-local`'s `/uploads/<file>`, makes `strapi export` and
+> `strapi transfer` fail with `Failed to parse URL from /uploads/…`. Cloud providers (S3,
+> Cloudinary, …) store absolute URLs and work. Importing or transferring _into_ a router app works
+> with any route.
 
 ## Checking the setup at startup: `checkRouterSetup()`
 
