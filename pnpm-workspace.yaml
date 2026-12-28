@@ -72,7 +72,7 @@ trustPolicyExclude:
   - webpack-dev-middleware@7.4.6 # via @strapi/strapi; published by its usual webpack maintainer
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
-# None needed right now: Strapi 5.67.0 is older than 1 day. If a brand-new Strapi is needed, add
+# None needed right now: Strapi 5.68.0 is older than 1 day. If a brand-new Strapi is needed, add
 # a scoped exclude here (e.g. '@strapi/*'), never a lower global minimumReleaseAge.
 minimumReleaseAgeExclude: []
 
@@ -94,12 +94,12 @@ catalog:
   husky: 9.1.7
   vite: 8.4.1
   vitest: 5.1.2
-  '@strapi/strapi': 5.67.0
-  '@strapi/utils': 5.67.0
-  '@strapi/types': 5.67.0
-  '@strapi/provider-upload-local': 5.67.0
-  '@strapi/database': 5.67.0
-  '@strapi/plugin-users-permissions': 5.67.0
+  '@strapi/strapi': 5.68.0
+  '@strapi/utils': 5.68.0
+  '@strapi/types': 5.68.0
+  '@strapi/provider-upload-local': 5.68.0
+  '@strapi/database': 5.68.0
+  '@strapi/plugin-users-permissions': 5.68.0
   better-sqlite3: 12.11.1
   react: 18.3.1
   react-dom: 18.3.1
@@ -158,7 +158,7 @@ packageExtensions:
   # as @strapi/admin's.
   '@strapi/strapi@5':
     dependencies:
-      '@strapi/design-system': 2.6.0
+      '@strapi/design-system': 2.7.0
   # Three of those CodeMirror singletons are only transitive deps of @strapi/design-system
   # (via @uiw/react-codemirror / @codemirror/lang-json). Declare them with the versions already
   # in the tree so they get aliased too.

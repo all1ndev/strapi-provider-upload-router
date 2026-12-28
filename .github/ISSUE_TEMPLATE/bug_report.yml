@@ -33,7 +33,7 @@ body:
     id: strapi-version
     attributes:
       label: Strapi version
-      placeholder: '5.67.0'
+      placeholder: '5.68.0'
     validations:
       required: true
   - type: input
@@ -48,7 +48,7 @@ body:
     attributes:
       label: Child providers
       description: The upload providers your routes use, with versions.
-      placeholder: '@strapi/provider-upload-aws-s3 5.67.0'
+      placeholder: '@strapi/provider-upload-aws-s3 5.68.0'
   - type: dropdown
     id: package-manager
     attributes:

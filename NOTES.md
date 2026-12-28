@@ -36,7 +36,8 @@ packages (`require(esm)`), which the playground relies on.
 **Re-checked for `v5.66.0` on 2026-12-12** with GitHub's compare of the two tags: under
 `packages/core/upload/server` and data-transfer's local providers nothing changes (only upload docs
 and data-transfer's `package.json`), so every reference below holds for 5.66.0. What changed in 5.67.0
-is in [Changes in 5.67.0](#changes-in-5670).
+is in [Changes in 5.67.0](#changes-in-5670), and in 5.68.0 in
+[Changes in 5.68.0](#changes-in-5680).
 
 ### 1. Loading and wrapping the provider
 
@@ -216,7 +217,7 @@ generic 500. `instanceof` needs the **same** `@strapi/utils` copy as the app, so
 `peerDependency` of the router.
 
 **Peer range `^5.65.0`** (`@strapi/utils`, `@strapi/types`), the oldest Strapi this was checked
-against: the source reading above (v5.65.0) and the end-to-end scripts (5.65.0, 5.66.0 and 5.67.0). Older
+against: the source reading above (v5.65.0) and the end-to-end scripts (5.65.0 through 5.68.0). Older
 5.x releases were never tested and may lack behaviour the router relies on (for example originals
 carrying `folderPath`). `pnpm pack:check` installs the tarball with the range's floor and with the
 catalog's version, and fails if the catalog falls outside the range, so raise the floor only to a
@@ -282,6 +283,29 @@ Unchanged: the provider service (`services/provider.ts`), image formats
 (`services/image-manipulation.ts`), the Content API upload folder, the error middleware, and
 `@strapi/utils`' size helpers.
 
+### Changes in 5.68.0
+
+**Checked for `v5.68.0` on 2026-12-28** by diffing, between the two tags, every Strapi file this
+document cites. Nothing the router relies on changed:
+
+- The upload service (`services/upload.ts`) only gains `validateFiles`, which runs the upload
+  security checks (`plugin::upload.security`) on its own; `upload()`, `replace()` and
+  `formatFileInfo` are unchanged.
+- The admin "update file info" route (`controllers/admin-upload.ts`) runs the admin's
+  form-extension steps before it validates the body, and fills in the file's current folder when
+  `fileInfo` has none. It still saves through `updateFileInfo`, which never calls the provider.
+- New admin routes list the documents that use a file (`/upload/files/:id/references`,
+  `/upload/files/usage-count`), behind the asset-usage future flag. Read-only.
+- `@strapi/utils`' `getStreamSize` waits for the stream to finish instead of its `close` event.
+  The router doesn't call it.
+- Data-transfer's file and directory sources forward read errors through `pipeline()`. Restore
+  (`local-destination/assets-destination-writable.ts`) is unchanged.
+- `@strapi/design-system` is 2.7.0, so the `@strapi/strapi@5` extension pins 2.7.0.
+
+Unchanged: the provider wrapper (`register.ts`), the provider service, image formats, the file
+service (signing), folders and the Content API upload folder, the error middleware, and the plugin
+loader.
+
 ### Files whose `provider` column is not the router
 
 Strapi never calls the current provider for them in the normal flows ([`upload.ts:772`](https://github.com/strapi/strapi/blob/v5.65.0/packages/core/upload/server/src/services/upload.ts#L772) delete,
@@ -345,7 +369,7 @@ has no line there:
   once typescript-eslint supports 7.
 - **Consumer TypeScript floor is 5.9** (`types@<5.9` / `typesVersions` `<5.9` → the empty stub),
   the latest 5.x minor: Strapi 5 ships and builds with TypeScript 5.9.3 (`@strapi/strapi` and
-  `@strapi/typescript-utils` dependencies, 5.65.0 through 5.67.0). `pnpm pack:check` reads the
+  `@strapi/typescript-utils` dependencies, 5.65.0 through 5.68.0). `pnpm pack:check` reads the
   floor from `typesVersions` and tests 5.9 and the newest 5.8.
 - **`.ts` specifiers stay in `.d.ts` output** (`rewriteRelativeImportExtensions` only affects `.js`).
   `dist/*.js` contains only `.js` specifiers (checked by `pnpm pack:check`); the `.d.ts` files keep
