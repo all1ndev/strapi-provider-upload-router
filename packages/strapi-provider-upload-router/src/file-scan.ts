@@ -1,4 +1,4 @@
-import type { Core } from '@strapi/types';
+import type { Core, Data } from '@strapi/types';
 
 import { routerError } from './errors.ts';
 import { isRecord } from './guards.ts';
@@ -6,7 +6,7 @@ import { isRecord } from './guards.ts';
 const FILE_UID = 'plugin::upload.file';
 
 /** A row of the files table, with the selected columns (any of them may be missing or null). */
-export type FileRow = { readonly id: number } & Readonly<Record<string, unknown>>;
+export type FileRow = { readonly id: Data.ID } & Readonly<Record<string, unknown>>;
 
 /**
  * A filter for rows whose provider is none of `providers`. SQL's `NOT IN` never matches `NULL`, so
@@ -66,7 +66,7 @@ export async function scanFiles(
   visit: (row: FileRow) => Promise<void> | void,
 ): Promise<void> {
   const files = strapi.db.query(FILE_UID);
-  let lastId = 0;
+  let lastId: Data.ID = 0;
   for (;;) {
     const rows = fileRows(
       options.caller,
@@ -88,7 +88,7 @@ export async function scanFiles(
 /** Updates one row of the files table. */
 export async function updateFile(
   strapi: Core.Strapi,
-  id: number,
+  id: Data.ID,
   data: Readonly<Record<string, unknown>>,
 ): Promise<void> {
   await strapi.db.query(FILE_UID).update({ where: { id }, data });

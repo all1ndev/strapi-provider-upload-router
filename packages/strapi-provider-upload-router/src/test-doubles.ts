@@ -70,9 +70,9 @@ export type FakeStrapiOptions = {
  */
 export function fakeStrapi(options: FakeStrapiOptions = {}): Core.Strapi {
   if (!isRecord(options)) throw routerError('fakeStrapi(): pass { folders, uploader }.');
-  const folders = new Map<string, { id: number; path: string }>();
+  const folders = new Map<string, { id: Data.ID; path: string }>();
   for (const path of options.folders ?? []) {
-    let parent: number | null = null;
+    let parent: Data.ID | null = null;
     let current = '';
     for (const name of folderNames('fakeStrapi()', path)) {
       current = `${current}/${name}`;

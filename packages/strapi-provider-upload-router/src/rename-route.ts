@@ -1,4 +1,4 @@
-import type { Core } from '@strapi/types';
+import type { Core, Data } from '@strapi/types';
 
 import { routerError } from './errors.ts';
 import { readBatchSize, readDryRun, scanFiles, updateFile } from './file-scan.ts';
@@ -30,7 +30,7 @@ export type RenameRouteReport = {
    * Ids of rows left alone because their metadata already has a target under the new name next to
    * the old one: renaming would lose one of them.
    */
-  readonly conflicts: readonly number[];
+  readonly conflicts: readonly Data.ID[];
 };
 
 type Rewrite =
@@ -106,7 +106,7 @@ export async function renameRoute(
 
   let files = 0;
   let formats = 0;
-  const conflicts: number[] = [];
+  const conflicts: Data.ID[] = [];
   await scanFiles(
     strapi,
     {

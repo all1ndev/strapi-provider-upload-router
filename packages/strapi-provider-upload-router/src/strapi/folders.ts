@@ -1,11 +1,11 @@
-import type { Core } from '@strapi/types';
+import type { Core, Data } from '@strapi/types';
 
 import { isRecord } from '../guards.ts';
 
 const FOLDER_UID = 'plugin::upload.folder';
 
 /** A Media Library folder: its database id and its `path` of path ids (e.g. '/1/4'). */
-export type FolderRow = { readonly id: number; readonly path: string };
+export type FolderRow = { readonly id: Data.ID; readonly path: string };
 
 function folderRow(value: unknown): FolderRow | null {
   if (!isRecord(value) || typeof value['path'] !== 'string' || typeof value['id'] !== 'number') {
@@ -18,7 +18,7 @@ function folderRow(value: unknown): FolderRow | null {
 export async function findFolder(
   strapi: Core.Strapi,
   name: string,
-  parent: number | null,
+  parent: Data.ID | null,
 ): Promise<FolderRow | null> {
   return folderRow(
     await strapi.db.query(FOLDER_UID).findOne({ select: ['id', 'path'], where: { name, parent } }),
@@ -30,7 +30,7 @@ export async function lookupFolderPath(
   strapi: Core.Strapi,
   names: readonly string[],
 ): Promise<string | null> {
-  let parent: number | null = null;
+  let parent: Data.ID | null = null;
   let path: string | null = null;
   for (const name of names) {
     const folder = await findFolder(strapi, name, parent);
@@ -50,7 +50,7 @@ export async function lookupFolderPath(
 export async function createFolder(
   strapi: Core.Strapi,
   name: string,
-  parent: number | null,
+  parent: Data.ID | null,
 ): Promise<FolderRow> {
   const service: unknown = strapi.plugin('upload').service('folder');
   const create: unknown = isRecord(service) ? service['create'] : undefined;

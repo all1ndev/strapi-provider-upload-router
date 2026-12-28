@@ -1,9 +1,9 @@
-import type { Core } from '@strapi/types';
+import type { Core, Data } from '@strapi/types';
 export type FindMisroutedFilesOptions = {
         readonly batchSize?: number;
 };
 export type StoredFileRef = {
-    readonly id: number;
+    readonly id: Data.ID;
     readonly name: string;
         readonly folderPath: string | undefined;
         readonly stored: string;
