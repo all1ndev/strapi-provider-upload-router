@@ -26,7 +26,21 @@
 
   <g>
     <text x="72" y="104" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="3" fill="#7b79ff">STRAPI 5 UPLOAD PROVIDER</text>
-    <text x="70" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="68" font-weight="800" letter-spacing="-1.5" fill="#f0f2f8">Upload Router</text>
+    <svg x="72" y="119" width="64" height="64" viewBox="0 0 512 512" aria-hidden="true">
+      <rect width="512" height="512" rx="112" fill="url(#router)"/>
+      <g transform="translate(-16 0)">
+        <g opacity="0.32" fill="none" stroke="#ffffff">
+          <path d="M232 256 H 370 M232 256 C 300 256, 290 362, 370 362" stroke-width="26" stroke-linecap="round"/>
+          <circle cx="400" cy="256" r="24" stroke-width="12"/>
+          <circle cx="400" cy="362" r="24" stroke-width="12"/>
+        </g>
+        <path d="M112 256 H 232 C 300 256, 290 150, 372 150" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="232" cy="256" r="34" fill="#ffffff"/>
+        <circle cx="400" cy="150" r="34" fill="#ffffff"/>
+        <path d="M386 150 l10 10 l18 -20" fill="none" stroke="#4945ff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </svg>
+    <text x="154" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="68" font-weight="800" letter-spacing="-1.5" fill="#f0f2f8">Upload Router</text>
     <text x="72" y="226" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="28" fill="#f0f2f8">Many upload providers, one Strapi app.</text>
     <text x="72" y="264" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" fill="#9aa0b8">Every file goes to exactly one of them, by folder, type, size or uploader.</text>
   </g>
