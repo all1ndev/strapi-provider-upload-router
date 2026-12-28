@@ -1,5 +1,3 @@
-import type { Guard } from '@branded-types/guards';
-
 import { routerError } from './errors.ts';
 import { describeArgument } from './guards.ts';
 
@@ -52,6 +50,12 @@ type MimeIsValid<P extends string> =
           : true
     : false;
 
+/** The problem `byMime()` reports for a pattern, or `never`. */
+type MimeProblem<P extends string> =
+  MimeIsValid<P> extends true
+    ? never
+    : `"${P}" is not a MIME type such as 'application/pdf' or 'image/*'.`;
+
 /**
  * `P` if `byMime()` accepts it, otherwise the error `byMime()` would throw. A plain `string` has to
  * be checked with `MimePattern()` first.
@@ -61,9 +65,9 @@ export type CheckMimePattern<P> = P extends MimePattern
   : P extends string
     ? string extends P
       ? NeedsGuard<'byMime()', 'MimePattern'>
-      : MimeIsValid<P> extends true
+      : [MimeProblem<P>] extends [never]
         ? P
-        : `byMime(): "${P}" is not a MIME type such as 'application/pdf' or 'image/*'.`
+        : `byMime(): ${MimeProblem<P>}`
     : never;
 
 type WithoutDot<S extends string> = S extends `.${infer Rest}` ? Rest : S;
@@ -75,6 +79,10 @@ type ExtensionIsValid<P extends string> =
       : true
     : false;
 
+/** The problem `byExt()` reports for an extension, or `never`. */
+type ExtensionProblem<P extends string> =
+  ExtensionIsValid<P> extends true ? never : `"${P}" is not an extension such as 'pdf'.`;
+
 /**
  * `P` if `byExt()` accepts it, otherwise the error `byExt()` would throw. A plain `string` has to
  * be checked with `Extension()` first.
@@ -84,9 +92,9 @@ export type CheckExtension<P> = P extends Extension
   : P extends string
     ? string extends P
       ? NeedsGuard<'byExt()', 'Extension'>
-      : ExtensionIsValid<P> extends true
+      : [ExtensionProblem<P>] extends [never]
         ? P
-        : `byExt(): "${P}" is not an extension such as 'pdf'.`
+        : `byExt(): ${ExtensionProblem<P>}`
     : never;
 
 type Split<S extends string> = S extends `${infer THead}/${infer TRest}`
@@ -314,16 +322,45 @@ export function parseFolderPath(path: string, fail: ProblemError): readonly stri
   return names;
 }
 
+/** Each guard's check, as the problem it reports for a literal `P`, or `never`. */
+type GuardProblems<P extends string> = {
+  readonly MimePattern: MimeProblem<P>;
+  readonly Extension: ExtensionProblem<P>;
+  readonly FolderPattern: FolderPatternProblem<P>;
+  readonly FolderPath: FolderPathProblem<P>;
+};
+
 /**
- * A guard in the shape of `@branded-types/guards`: `Name(value)` returns the value as the brand or
- * throws, `Name.is(value)` narrows, `Name.assert(value)` throws or narrows. The errors are the
- * ones the helper that takes the value would throw.
+ * What a guard takes: any `string` (checked when the guard runs), a value already checked as `T`,
+ * or a literal its check accepts. A literal it rejects is a type error with the guard's message.
  */
-function checkedGuard<T extends string>(
-  name: string,
+export type GuardArgument<TName extends keyof GuardProblems<string>, T, P> = P extends T
+  ? P
+  : P extends string
+    ? string extends P
+      ? P
+      : [GuardProblems<P>[TName]] extends [never]
+        ? P
+        : `${TName}("${P}"): ${GuardProblems<P>[TName]}`
+    : never;
+
+/**
+ * A guard in the shape of `@branded-types/guards`: `Name(value)` returns the value as the checked
+ * type or throws, `Name.is(value)` narrows, and `Name.assert(value)` throws or narrows. Called
+ * with a literal, `Name(value)` checks it at compile time as well.
+ */
+export type PatternGuard<TName extends keyof GuardProblems<string>, T extends string> = {
+  <const P extends string>(value: GuardArgument<TName, T, P>): T;
+  is(value: unknown): value is T;
+  assert(value: unknown): asserts value is T;
+};
+
+/** Builds a {@link PatternGuard}, whose errors are the ones the helper taking the value throws. */
+function checkedGuard<TName extends keyof GuardProblems<string>, T extends string>(
+  name: TName,
   example: string,
   check: (value: string, fail: ProblemError) => unknown,
-): Guard<string, T> {
+): PatternGuard<TName, T> {
   const assert: (value: unknown) => asserts value is T = (value) => {
     if (typeof value !== 'string') {
       throw routerError(
@@ -351,7 +388,7 @@ function checkedGuard<T extends string>(
  * Checks a MIME pattern built at runtime, for `byMime()`: `byMime(MimePattern(config.mime))`.
  * `MimePattern.is(value)` and `MimePattern.assert(value)` narrow instead.
  */
-export const MimePattern: Guard<string, MimePattern> = checkedGuard(
+export const MimePattern: PatternGuard<'MimePattern', MimePattern> = checkedGuard(
   'MimePattern',
   "'application/pdf'",
   normalizeMimePattern,
@@ -361,7 +398,7 @@ export const MimePattern: Guard<string, MimePattern> = checkedGuard(
  * Checks a file extension built at runtime, for `byExt()`: `byExt(Extension(config.ext))`.
  * `Extension.is(value)` and `Extension.assert(value)` narrow instead.
  */
-export const Extension: Guard<string, Extension> = checkedGuard(
+export const Extension: PatternGuard<'Extension', Extension> = checkedGuard(
   'Extension',
   "'pdf'",
   normalizeExtension,
@@ -371,7 +408,7 @@ export const Extension: Guard<string, Extension> = checkedGuard(
  * Checks a folder pattern built at runtime, for `inFolder()`: `inFolder(FolderPattern(path))`.
  * `FolderPattern.is(value)` and `FolderPattern.assert(value)` narrow instead.
  */
-export const FolderPattern: Guard<string, FolderPattern> = checkedGuard(
+export const FolderPattern: PatternGuard<'FolderPattern', FolderPattern> = checkedGuard(
   'FolderPattern',
   "'/private/**'",
   parseFolderPattern,
@@ -382,7 +419,7 @@ export const FolderPattern: Guard<string, FolderPattern> = checkedGuard(
  * `ensureFolder(strapi, FolderPath(path))`. `FolderPath.is(value)` and `FolderPath.assert(value)`
  * narrow instead.
  */
-export const FolderPath: Guard<string, FolderPath> = checkedGuard(
+export const FolderPath: PatternGuard<'FolderPath', FolderPath> = checkedGuard(
   'FolderPath',
   "'/private'",
   parseFolderPath,

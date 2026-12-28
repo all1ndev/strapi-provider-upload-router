@@ -235,8 +235,11 @@ export function callsOf(instance: FakeInstance | undefined): readonly Call[] {
   return instance.calls;
 }
 
-/** `value` as a plain `string`, the way a uid built at runtime is typed: no literal checks apply. */
-export function atRuntime(value: string): string {
+/**
+ * `value` typed as a plain `string`, as a value read from config or the environment is: no
+ * literal check applies to it. Not a guard: it checks nothing.
+ */
+export function asPlainString(value: string): string {
   return value;
 }
 

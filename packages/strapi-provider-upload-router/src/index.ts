@@ -44,7 +44,9 @@ export {
   Extension,
   FolderPath,
   FolderPattern,
+  type GuardArgument,
   MimePattern,
+  type PatternGuard,
 } from './patterns.ts';
 export type {
   AdminUploader,

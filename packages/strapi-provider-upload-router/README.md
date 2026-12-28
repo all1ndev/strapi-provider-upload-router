@@ -368,7 +368,8 @@ MimePattern.assert(value); // throws or narrows
 
 They follow [`@branded-types/guards`](https://github.com/all1ndev/branded-types/tree/main/packages-public/guards#readme):
 `Guard(value)` returns the value as the checked type, `Guard.is(value)` narrows, and
-`Guard.assert(value)` throws or narrows.
+`Guard.assert(value)` throws or narrows. `Guard(value)` checks a literal at compile time too, so
+`FolderPattern('private')` is a type error like `inFolder('private')`.
 
 Some combinations:
 
