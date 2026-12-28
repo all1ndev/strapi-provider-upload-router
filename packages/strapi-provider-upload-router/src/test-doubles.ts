@@ -1,4 +1,4 @@
-import type { Core, UID } from '@strapi/types';
+import type { Core, Data, UID } from '@strapi/types';
 
 import { routerError } from './errors.ts';
 import { isRecord } from './guards.ts';
@@ -144,14 +144,14 @@ export type UploadedFileRelation = HasGeneratedTypes extends true
       readonly [TUid in UID.Schema]: {
         readonly uid: TUid;
         /** The entry's id. Default 1. */
-        readonly id?: number;
+        readonly id?: Data.ID;
         readonly field?: MediaFieldOf<TUid>;
       };
     }[UID.Schema]
   : {
       readonly uid: UID.Schema;
       /** The entry's id. Default 1. */
-      readonly id?: number;
+      readonly id?: Data.ID;
       readonly field?: string;
     };
 

@@ -1,4 +1,4 @@
-import type { Core, Providers } from '@strapi/types';
+import type { Core, Data, Providers } from '@strapi/types';
 
 /** A value or a promise of it: Strapi awaits what a provider method returns. */
 export type Awaitable<T> = T | Promise<T>;
@@ -46,7 +46,7 @@ export type RelatedEntry = {
    */
   readonly __type: string;
   /** The entry row's id. A `refId` sent as a numeric string in a form stays a string. */
-  readonly id: number | string;
+  readonly id: Data.ID;
   /**
    * The media field (`field`). Strapi always sets it; `uploadedFile()` leaves it out when you
    * give no `field`.

@@ -1,4 +1,4 @@
-import type { Core, Providers } from '@strapi/types';
+import type { Core, Data, Providers } from '@strapi/types';
 export type Awaitable<T> = T | Promise<T>;
 export type ActionOptions = Providers.Upload.ActionOptions;
 export type CheckFileSizeOptions = Providers.Upload.CheckFileSizeOptions;
@@ -12,7 +12,7 @@ export type UploadTimeFields = {
 };
 export type RelatedEntry = {
         readonly __type: string;
-        readonly id: number | string;
+        readonly id: Data.ID;
         readonly __pivot?: {
         readonly field: string;
     };
