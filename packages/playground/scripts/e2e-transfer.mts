@@ -84,7 +84,7 @@ const routes = (file: Json): string[] => [
 const sourceAuth = await login(source);
 
 // Images (with their formats), so the transfer also restores formats. Noise keeps the PNGs from
-// compressing to almost nothing: Strapi 5.68.0's transfer progress crashes when every file of a
+// compressing to almost nothing: Strapi's transfer progress (strapi/strapi#23479, still in 5.68.0) crashes when every file of a
 // provider other than `local` adds up to under 1 KB (it reads the KB `size` column as bytes).
 const image = (r: number, g: number, b: number): Promise<Buffer> =>
   sharp({

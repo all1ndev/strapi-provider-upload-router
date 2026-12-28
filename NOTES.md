@@ -238,9 +238,12 @@ version that has had the same checks.
   row, so every router row, is read with `strapi.fetch(file.url)`, a plain `fetch`, after
   `getSignedUrl` when the provider `isPrivate()` (`:74-90`). A relative URL, like the local
   provider's `/uploads/<file>`, fails with "Failed to parse URL" and stops the whole transfer.
-  Since 5.68.0 the progress totals (`local-source/estimate-asset-totals.ts:92-97`) add up the
-  `size` column, which is in KB, as bytes, and the CLI's `readableBytes` throws on a total under 1
-  ("Cannot read properties of undefined (reading 'padStart')").
+  The progress totals (`local-source/estimate-asset-totals.ts:92-97`, since
+  [strapi/strapi#23479](https://github.com/strapi/strapi/pull/23479); the same through 5.68.0 and on
+  `develop`) add up the `size` column, which is in KB, as bytes, and the CLI's `readableBytes` throws
+  on a total under 1 ("Cannot read properties of undefined (reading 'padStart')"). Reported as
+  [strapi/strapi#29347](https://github.com/strapi/strapi/issues/29347), fix in
+  [strapi/strapi#29348](https://github.com/strapi/strapi/pull/29348).
 
 **Router consequences:** data-transfer formats find their original by `mainHash` and wait (with a
 timeout) for it to be routed. After a transfer, delete/sign use whatever router metadata came
