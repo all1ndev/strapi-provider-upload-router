@@ -6,13 +6,13 @@
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <g transform="translate(-16 0)">
+  <g transform="translate(-26 0)">
     <g opacity="0.32" fill="none" stroke="#ffffff">
       <path d="M232 256 H 376 M232 256 C 300 256, 290 362, 376 362" stroke-width="26" stroke-linecap="butt"/>
       <circle cx="400" cy="256" r="24" stroke-width="12"/>
       <circle cx="400" cy="362" r="24" stroke-width="12"/>
     </g>
-    <path d="M112 256 H 232 C 300 256, 290 150, 372 150" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M144 256 H 232 C 300 256, 290 150, 372 150" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="400" cy="150" r="34" fill="#ffffff"/>
     <path d="M386 150 l10 10 l18 -20" fill="none" stroke="#4945ff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
