@@ -45,8 +45,8 @@ export function byMime<const TPatterns extends readonly [string, ...string[]]>(
 
 /**
  * Matches files by extension, with or without the dot (`'pdf'` or `'.pdf'`); case doesn't matter.
- * An empty extension, or one with a `.` or `/` inside, is a type error; check a string built at
- * runtime with `Extension()` first.
+ * An empty extension, or one with whitespace, a `.` or a `/` inside, is a type error; check a
+ * string built at runtime with `DotlessExtension()` or `DottedExtension()` first.
  */
 export function byExt<const TExtensions extends readonly [string, ...string[]]>(
   ...extensions: { readonly [K in keyof TExtensions]: CheckExtension<TExtensions[K]> }
@@ -57,7 +57,7 @@ export function byExt<const TExtensions extends readonly [string, ...string[]]>(
     given.map((extension) => {
       if (typeof extension !== 'string') {
         throw routerError(
-          `byExt(): ${describeArgument(extension)} is not an extension such as 'pdf'.`,
+          `byExt(): ${describeArgument(extension)} is not an extension such as 'pdf' or '.pdf'.`,
         );
       }
       return normalizeExtension(extension, (problem) => routerError(`byExt(): ${problem}`));

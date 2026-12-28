@@ -401,6 +401,7 @@ try {
       extTxt: file.ext.toLowerCase() === '.txt',
       checkedMime: file.mime === 'application/pdf',
       checkedExt: file.ext.toLowerCase() === '.txt',
+      checkedDottedExt: file.ext.toLowerCase() === '.txt',
       nameProbe: /^probe-/i.test(file.name),
       large: bytes > 100_000,
       small: bytes < 100_000,

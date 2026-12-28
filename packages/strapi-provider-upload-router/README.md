@@ -351,12 +351,13 @@ plain `string`, for example one read from an environment variable, is a type err
 with the guard of the same name. For a bad value it throws a `BrandError` at the line that reads
 it, whose reason is the helper's message:
 
-| Guard                  | For                                 | Accepts                          |
-| ---------------------- | ----------------------------------- | -------------------------------- |
-| `FolderPattern(value)` | `inFolder()`                        | `'/private'`, `'/private/**'`    |
-| `FolderPath(value)`    | `ensureFolder()` (and `inFolder()`) | `'/private'`, with no wildcard   |
-| `MimePattern(value)`   | `byMime()`                          | `'application/pdf'`, `'image/*'` |
-| `Extension(value)`     | `byExt()`                           | `'pdf'`, `'.pdf'`                |
+| Guard                     | For                                 | Accepts                          |
+| ------------------------- | ----------------------------------- | -------------------------------- |
+| `FolderPattern(value)`    | `inFolder()`                        | `'/private'`, `'/private/**'`    |
+| `FolderPath(value)`       | `ensureFolder()` (and `inFolder()`) | `'/private'`, with no wildcard   |
+| `MimePattern(value)`      | `byMime()`                          | `'application/pdf'`, `'image/*'` |
+| `DotlessExtension(value)` | `byExt()`                           | `'pdf'`                          |
+| `DottedExtension(value)`  | `byExt()`                           | `'.pdf'`                         |
 
 ```ts
 import { FolderPattern, inFolder, MimePattern } from '@all1ndev/strapi-provider-upload-router';
@@ -369,7 +370,7 @@ MimePattern.assert(value); // throws or narrows
 They follow [`@branded-types/guards`](https://github.com/all1ndev/branded-types/tree/main/packages-public/guards#readme):
 `Guard(value)` returns the value as the checked type, `Guard.is(value)` narrows, and
 `Guard.assert(value)` throws or narrows. `Guard(value)` checks a literal at compile time too, so
-`FolderPattern('private')` is a type error like `inFolder('private')`. `byExt()` also takes a `DottedExtension` from `@branded-types/guards`.
+`FolderPattern('private')` is a type error like `inFolder('private')`. The two extension guards are `@branded-types/guards`' own, re-exported so an app needn't depend on it.
 
 Some combinations:
 
@@ -1043,7 +1044,7 @@ providers typed with `Providers.Upload.Factory` fit routes directly. Exports inc
 `RouterProviderOptions`, `Route`, `AnyRoute`, `RouteTest`, `RouteTestContext`, `InFolderOptions`, `UploadProviderModule`, `ProviderOptionsOf`,
 `ProviderFile`, `RouterFile` and `RouterMetadata`. The checked strings of
 [Patterns checked by the type checker](#patterns-checked-by-the-type-checker) are `FolderPattern`,
-`FolderPath`, `MimePattern` and `Extension`, and `CheckFolderPattern<P>` and its siblings give the
+`FolderPath` and `MimePattern` (plus `DotlessExtension` and `DottedExtension` from `@branded-types/guards`), and `CheckFolderPattern<P>` and its siblings give the
 type error for a value `P`, or `P` if it is valid.
 
 The types need **TypeScript 5.9 or newer**, the TypeScript Strapi 5 builds with. Older versions

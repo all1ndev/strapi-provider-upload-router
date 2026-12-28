@@ -1,4 +1,4 @@
-import type { Brand, DottedExtension } from '@branded-types/builtins';
+import type { Brand, DotlessExtension, DottedExtension } from '@branded-types/builtins';
 import { guard } from '@branded-types/guards';
 
 import { describeError } from './errors.ts';
@@ -8,9 +8,6 @@ type Checked<TTag extends string> = Brand<string, TTag>;
 
 /** A MIME pattern `byMime()` accepts, such as `'application/pdf'` or `'image/*'`. */
 export type MimePattern = Checked<'MimePattern'>;
-
-/** A file extension `byExt()` accepts, such as `'pdf'` or `'.pdf'`. */
-export type Extension = Checked<'Extension'>;
 
 /** A folder pattern `inFolder()` accepts, such as `'/private'` or `'/private/**'`. */
 export type FolderPattern = Checked<'FolderPattern'>;
@@ -67,26 +64,29 @@ export type CheckMimePattern<P> = P extends MimePattern
 
 type WithoutDot<S extends string> = S extends `.${infer Rest}` ? Rest : S;
 
+/** `DotlessExtension`'s or `DottedExtension`'s rule, without whitespace: `pdf` or `.pdf`. */
 type ExtensionIsValid<P extends string> =
-  WithoutDot<Trim<P>> extends infer TName extends string
+  WithoutDot<P> extends infer TName extends string
     ? TName extends '' | `${string}.${string}` | `${string}/${string}`
       ? false
-      : true
+      : HasWhitespace<TName> extends true
+        ? false
+        : true
     : false;
 
 /** The problem `byExt()` reports for an extension, or `never`. */
 type ExtensionProblem<P extends string> =
-  ExtensionIsValid<P> extends true ? never : `"${P}" is not an extension such as 'pdf'.`;
+  ExtensionIsValid<P> extends true ? never : `"${P}" is not an extension such as 'pdf' or '.pdf'.`;
 
 /**
  * `P` if `byExt()` accepts it, otherwise the error `byExt()` would throw. A plain `string` has to
- * be checked first, with `Extension()` or `@branded-types/guards`' `DottedExtension()`.
+ * be checked first, with `DotlessExtension()` or `DottedExtension()`.
  */
-export type CheckExtension<P> = P extends Extension | DottedExtension
+export type CheckExtension<P> = P extends DotlessExtension | DottedExtension
   ? P
   : P extends string
     ? string extends P
-      ? NeedsGuard<'byExt()', 'Extension'>
+      ? `byExt(): a string built at runtime has to be checked first, with DotlessExtension(value) or DottedExtension(value).`
       : [ExtensionProblem<P>] extends [never]
         ? P
         : `byExt(): ${ExtensionProblem<P>}`
@@ -226,13 +226,15 @@ export function normalizeMimePattern(pattern: string, fail: ProblemError): strin
   return normalized;
 }
 
-/** `byExt()`'s check: the extension as `file.ext` has it (`'.pdf'`), or the error `fail` makes. */
+/**
+ * `byExt()`'s check: what `DotlessExtension` or `DottedExtension` accepts, without whitespace.
+ * Returns the extension as `file.ext` has it, lowercased (`'.pdf'`), or the error `fail` makes.
+ */
 export function normalizeExtension(extension: string, fail: ProblemError): string {
-  const normalized = extension.trim().toLowerCase().replace(/^\./, '');
-  if (normalized === '' || normalized.includes('.') || normalized.includes('/')) {
-    throw fail(`${JSON.stringify(extension)} is not an extension such as 'pdf'.`);
+  if (!/^\.?[^./\s]+$/.test(extension)) {
+    throw fail(`${JSON.stringify(extension)} is not an extension such as 'pdf' or '.pdf'.`);
   }
-  return `.${normalized}`;
+  return `.${extension.replace(/^\./, '').toLowerCase()}`;
 }
 
 /** Which files under the named folder match: the folder, its direct subfolders, or everything. */
@@ -320,7 +322,6 @@ export function parseFolderPath(path: string, fail: ProblemError): readonly stri
 /** Each guard's check, as the problem it reports for a literal `P`, or `never`. */
 type GuardProblems<P extends string> = {
   readonly MimePattern: MimeProblem<P>;
-  readonly Extension: ExtensionProblem<P>;
   readonly FolderPattern: FolderPatternProblem<P>;
   readonly FolderPath: FolderPathProblem<P>;
 };
@@ -375,15 +376,6 @@ function checkedGuard<TName extends keyof GuardProblems<string>, T extends strin
 export const MimePattern: PatternGuard<'MimePattern', MimePattern> = checkedGuard(
   'MimePattern',
   normalizeMimePattern,
-);
-
-/**
- * Checks a file extension built at runtime, for `byExt()`: `byExt(Extension(config.ext))`.
- * `Extension.is(value)` and `Extension.assert(value)` narrow instead.
- */
-export const Extension: PatternGuard<'Extension', Extension> = checkedGuard(
-  'Extension',
-  normalizeExtension,
 );
 
 /**

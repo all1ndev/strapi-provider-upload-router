@@ -1,7 +1,6 @@
-import type { Brand, DottedExtension } from '@branded-types/builtins';
+import type { Brand, DotlessExtension, DottedExtension } from '@branded-types/builtins';
 type Checked<TTag extends string> = Brand<string, TTag>;
 export type MimePattern = Checked<'MimePattern'>;
-export type Extension = Checked<'Extension'>;
 export type FolderPattern = Checked<'FolderPattern'>;
 export type FolderPath = Checked<'FolderPath' | 'FolderPattern'>;
 type Whitespace = ' ' | '\t' | '\n' | '\r' | '\f' | '\v';
@@ -15,9 +14,9 @@ type MimeIsValid<P extends string> = Trim<P> extends `${infer TType}/${infer TSu
 type MimeProblem<P extends string> = MimeIsValid<P> extends true ? never : `"${P}" is not a MIME type such as 'application/pdf' or 'image/*'.`;
 export type CheckMimePattern<P> = P extends MimePattern ? P : P extends string ? string extends P ? NeedsGuard<'byMime()', 'MimePattern'> : [MimeProblem<P>] extends [never] ? P : `byMime(): ${MimeProblem<P>}` : never;
 type WithoutDot<S extends string> = S extends `.${infer Rest}` ? Rest : S;
-type ExtensionIsValid<P extends string> = WithoutDot<Trim<P>> extends infer TName extends string ? TName extends '' | `${string}.${string}` | `${string}/${string}` ? false : true : false;
-type ExtensionProblem<P extends string> = ExtensionIsValid<P> extends true ? never : `"${P}" is not an extension such as 'pdf'.`;
-export type CheckExtension<P> = P extends Extension | DottedExtension ? P : P extends string ? string extends P ? NeedsGuard<'byExt()', 'Extension'> : [ExtensionProblem<P>] extends [never] ? P : `byExt(): ${ExtensionProblem<P>}` : never;
+type ExtensionIsValid<P extends string> = WithoutDot<P> extends infer TName extends string ? TName extends '' | `${string}.${string}` | `${string}/${string}` ? false : HasWhitespace<TName> extends true ? false : true : false;
+type ExtensionProblem<P extends string> = ExtensionIsValid<P> extends true ? never : `"${P}" is not an extension such as 'pdf' or '.pdf'.`;
+export type CheckExtension<P> = P extends DotlessExtension | DottedExtension ? P : P extends string ? string extends P ? `byExt(): a string built at runtime has to be checked first, with DotlessExtension(value) or DottedExtension(value).` : [ExtensionProblem<P>] extends [never] ? P : `byExt(): ${ExtensionProblem<P>}` : never;
 type Split<S extends string> = S extends `${infer THead}/${infer TRest}` ? [THead, ...Split<TRest>] : [S];
 type Join<T extends readonly string[]> = T extends readonly [
     infer THead extends string,
@@ -53,7 +52,6 @@ export declare function parseFolderPattern(pattern: string, fail: ProblemError):
 export declare function parseFolderPath(path: string, fail: ProblemError): readonly string[];
 type GuardProblems<P extends string> = {
     readonly MimePattern: MimeProblem<P>;
-    readonly Extension: ExtensionProblem<P>;
     readonly FolderPattern: FolderPatternProblem<P>;
     readonly FolderPath: FolderPathProblem<P>;
 };
@@ -64,7 +62,6 @@ export type PatternGuard<TName extends keyof GuardProblems<string>, T extends st
     assert(value: unknown): asserts value is T;
 };
 export declare const MimePattern: PatternGuard<'MimePattern', MimePattern>;
-export declare const Extension: PatternGuard<'Extension', Extension>;
 export declare const FolderPattern: PatternGuard<'FolderPattern', FolderPattern>;
 export declare const FolderPath: PatternGuard<'FolderPath', FolderPath>;
 export {};

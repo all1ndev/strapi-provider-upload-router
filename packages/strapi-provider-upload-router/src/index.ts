@@ -41,13 +41,13 @@ export {
   type CheckFolderPath,
   type CheckFolderPattern,
   type CheckMimePattern,
-  Extension,
   FolderPath,
   FolderPattern,
   type GuardArgument,
   MimePattern,
   type PatternGuard,
 } from './patterns.ts';
+export { DotlessExtension, DottedExtension } from '@branded-types/guards';
 export type {
   AdminUploader,
   AdminUser,

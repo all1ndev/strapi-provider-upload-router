@@ -8,7 +8,7 @@ import {
   byName,
   byRole,
   byUploader,
-  type Extension,
+  type DotlessExtension,
   type FolderPattern,
   forRelation,
   fromAdmin,
@@ -387,13 +387,13 @@ describe('byExt', () => {
   });
 
   test('rejects missing or malformed extensions', () => {
-    expect(() => byExt(...pretend<[Extension]>([]))).toThrow(/at least one/);
-    expect(() => byExt(pretend<Extension>('.'))).toThrow(/not an extension/);
-    expect(() => byExt(pretend<Extension>('tar.gz'))).toThrow(
-      `Upload router: byExt(): "tar.gz" is not an extension such as 'pdf'.`,
+    expect(() => byExt(...pretend<[DotlessExtension]>([]))).toThrow(/at least one/);
+    expect(() => byExt(pretend<DotlessExtension>('.'))).toThrow(/not an extension/);
+    expect(() => byExt(pretend<DotlessExtension>('tar.gz'))).toThrow(
+      `Upload router: byExt(): "tar.gz" is not an extension such as 'pdf' or '.pdf'.`,
     );
-    expect(() => byExt(pretend<Extension>(' '))).toThrow(/not an extension/);
-    expect(() => byExt(pretend<Extension>(7))).toThrow(/7 is not an extension/);
+    expect(() => byExt(pretend<DotlessExtension>(' '))).toThrow(/not an extension/);
+    expect(() => byExt(pretend<DotlessExtension>(7))).toThrow(/7 is not an extension/);
   });
 });
 

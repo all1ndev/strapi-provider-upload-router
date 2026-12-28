@@ -184,11 +184,11 @@ settings:
 catalogs:
   default:
     '@branded-types/builtins':
-      specifier: 0.10.1
-      version: 0.10.1
+      specifier: 0.10.2
+      version: 0.10.2
     '@branded-types/guards':
-      specifier: 0.1.7
-      version: 0.1.7
+      specifier: 0.1.8
+      version: 0.1.8
     '@branded-types/lib':
       specifier: 7.1.31
       version: 7.1.31
@@ -278,10 +278,10 @@ importers:
     devDependencies:
       '@branded-types/builtins':
         specifier: 'catalog:'
-        version: 0.10.1
+        version: 0.10.2
       '@branded-types/guards':
         specifier: 'catalog:'
-        version: 0.1.7
+        version: 0.1.8
       '@branded-types/lib':
         specifier: 'catalog:'
         version: 7.1.31
@@ -412,10 +412,10 @@ importers:
     dependencies:
       '@branded-types/builtins':
         specifier: 'catalog:'
-        version: 0.10.1
+        version: 0.10.2
       '@branded-types/guards':
         specifier: 'catalog:'
-        version: 0.1.7
+        version: 0.1.8
     devDependencies:
       '@strapi/database':
         specifier: 'catalog:'
@@ -706,12 +706,12 @@ packages:
   '@borewit/text-codec@0.2.3':
     resolution: {integrity: sha512-49CycTz1aAZmvFcwkeFyhud1HUmRIB5Tabf7ALV+VA4Iu85MTfz2cUwzPagMFAdVBvrWdkCxG67I30tUwwpKsw==}
 
-  '@branded-types/builtins@0.10.1':
-    resolution: {integrity: sha512-v8hvUQiLdyUpd6xf3tSTOe8b+enu77uuFlyAab4m7tYW59Hxd/lApkiRVDw8puq4yL14xgTtnKB2see1N7qAmA==}
+  '@branded-types/builtins@0.10.2':
+    resolution: {integrity: sha512-2JKMCShFvKi3BtdqOIiz4q49SemCHIr06xQwG6V4+aTT3TMnkQG1DXNk1+KpOJrAkd7CgNXaLIA3u7Y+jO1U4A==}
     engines: {typescript: '>=7.1.2'}
 
-  '@branded-types/guards@0.1.7':
-    resolution: {integrity: sha512-OJzPl89mGTYb8zlZOKmjO9xNOPIdpERFJg35ETK3xfFBMeETQ8ZwOzp30Z6mCm9yHRvx80M+vEF/iMQg1iM+Mg==}
+  '@branded-types/guards@0.1.8':
+    resolution: {integrity: sha512-Dumc9tUm8/zRHEqMNcVQq8IrkPYKlOzHdcObOFz0rrxLolqwS31XipALIoIiLdIZv39+E3bXPoXT0+TEaAgA8g==}
     engines: {typescript: '>=7.1.2'}
 
   '@branded-types/lib-dom@7.1.31':
@@ -8447,71 +8447,71 @@ snapshots:
 
   '@borewit/text-codec@0.2.3': {}
 
-  '@branded-types/builtins@0.10.1': {}
+  '@branded-types/builtins@0.10.2': {}
 
-  '@branded-types/guards@0.1.7':
+  '@branded-types/guards@0.1.8':
     dependencies:
-      '@branded-types/builtins': 0.10.1
+      '@branded-types/builtins': 0.10.2
 
   '@branded-types/lib-dom@7.1.31':
     dependencies:
-      '@branded-types/builtins': 0.10.1
+      '@branded-types/builtins': 0.10.2
 
   '@branded-types/lib-es2015@7.1.31':
     dependencies:
-      '@branded-types/builtins': 0.10.1
+      '@branded-types/builtins': 0.10.2
 
   '@branded-types/lib-es2016@7.1.31':
     dependencies:
-      '@branded-types/builtins': 0.10.1
+      '@branded-types/builtins': 0.10.2
 
   '@branded-types/lib-es2017@7.1.31':
     dependencies:
-      '@branded-types/builtins': 0.10.1
+      '@branded-types/builtins': 0.10.2
 
   '@branded-types/lib-es2018@7.1.31':
     dependencies:
-      '@branded-types/builtins': 0.10.1
+      '@branded-types/builtins': 0.10.2
 
   '@branded-types/lib-es2020@7.1.31':
     dependencies:
-      '@branded-types/builtins': 0.10.1
+      '@branded-types/builtins': 0.10.2
 
   '@branded-types/lib-es2021@7.1.31':
     dependencies:
-      '@branded-types/builtins': 0.10.1
+      '@branded-types/builtins': 0.10.2
 
   '@branded-types/lib-es2022@7.1.31':
     dependencies:
-      '@branded-types/builtins': 0.10.1
+      '@branded-types/builtins': 0.10.2
 
   '@branded-types/lib-es2023@7.1.31':
     dependencies:
-      '@branded-types/builtins': 0.10.1
+      '@branded-types/builtins': 0.10.2
 
   '@branded-types/lib-es2024@7.1.31':
     dependencies:
-      '@branded-types/builtins': 0.10.1
+      '@branded-types/builtins': 0.10.2
 
   '@branded-types/lib-es2025@7.1.31':
     dependencies:
-      '@branded-types/builtins': 0.10.1
+      '@branded-types/builtins': 0.10.2
 
   '@branded-types/lib-es2026@7.1.31':
     dependencies:
-      '@branded-types/builtins': 0.10.1
+      '@branded-types/builtins': 0.10.2
 
   '@branded-types/lib-es5@7.1.31':
     dependencies:
-      '@branded-types/builtins': 0.10.1
+      '@branded-types/builtins': 0.10.2
 
   '@branded-types/lib-esnext@7.1.31':
     dependencies:
-      '@branded-types/builtins': 0.10.1
+      '@branded-types/builtins': 0.10.2
 
   '@branded-types/lib-webworker@7.1.31':
     dependencies:
-      '@branded-types/builtins': 0.10.1
+      '@branded-types/builtins': 0.10.2
 
   '@branded-types/lib@7.1.31':
     dependencies:
@@ -8533,7 +8533,7 @@ snapshots:
 
   '@branded-types/node@26.6.37':
     dependencies:
-      '@branded-types/builtins': 0.10.1
+      '@branded-types/builtins': 0.10.2
       undici-types: 8.9.0
 
   '@cacheable/memory@2.2.0':

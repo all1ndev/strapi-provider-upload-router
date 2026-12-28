@@ -1,5 +1,5 @@
 import type { Core } from '@strapi/types';
-import { BrandError, DottedExtension } from '@branded-types/guards';
+import { BrandError } from '@branded-types/guards';
 import { describe, expect, expectTypeOf, test } from 'vitest';
 
 import {
@@ -11,8 +11,9 @@ import {
   type CheckFolderPath,
   type CheckFolderPattern,
   type CheckMimePattern,
+  DotlessExtension,
+  DottedExtension,
   ensureFolder,
-  Extension,
   FolderPath,
   FolderPattern,
   type GuardArgument,
@@ -56,7 +57,7 @@ const folderPathCases = <const T extends Record<string, string>>(
 const mimeCases = <const T extends Record<string, string>>(cases: Cases<T, MimeCases<T>>): T =>
   cases;
 const guardCases = <
-  TName extends 'MimePattern' | 'Extension' | 'FolderPattern' | 'FolderPath',
+  TName extends 'MimePattern' | 'FolderPattern' | 'FolderPath',
   const T extends Record<string, string>,
 >(
   _name: TName,
@@ -147,8 +148,9 @@ describe('byMime() and byExt() patterns', () => {
       byMime('image/*', 'application/pdf', ' Text/Plain '),
     ).returns.not.toBeNever();
     expectTypeOf(() => byMime(MimePattern(asPlainString('image/png')))).returns.not.toBeNever();
-    expectTypeOf(() => byExt('pdf', '.DOCX', ' png ')).returns.not.toBeNever();
-    expectTypeOf(() => byExt(Extension(asPlainString('pdf')))).returns.not.toBeNever();
+    expectTypeOf(() => byExt('pdf', '.DOCX')).returns.not.toBeNever();
+    expectTypeOf(() => byExt(DotlessExtension(asPlainString('pdf')))).returns.not.toBeNever();
+    expectTypeOf(() => byExt(DottedExtension(asPlainString('.pdf')))).returns.not.toBeNever();
   });
 
   test('each invalid literal is a type error with the runtime message', () => {
@@ -163,14 +165,15 @@ describe('byMime() and byExt() patterns', () => {
       rejects((value) => byMime(pretend<MimePattern>(value)), pattern, message);
     }
     const extensions = extensionCases({
-      '': `byExt(): "" is not an extension such as 'pdf'.`,
-      ' ': `byExt(): " " is not an extension such as 'pdf'.`,
-      '.': `byExt(): "." is not an extension such as 'pdf'.`,
-      'tar.gz': `byExt(): "tar.gz" is not an extension such as 'pdf'.`,
-      'a/b': `byExt(): "a/b" is not an extension such as 'pdf'.`,
+      '': `byExt(): "" is not an extension such as 'pdf' or '.pdf'.`,
+      ' ': `byExt(): " " is not an extension such as 'pdf' or '.pdf'.`,
+      ' png ': `byExt(): " png " is not an extension such as 'pdf' or '.pdf'.`,
+      '.': `byExt(): "." is not an extension such as 'pdf' or '.pdf'.`,
+      'tar.gz': `byExt(): "tar.gz" is not an extension such as 'pdf' or '.pdf'.`,
+      'a/b': `byExt(): "a/b" is not an extension such as 'pdf' or '.pdf'.`,
     });
     for (const [extension, message] of Object.entries(extensions)) {
-      rejects((value) => byExt(pretend<Extension>(value)), extension, message);
+      rejects((value) => byExt(pretend<DotlessExtension>(value)), extension, message);
     }
   });
 
@@ -182,14 +185,13 @@ describe('byMime() and byExt() patterns', () => {
     >().toEqualTypeOf<'byMime(): a string built at runtime has to be checked first, with MimePattern(value).'>();
     expectTypeOf<
       CheckExtension<string>
-    >().toEqualTypeOf<'byExt(): a string built at runtime has to be checked first, with Extension(value).'>();
+    >().toEqualTypeOf<'byExt(): a string built at runtime has to be checked first, with DotlessExtension(value) or DottedExtension(value).'>();
   });
 });
 
 describe('the guards', () => {
   test('Guard(value) returns the value, or throws the helper’s message', () => {
     expect(MimePattern('image/*')).toBe('image/*');
-    expect(Extension('.pdf')).toBe('.pdf');
     expect(FolderPattern('/private/**')).toBe('/private/**');
     expect(FolderPath('/private')).toBe('/private');
     // A plain string type-checks and is checked when the guard runs.
@@ -199,8 +201,8 @@ describe('the guards', () => {
     expect(thrown(() => FolderPath(asPlainString('/private/**')))).toMatch(
       /^Expected FolderPath, received "\/private\/\*\*": name the folder itself/,
     );
-    expect(thrown(() => Extension(pretend<string>(7)))).toBe(
-      'Expected Extension, received 7: not a string',
+    expect(thrown(() => FolderPath(pretend<string>(7)))).toBe(
+      'Expected FolderPath, received 7: not a string',
     );
   });
 
@@ -208,9 +210,6 @@ describe('the guards', () => {
     const cases = {
       MimePattern: guardCases('MimePattern', {
         pdf: `Expected MimePattern, received "pdf": "pdf" is not a MIME type such as 'application/pdf' or 'image/*'.`,
-      }),
-      Extension: guardCases('Extension', {
-        'tar.gz': `Expected Extension, received "tar.gz": "tar.gz" is not an extension such as 'pdf'.`,
       }),
       FolderPattern: guardCases('FolderPattern', {
         private: `Expected FolderPattern, received "private": start the path with "/" (the top of the Media Library): inFolder('/private').`,
@@ -220,7 +219,7 @@ describe('the guards', () => {
         '/private/*': `Expected FolderPath, received "/private/*": name the folder itself, without "*" or "**": those are inFolder() wildcards, and inFolder() can't target a folder whose name contains "*".`,
       }),
     };
-    const guards = { MimePattern, Extension, FolderPattern, FolderPath };
+    const guards = { MimePattern, FolderPattern, FolderPath };
     for (const [name, table] of Object.entries(cases)) {
       for (const [value, message] of Object.entries(table)) {
         rejects((v) => guards[name as keyof typeof guards](asPlainString(v)), value, message);
@@ -243,8 +242,9 @@ describe('the guards', () => {
     });
   });
 
-  test('byExt() also takes a DottedExtension from @branded-types/guards', () => {
-    expectTypeOf(() => byExt(DottedExtension(asPlainString('.pdf')))).returns.not.toBeNever();
+  test('the extension guards are @branded-types/guards’ own', () => {
+    expect(DotlessExtension('pdf')).toBe('pdf');
+    expect(DottedExtension.is('pdf')).toBe(false);
   });
 
   test('a guard takes a value it already checked', () => {
@@ -262,19 +262,18 @@ describe('the guards', () => {
     expect(FolderPath.is('/private/*')).toBe(false);
     expect(FolderPattern.is('/private/*')).toBe(true);
     expect(MimePattern.is(null)).toBe(false);
-    expect(Extension.is('tar.gz')).toBe(false);
     const mime: string = asPlainString('image/png');
     MimePattern.assert(mime);
     expectTypeOf(mime).toEqualTypeOf<MimePattern>();
     expect(() => {
-      Extension.assert('');
-    }).toThrow(/not an extension/);
+      FolderPattern.assert('');
+    }).toThrow(/name a folder/);
   });
 
   test('a FolderPath is a FolderPattern, not the other way round', () => {
     expectTypeOf<FolderPath>().toExtend<FolderPattern>();
     expectTypeOf<FolderPattern>().not.toExtend<FolderPath>();
-    expectTypeOf<MimePattern>().not.toExtend<Extension>();
+    expectTypeOf<MimePattern>().not.toExtend<FolderPattern>();
   });
 });
 
