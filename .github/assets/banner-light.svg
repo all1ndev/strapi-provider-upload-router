@@ -28,7 +28,7 @@
     <text x="72" y="104" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="3" fill="#4945ff">STRAPI 5 UPLOAD PROVIDER</text>
     <svg x="72" y="119" width="64" height="64" viewBox="0 0 512 512" aria-hidden="true">
       <rect width="512" height="512" rx="112" fill="url(#router)"/>
-      <g transform="translate(-42 0)">
+      <g transform="translate(-56 18)">
         <g opacity="0.32" fill="none" stroke="#ffffff">
           <path d="M232 256 H 376 M232 256 C 300 256, 290 362, 376 362" stroke-width="26" stroke-linecap="butt"/>
           <circle cx="400" cy="256" r="24" stroke-width="12"/>
