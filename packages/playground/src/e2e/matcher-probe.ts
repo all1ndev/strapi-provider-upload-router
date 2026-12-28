@@ -15,6 +15,8 @@ import {
   imageLargerThan,
   inFolder,
   inUserFolder,
+  isAdminUploader,
+  isUsersPermissionsUploader,
   largerThan,
   not,
   or,
@@ -61,6 +63,14 @@ const probes: Readonly<Record<string, RouteTest>> = {
   apiToken: byUploader(({ strategy }) => strategy === 'content-api-token'),
   endUser: byUploader(
     ({ strategy, user }) => strategy === 'users-permissions' && user !== undefined,
+  ),
+  // The guards narrow user to the generated user types: the roles Strapi loads for the request.
+  adminUser: byUploader(
+    (uploader) => isAdminUploader(uploader) && (uploader.user.roles?.length ?? 0) > 0,
+  ),
+  usersPermissionsUser: byUploader(
+    (uploader) =>
+      isUsersPermissionsUploader(uploader) && uploader.user.role?.type === 'authenticated',
   ),
   bigImage: and(byMime('image/*'), largerThan(100_000)),
   pdfOrTree: or(byExt('pdf'), inFolder('/e2e-matchers/**')),

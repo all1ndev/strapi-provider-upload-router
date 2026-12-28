@@ -413,6 +413,8 @@ try {
       authenticated: via === 'user',
       apiToken: via === 'token',
       endUser: via === 'user',
+      adminUser: via === 'admin',
+      usersPermissionsUser: via === 'user',
       bigImage: image && bytes > 100_000,
       pdfOrTree: extPdf || inTree,
       notAdmin: via !== 'admin',
