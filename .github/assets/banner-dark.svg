@@ -30,13 +30,13 @@
       <rect width="512" height="512" rx="112" fill="url(#router)"/>
       <g transform="translate(-56 18)">
         <g opacity="0.32" fill="none" stroke="#ffffff">
-          <path d="M232 256 H 376 M232 256 C 300 256, 290 362, 376 362" stroke-width="26" stroke-linecap="butt"/>
-          <circle cx="400" cy="256" r="24" stroke-width="12"/>
-          <circle cx="400" cy="362" r="24" stroke-width="12"/>
+          <path d="M232 256 H 374 M232 256 C 300 256, 290 362, 374 362" stroke-width="38" stroke-linecap="butt"/>
+          <circle cx="400" cy="256" r="26" stroke-width="16"/>
+          <circle cx="400" cy="362" r="26" stroke-width="16"/>
         </g>
-        <path d="M176 256 H 232 C 300 256, 290 150, 372 150" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="400" cy="150" r="34" fill="#ffffff"/>
-        <path d="M386 150 l10 10 l18 -20" fill="none" stroke="#4945ff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M176 256 H 232 C 300 256, 290 150, 372 150" fill="none" stroke="#ffffff" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="400" cy="150" r="40" fill="#ffffff"/>
+        <path d="M384 150 l11 11 l20 -22" fill="none" stroke="#4945ff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
       </g>
     </svg>
     <text x="154" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="68" font-weight="800" letter-spacing="-1.5" fill="#f0f2f8">Upload Router</text>
