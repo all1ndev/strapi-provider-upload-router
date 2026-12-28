@@ -21,7 +21,9 @@
     "clean": "rm -rf .cache coverage packages/*/dist",
     "check:quick": "pnpm format:check && pnpm typecheck && pnpm lint:nocache && pnpm test:coverage && pnpm consistency",
     "check": "pnpm check:quick && pnpm pack:check",
-    "check:ci": "pnpm check && pnpm --filter playground build",
+    "check:ci": "pnpm check && pnpm types:check && pnpm --filter playground build",
+    "types:generate": "pnpm --filter playground strapi ts:generate-types",
+    "types:check": "node scripts/playground-types.ts",
     "e2e": "node scripts/e2e.ts",
     "strapi:canary": "node scripts/strapi-canary.ts",
     "prepare": "husky"

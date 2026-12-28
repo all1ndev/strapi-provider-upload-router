@@ -17,7 +17,7 @@ if (compareVersions(latest, verified) > 0) {
       'To verify it:',
       `  1. Set the @strapi/* catalog entries (and the @strapi/core extension peers) in pnpm-workspace.yaml to ${latest}; pnpm install.`,
       '  2. Compare packages/core/upload/server between the two tags and update NOTES.md ("Strapi internals", "Upstream changes").',
-      '  3. pnpm check && pnpm e2e',
+      '  3. pnpm types:generate (commit any change to packages/playground/types), then pnpm check && pnpm e2e',
       `  4. Add '${latest}' to scripts/strapi-versions.ts and to the README's requirements.`,
     ].join('\n'),
   );

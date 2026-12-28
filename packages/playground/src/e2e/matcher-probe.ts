@@ -1,5 +1,7 @@
 import { appendFileSync } from 'node:fs';
 
+import type { UID } from '@strapi/types';
+
 import {
   and,
   byExt,
@@ -49,7 +51,8 @@ const probes: Readonly<Record<string, RouteTest>> = {
   relation: forRelation('api::e2e-entry.e2e-entry'),
   relationAttachment: forRelation('api::e2e-entry.e2e-entry', 'attachment'),
   relationGallery: forRelation('api::e2e-entry.e2e-entry', 'gallery'),
-  relationOther: forRelation('api::other.other'),
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a content type the app doesn't have, on purpose: never matches
+  relationOther: forRelation('api::other.other' as UID.ContentType),
   admin: fromAdmin(),
   contentApi: fromContentApi(),
   superAdmin: byRole({ admin: ['strapi-super-admin'] }),

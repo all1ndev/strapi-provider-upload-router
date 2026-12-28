@@ -5,7 +5,7 @@
     "noEmit": true,
     "tsBuildInfoFile": "../../.cache/tsc/playground.test.tsbuildinfo"
   },
-  "include": ["tests/**/*.ts", "src/**/*.ts", "vitest.config.ts"],
+  "include": ["tests/**/*.ts", "src/**/*.ts", "vitest.config.ts", "types/generated/**/*.d.ts"],
   "exclude": ["node_modules/", "src/admin/", "src/plugins/**"],
   // Build the router's dist/*.d.ts before checking the tests, which import it.
   "references": [{ "path": "../../packages/strapi-provider-upload-router" }]
