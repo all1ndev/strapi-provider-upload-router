@@ -88,7 +88,7 @@ catalog:
   '@types/node': 'npm:@branded-types/node@26.6.37'
   '@branded-types/builtins': 0.10.3
   '@branded-types/lib': 7.1.31
-  '@branded-types/guards': 0.1.9
+  '@branded-types/guards': 0.1.10
   '@vitest/coverage-v8': 5.1.2
   prettier: 3.10.2
   '@commitlint/cli': 21.3.0

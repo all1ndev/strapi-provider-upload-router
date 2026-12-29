@@ -1,4 +1,5 @@
 import type { Brand, DotlessExtension, DottedExtension, MimeEssence, MimeRange } from '@branded-types/builtins';
+import { type DotlessExtensionProblem, type DottedExtensionProblem, type LiteralArgument, type MimeEssenceProblem, type MimeRangeProblem } from '@branded-types/guards';
 type Checked<TTag extends string> = Brand<string, TTag>;
 export type FolderPattern = Checked<'FolderPattern'>;
 export type FolderPath = Checked<'FolderPath' | 'FolderPattern'>;
@@ -9,15 +10,9 @@ type Trim<S extends string> = TrimStart<TrimEnd<S>>;
 type HasWhitespace<S extends string> = S extends `${string}${Whitespace}${string}` ? true : false;
 type HasWildcard<S extends string> = S extends `${string}*${string}` ? true : false;
 type NeedsGuard<TCall extends string, TGuard extends string> = `${TCall}: a string built at runtime has to be checked first, with ${TGuard}(value).`;
-type LowercaseTokenChar = '!' | '#' | '$' | '%' | '&' | "'" | '*' | '+' | '.' | '^' | '_' | '`' | '|' | '~' | '-' | '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l' | 'm' | 'n' | 'o' | 'p' | 'q' | 'r' | 's' | 't' | 'u' | 'v' | 'w' | 'x' | 'y' | 'z';
-type IsLowercaseToken<S extends string> = S extends '' ? false : S extends `${infer TChar}${infer TRest}` ? TChar extends LowercaseTokenChar ? TRest extends '' ? true : IsLowercaseToken<TRest> : false : true;
-type MimeIsValid<P extends string> = P extends `${infer TType}/${infer TSubtype}` ? IsLowercaseToken<TType> extends true ? IsLowercaseToken<TSubtype> : false : false;
-type MimeProblem<P extends string> = MimeIsValid<P> extends true ? never : `"${P}" is not a lowercase MIME type such as 'application/pdf', or a range such as 'image/*'.`;
-export type CheckMime<P> = P extends MimeRange | MimeEssence ? P : P extends string ? string extends P ? `byMime(): a string built at runtime has to be checked first, with MimeRange(value) or MimeEssence(value).` : [MimeProblem<P>] extends [never] ? P : `byMime(): ${MimeProblem<P>}` : never;
-type WithoutDot<S extends string> = S extends `.${infer Rest}` ? Rest : S;
-type ExtensionIsValid<P extends string> = WithoutDot<P> extends infer TName extends string ? TName extends '' | `${string}.${string}` | `${string}/${string}` ? false : HasWhitespace<TName> extends true ? false : true : false;
-type ExtensionProblem<P extends string> = ExtensionIsValid<P> extends true ? never : `"${P}" is not an extension such as 'pdf' or '.pdf'.`;
-export type CheckExtension<P> = P extends DotlessExtension | DottedExtension ? P : P extends string ? string extends P ? `byExt(): a string built at runtime has to be checked first, with DotlessExtension(value) or DottedExtension(value).` : [ExtensionProblem<P>] extends [never] ? P : `byExt(): ${ExtensionProblem<P>}` : never;
+export type CheckMime<P> = P extends MimeRange | MimeEssence ? P : P extends string ? string extends P ? `byMime(): a string built at runtime has to be checked first, with MimeRange(value) or MimeEssence(value).` : [MimeRangeProblem<P>] extends [never] ? P : [MimeEssenceProblem<P>] extends [never] ? P : `byMime(): "${P}" is not a lowercase MIME type such as 'application/pdf', or a range such as 'image/*'.` : never;
+type ExtensionIsValid<P extends string> = HasWhitespace<P> extends true ? false : [DotlessExtensionProblem<P>] extends [never] ? true : [DottedExtensionProblem<P>] extends [never] ? true : false;
+export type CheckExtension<P> = P extends DotlessExtension | DottedExtension ? P : P extends string ? string extends P ? `byExt(): a string built at runtime has to be checked first, with DotlessExtension(value) or DottedExtension(value).` : ExtensionIsValid<P> extends true ? P : `byExt(): "${P}" is not an extension such as 'pdf' or '.pdf'.` : never;
 type Split<S extends string> = S extends `${infer THead}/${infer TRest}` ? [THead, ...Split<TRest>] : [S];
 type Join<T extends readonly string[]> = T extends readonly [
     infer THead extends string,
@@ -50,16 +45,16 @@ export type ParsedFolderPattern = {
 };
 export declare function parseFolderPattern(pattern: string, fail: ProblemError): ParsedFolderPattern;
 export declare function parseFolderPath(path: string, fail: ProblemError): readonly string[];
-type GuardProblems<P extends string> = {
-    readonly FolderPattern: FolderPatternProblem<P>;
-    readonly FolderPath: FolderPathProblem<P>;
+export type FolderPatternGuard = {
+    <const V extends string>(value: LiteralArgument<'FolderPattern', FolderPattern, V, FolderPatternProblem<V>>): FolderPattern;
+    is(value: unknown): value is FolderPattern;
+    assert(value: unknown): asserts value is FolderPattern;
 };
-export type GuardArgument<TName extends keyof GuardProblems<string>, T, P> = P extends T ? P : P extends string ? string extends P ? P : [GuardProblems<P>[TName]] extends [never] ? P : `Expected ${TName}, received "${P}": ${GuardProblems<P>[TName]}` : never;
-export type PatternGuard<TName extends keyof GuardProblems<string>, T extends string> = {
-    <const P extends string>(value: GuardArgument<TName, T, P>): T;
-    is(value: unknown): value is T;
-    assert(value: unknown): asserts value is T;
+export type FolderPathGuard = {
+    <const V extends string>(value: LiteralArgument<'FolderPath', FolderPath, V, FolderPathProblem<V>>): FolderPath;
+    is(value: unknown): value is FolderPath;
+    assert(value: unknown): asserts value is FolderPath;
 };
-export declare const FolderPattern: PatternGuard<'FolderPattern', FolderPattern>;
-export declare const FolderPath: PatternGuard<'FolderPath', FolderPath>;
+export declare const FolderPattern: FolderPatternGuard;
+export declare const FolderPath: FolderPathGuard;
 export {};

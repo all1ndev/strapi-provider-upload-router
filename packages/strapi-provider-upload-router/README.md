@@ -371,7 +371,7 @@ MimeRange.assert(value); // throws or narrows
 They follow [`@branded-types/guards`](https://github.com/all1ndev/branded-types/tree/main/packages-public/guards#readme):
 `Guard(value)` returns the value as the checked type, `Guard.is(value)` narrows, and
 `Guard.assert(value)` throws or narrows. `Guard(value)` checks a literal at compile time too, so
-`FolderPattern('private')` is a type error like `inFolder('private')`. The MIME and extension guards are `@branded-types/guards`' own, re-exported so an app needn't depend on it.
+`FolderPattern('private')` and `MimeRange('Image/PNG')` are type errors like `inFolder('private')`. The MIME and extension guards are `@branded-types/guards`' own, re-exported so an app needn't depend on it.
 
 Some combinations:
 

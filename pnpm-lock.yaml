@@ -187,8 +187,8 @@ catalogs:
       specifier: 0.10.3
       version: 0.10.3
     '@branded-types/guards':
-      specifier: 0.1.9
-      version: 0.1.9
+      specifier: 0.1.10
+      version: 0.1.10
     '@branded-types/lib':
       specifier: 7.1.31
       version: 7.1.31
@@ -281,7 +281,7 @@ importers:
         version: 0.10.3
       '@branded-types/guards':
         specifier: 'catalog:'
-        version: 0.1.9
+        version: 0.1.10
       '@branded-types/lib':
         specifier: 'catalog:'
         version: 7.1.31
@@ -415,7 +415,7 @@ importers:
         version: 0.10.3
       '@branded-types/guards':
         specifier: 'catalog:'
-        version: 0.1.9
+        version: 0.1.10
     devDependencies:
       '@strapi/database':
         specifier: 'catalog:'
@@ -710,8 +710,8 @@ packages:
     resolution: {integrity: sha512-22IinO+1lIR0nJSlaHcLCfHlPS/EhKd2aOs2psNuQvnCjz2+Kthiop3RWSgXaZY/vXZercVgRbbCSf0ugvLoTw==}
     engines: {typescript: '>=7.1.2'}
 
-  '@branded-types/guards@0.1.9':
-    resolution: {integrity: sha512-srV662DkT7tceX87/W0a1dPTzmjX0avAcxB3PufwcJFfOHAItibYu+4FIOJaTz4c52oV9CX/PAaPZzfFEf5BWQ==}
+  '@branded-types/guards@0.1.10':
+    resolution: {integrity: sha512-S1wkJ4LEsKGIFxxIWDhm8erG6PrnG+aKWnmULUdDgoxfN2Wmox8Z7sdsbUdDbUGNQX4MODJ2pXKGugF08lQG8A==}
     engines: {typescript: '>=7.1.2'}
 
   '@branded-types/lib-dom@7.1.31':
@@ -8449,7 +8449,7 @@ snapshots:
 
   '@branded-types/builtins@0.10.3': {}
 
-  '@branded-types/guards@0.1.9':
+  '@branded-types/guards@0.1.10':
     dependencies:
       '@branded-types/builtins': 0.10.3
 
