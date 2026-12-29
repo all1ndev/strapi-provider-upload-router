@@ -330,10 +330,16 @@ export const createUploadRouter = ({ env }: Core.Config.Shared.ConfigParams) => 
   ([source](https://github.com/strapi/strapi/blob/v5.68.0/packages/providers/upload-aws-s3/src/index.ts#L367)),
   and public reads are left to the bucket policy or the CDN. The provider behaves this way in
   5.65.0 through 5.68.0.
-- **`ACL: 'private'` on the private route.** The provider's `isPrivate()` is true only for that
-  value, and without it Strapi never asks for signed URLs. AWS documents that buckets with ACLs
-  disabled accept only `bucket-owner-full-control` or no ACL header on uploads; if yours rejects
-  `private` with `AccessControlListNotSupported`, check the bucket's Object Ownership setting.
+- **`ACL: 'private'` on the private route, and ACLs enabled on its bucket.** The provider's
+  `isPrivate()` is true only for that value, and without it Strapi never asks for signed URLs. The
+  provider also sends it as an `x-amz-acl: private` header, and a bucket with ACLs disabled
+  (Object Ownership **Bucket owner enforced**, the AWS default since April 2023) rejects every
+  upload that names an ACL other than `bucket-owner-full-control`
+  ([AWS docs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html)).
+  The upload then fails with `AccessControlListNotSupported`, and on this route that means every
+  Content API upload fails. On AWS, set the private bucket's Object Ownership to **Bucket owner
+  preferred**, which enables ACLs and still makes you the owner of what the app uploads. The
+  public bucket can stay on Bucket owner enforced, since it gets no ACL header.
 - **No `baseUrl` on the private route.** With one, the provider treats every stored URL as foreign
   and never signs it, so private files get plain URLs that don't open.
 - **`signedUrlExpires`** (seconds, inside `params`) sets how long signed URLs last; the default is
