@@ -22,8 +22,10 @@ not to confirm that it is right. Assume the author missed something and go looki
    - **Release impact.** The PR title becomes the squash commit, and release-please reads it. A
      change to what the package publishes (`packages/strapi-provider-upload-router`: code, types,
      `package.json` exports, peer ranges) titled `chore`, `ci`, `test`, `refactor` or `build`
-     releases nothing; a breaking change titled without `!` releases a minor. `fix` or `feat` on a
-     change that publishes nothing cuts an empty release.
+     releases nothing. The package is pre-1.0 with `bump-minor-pre-major`, so a breaking change
+     releases as a minor: titled without `!`, a `fix` releases it as a patch, and a `feat` leaves
+     it out of the changelog's breaking changes. `fix` or `feat` on a change that publishes nothing
+     cuts an empty release.
    - **Tests.** Is the new behaviour tested, including the case that would have caught the bug it
      fixes? Would the tests fail if the change were reverted? Type-level behaviour needs a type
      test, not just a runtime one.
