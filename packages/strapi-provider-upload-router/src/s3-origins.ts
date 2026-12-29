@@ -80,6 +80,18 @@ function stripFips(region: string): { readonly region: string; readonly fips: bo
 }
 
 /**
+ * A boolean client option, `false` when left out. The S3 client also takes a function for these;
+ * its value can't be read here, so that throws, naming the option.
+ */
+function flag(client: Readonly<Record<string, unknown>>, name: string): boolean {
+  const value = client[name];
+  if (value === undefined || typeof value === 'boolean') return value === true;
+  throw routerError(
+    `${CALLER}: set s3Options.${name} to true or false; a value from a function or the environment can't be read here.`,
+  );
+}
+
+/**
  * The DNS suffix of the AWS partition `region` is in, as the S3 client picks it: `amazonaws.com`,
  * or `amazonaws.com.cn` for China. Regions of the isolated and sovereign partitions have their own
  * suffixes (`c2s.ic.gov`, `amazonaws.eu`, …), which this doesn't know, so it refuses them.
@@ -141,12 +153,12 @@ export function s3AssetOrigins(options: S3AssetOriginsOptions): string[] {
   if (typeof bucket !== 'string' || bucket === '') {
     throw routerError(`${CALLER}: set s3Options.params.Bucket, the bucket the route stores in.`);
   }
-  const forcePathStyle = client['forcePathStyle'] === true;
+  const forcePathStyle = flag(client, 'forcePathStyle');
   const signsByPath = forcePathStyle || !isHostableBucket(bucket);
 
   const configured = client['region'];
   const fipsRegion = typeof configured === 'string' ? stripFips(configured) : undefined;
-  const fips = client['useFipsEndpoint'] === true || fipsRegion?.fips === true;
+  const fips = flag(client, 'useFipsEndpoint') || fipsRegion?.fips === true;
 
   const endpoint = endpointUrl(client['endpoint']);
   if (endpoint !== undefined) {
@@ -167,13 +179,13 @@ export function s3AssetOrigins(options: S3AssetOriginsOptions): string[] {
     );
   }
   const suffix = partitionSuffix(region);
-  const dualStack = client['useDualstackEndpoint'] === true ? '.dualstack' : '';
+  const dualStack = flag(client, 'useDualstackEndpoint') ? '.dualstack' : '';
   if (fips && suffix !== 'amazonaws.com') {
     throw routerError(
       `${CALLER}: region ${JSON.stringify(region)} has no FIPS endpoint; the S3 client refuses this config too.`,
     );
   }
-  if (client['useAccelerateEndpoint'] === true) {
+  if (flag(client, 'useAccelerateEndpoint')) {
     if (signsByPath || fips || suffix !== 'amazonaws.com') {
       throw routerError(
         `${CALLER}: S3 Accelerate needs a bucket name without dots, no forcePathStyle or useFipsEndpoint, and a region outside China; the S3 client refuses this config too.`,

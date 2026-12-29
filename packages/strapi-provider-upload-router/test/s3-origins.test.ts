@@ -217,6 +217,21 @@ describe('s3AssetOrigins', () => {
     expect(() =>
       s3AssetOrigins(s3({ region: 'fips-us-east-1', useAccelerateEndpoint: true })),
     ).toThrow(/S3 Accelerate needs/);
+    for (const name of [
+      'forcePathStyle',
+      'useAccelerateEndpoint',
+      'useDualstackEndpoint',
+      'useFipsEndpoint',
+    ]) {
+      expect(() =>
+        s3AssetOrigins(s3({ region: 'eu-central-1', [name]: () => Promise.resolve(true) })),
+      ).toThrow(
+        `s3AssetOrigins(): set s3Options.${name} to true or false; a value from a function or the environment can't be read here.`,
+      );
+      expect(() => s3AssetOrigins(s3({ region: 'eu-central-1', [name]: 'true' }))).toThrow(
+        `s3Options.${name}`,
+      );
+    }
     for (const region of ['us-iso-east-1', 'us-isob-east-1', 'eusc-de-east-1']) {
       expect(() => s3AssetOrigins(s3({ region }))).toThrow(
         `s3AssetOrigins(): region "${region}" is in an AWS partition whose hostnames it doesn't know; list the bucket's origins yourself.`,
