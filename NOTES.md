@@ -528,7 +528,7 @@ skipped, and a skipped run counts as passing, so keep that in mind before making
 
 - **Instructions.** [.github/claude/review-system-prompt.md](.github/claude/review-system-prompt.md)
   is appended to the system prompt and read from the PR's base commit, so a PR can't change it. A
-  change to the file takes effect on PRs opened after it merges. Claude Code's project config comes
+  change to the file applies, once merged, to each PR's next review (push, reopen or edit). Claude Code's project config comes
   from the base branch too: on every PR event the action puts `.claude/` (settings and hooks),
   `.mcp.json`, `CLAUDE.md`, `AGENTS.md` and `.husky` back to the base branch's versions before
   Claude starts
