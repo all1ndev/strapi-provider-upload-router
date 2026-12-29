@@ -16,7 +16,6 @@ import {
   ensureFolder,
   FolderPath,
   FolderPattern,
-  type GuardArgument,
   inFolder,
   MimeEssence,
   MimeRange,
@@ -62,8 +61,15 @@ const guardCases = <
   const T extends Record<string, string>,
 >(
   _name: TName,
-  cases: T & { readonly [P in keyof T]: GuardArgument<TName, never, P> },
+  cases: T & {
+    readonly [P in keyof T]: Parameters<
+      TName extends 'FolderPattern'
+        ? typeof FolderPattern<P & string>
+        : typeof FolderPath<P & string>
+    >[0];
+  },
 ): T => cases;
+const guards = { FolderPattern, FolderPath } as const;
 const extensionCases = <const T extends Record<string, string>>(
   cases: Cases<T, ExtensionCases<T>>,
 ): T => cases;
@@ -217,7 +223,6 @@ describe('the guards', () => {
         '/private/*': `Expected FolderPath, received "/private/*": name the folder itself, without "*" or "**": those are inFolder() wildcards, and inFolder() can't target a folder whose name contains "*".`,
       }),
     };
-    const guards = { FolderPattern, FolderPath };
     for (const [name, table] of Object.entries(cases)) {
       for (const [value, message] of Object.entries(table)) {
         rejects((v) => guards[name as keyof typeof guards](asPlainString(v)), value, message);

@@ -43,8 +43,8 @@ export {
   type CheckMime,
   FolderPath,
   FolderPattern,
-  type GuardArgument,
-  type PatternGuard,
+  type FolderPathGuard,
+  type FolderPatternGuard,
 } from './patterns.ts';
 export { DotlessExtension, DottedExtension, MimeEssence, MimeRange } from '@branded-types/guards';
 export type {

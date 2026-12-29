@@ -5,7 +5,15 @@ import type {
   MimeEssence,
   MimeRange,
 } from '@branded-types/builtins';
-import { guard } from '@branded-types/guards';
+import {
+  type DotlessExtensionProblem,
+  type DottedExtensionProblem,
+  type Guard,
+  guard,
+  type LiteralArgument,
+  type MimeEssenceProblem,
+  type MimeRangeProblem,
+} from '@branded-types/guards';
 
 import { describeError } from './errors.ts';
 
@@ -34,85 +42,6 @@ type NeedsGuard<
   TGuard extends string,
 > = `${TCall}: a string built at runtime has to be checked first, with ${TGuard}(value).`;
 
-/** A character of a lowercase MIME token (RFC 9110's tchar, without uppercase letters). */
-type LowercaseTokenChar =
-  | '!'
-  | '#'
-  | '$'
-  | '%'
-  | '&'
-  | "'"
-  | '*'
-  | '+'
-  | '.'
-  | '^'
-  | '_'
-  | '`'
-  | '|'
-  | '~'
-  | '-'
-  | '0'
-  | '1'
-  | '2'
-  | '3'
-  | '4'
-  | '5'
-  | '6'
-  | '7'
-  | '8'
-  | '9'
-  | 'a'
-  | 'b'
-  | 'c'
-  | 'd'
-  | 'e'
-  | 'f'
-  | 'g'
-  | 'h'
-  | 'i'
-  | 'j'
-  | 'k'
-  | 'l'
-  | 'm'
-  | 'n'
-  | 'o'
-  | 'p'
-  | 'q'
-  | 'r'
-  | 's'
-  | 't'
-  | 'u'
-  | 'v'
-  | 'w'
-  | 'x'
-  | 'y'
-  | 'z';
-type IsLowercaseToken<S extends string> = S extends ''
-  ? false
-  : S extends `${infer TChar}${infer TRest}`
-    ? TChar extends LowercaseTokenChar
-      ? TRest extends ''
-        ? true
-        : IsLowercaseToken<TRest>
-      : false
-    : true;
-
-/**
- * What `MimeRange` or `MimeEssence` accepts: a lowercase type and subtype without parameters.
- * Together they accept the same strings as `MimeEssence`, since a range is an essence too.
- */
-type MimeIsValid<P extends string> = P extends `${infer TType}/${infer TSubtype}`
-  ? IsLowercaseToken<TType> extends true
-    ? IsLowercaseToken<TSubtype>
-    : false
-  : false;
-
-/** The problem `byMime()` reports for a pattern, or `never`. */
-type MimeProblem<P extends string> =
-  MimeIsValid<P> extends true
-    ? never
-    : `"${P}" is not a lowercase MIME type such as 'application/pdf', or a range such as 'image/*'.`;
-
 /**
  * `P` if `byMime()` accepts it, otherwise the error `byMime()` would throw. A plain `string` has to
  * be checked first, with `MimeRange()` or `MimeEssence()`.
@@ -122,26 +51,25 @@ export type CheckMime<P> = P extends MimeRange | MimeEssence
   : P extends string
     ? string extends P
       ? `byMime(): a string built at runtime has to be checked first, with MimeRange(value) or MimeEssence(value).`
-      : [MimeProblem<P>] extends [never]
+      : [MimeRangeProblem<P>] extends [never]
         ? P
-        : `byMime(): ${MimeProblem<P>}`
+        : [MimeEssenceProblem<P>] extends [never]
+          ? P
+          : `byMime(): "${P}" is not a lowercase MIME type such as 'application/pdf', or a range such as 'image/*'.`
     : never;
 
-type WithoutDot<S extends string> = S extends `.${infer Rest}` ? Rest : S;
-
-/** `DotlessExtension`'s or `DottedExtension`'s rule, without whitespace: `pdf` or `.pdf`. */
+/**
+ * Whether `byExt()` accepts a literal: what `DotlessExtension` or `DottedExtension` accepts, without
+ * whitespace (`DotlessExtension(' ')` passes, but matches no file).
+ */
 type ExtensionIsValid<P extends string> =
-  WithoutDot<P> extends infer TName extends string
-    ? TName extends '' | `${string}.${string}` | `${string}/${string}`
-      ? false
-      : HasWhitespace<TName> extends true
-        ? false
-        : true
-    : false;
-
-/** The problem `byExt()` reports for an extension, or `never`. */
-type ExtensionProblem<P extends string> =
-  ExtensionIsValid<P> extends true ? never : `"${P}" is not an extension such as 'pdf' or '.pdf'.`;
+  HasWhitespace<P> extends true
+    ? false
+    : [DotlessExtensionProblem<P>] extends [never]
+      ? true
+      : [DottedExtensionProblem<P>] extends [never]
+        ? true
+        : false;
 
 /**
  * `P` if `byExt()` accepts it, otherwise the error `byExt()` would throw. A plain `string` has to
@@ -152,9 +80,9 @@ export type CheckExtension<P> = P extends DotlessExtension | DottedExtension
   : P extends string
     ? string extends P
       ? `byExt(): a string built at runtime has to be checked first, with DotlessExtension(value) or DottedExtension(value).`
-      : [ExtensionProblem<P>] extends [never]
+      : ExtensionIsValid<P> extends true
         ? P
-        : `byExt(): ${ExtensionProblem<P>}`
+        : `byExt(): "${P}" is not an extension such as 'pdf' or '.pdf'.`
     : never;
 
 type Split<S extends string> = S extends `${infer THead}/${infer TRest}`
@@ -373,45 +301,33 @@ export function parseFolderPath(path: string, fail: ProblemError): readonly stri
   return names;
 }
 
-/** Each guard's check, as the problem it reports for a literal `P`, or `never`. */
-type GuardProblems<P extends string> = {
-  readonly FolderPattern: FolderPatternProblem<P>;
-  readonly FolderPath: FolderPathProblem<P>;
+/**
+ * A guard in the shape of `@branded-types/guards`' `LiteralGuard`: `Name(value)` returns the value as
+ * the checked type or throws a `BrandError`, `Name.is(value)` narrows, and `Name.assert(value)` throws
+ * or narrows. A literal it would refuse is a type error with the same message.
+ */
+export type FolderPatternGuard = {
+  <const V extends string>(
+    value: LiteralArgument<'FolderPattern', FolderPattern, V, FolderPatternProblem<V>>,
+  ): FolderPattern;
+  is(value: unknown): value is FolderPattern;
+  assert(value: unknown): asserts value is FolderPattern;
 };
 
-/**
- * What a guard takes: any `string` (checked when the guard runs), a value already checked as `T`,
- * or a literal its check accepts. A literal it rejects is a type error with the guard's message.
- */
-export type GuardArgument<TName extends keyof GuardProblems<string>, T, P> = P extends T
-  ? P
-  : P extends string
-    ? string extends P
-      ? P
-      : [GuardProblems<P>[TName]] extends [never]
-        ? P
-        : `Expected ${TName}, received "${P}": ${GuardProblems<P>[TName]}`
-    : never;
-
-/**
- * A guard in the shape of `@branded-types/guards`: `Name(value)` returns the value as the checked
- * type or throws, `Name.is(value)` narrows, and `Name.assert(value)` throws or narrows. Called
- * with a literal, `Name(value)` checks it at compile time as well.
- */
-export type PatternGuard<TName extends keyof GuardProblems<string>, T extends string> = {
-  <const P extends string>(value: GuardArgument<TName, T, P>): T;
-  is(value: unknown): value is T;
-  assert(value: unknown): asserts value is T;
+/** {@link FolderPatternGuard} for `FolderPath`. */
+export type FolderPathGuard = {
+  <const V extends string>(
+    value: LiteralArgument<'FolderPath', FolderPath, V, FolderPathProblem<V>>,
+  ): FolderPath;
+  is(value: unknown): value is FolderPath;
+  assert(value: unknown): asserts value is FolderPath;
 };
 
-/**
- * Builds a {@link PatternGuard} with `@branded-types/guards`' `guard()`. A value it refuses throws a
- * `BrandError` whose reason is the problem the helper taking the value reports.
- */
-function checkedGuard<TName extends keyof GuardProblems<string>, T extends string>(
-  name: TName,
+/** A `guard()` whose refusal reason is the problem `check` reports, as the helper taking it does. */
+function checkedGuard<T extends string>(
+  name: string,
   check: (value: string, fail: ProblemError) => unknown,
-): PatternGuard<TName, T> {
+): Guard<string, T> {
   return guard<string, T>(name, 'string', (value) => {
     try {
       check(value, (problem) => new Error(problem));
@@ -426,17 +342,11 @@ function checkedGuard<TName extends keyof GuardProblems<string>, T extends strin
  * Checks a folder pattern built at runtime, for `inFolder()`: `inFolder(FolderPattern(path))`.
  * `FolderPattern.is(value)` and `FolderPattern.assert(value)` narrow instead.
  */
-export const FolderPattern: PatternGuard<'FolderPattern', FolderPattern> = checkedGuard(
-  'FolderPattern',
-  parseFolderPattern,
-);
+export const FolderPattern: FolderPatternGuard = checkedGuard('FolderPattern', parseFolderPattern);
 
 /**
  * Checks a folder path built at runtime, for `ensureFolder()` and `inFolder()`:
  * `ensureFolder(strapi, FolderPath(path))`. `FolderPath.is(value)` and `FolderPath.assert(value)`
  * narrow instead.
  */
-export const FolderPath: PatternGuard<'FolderPath', FolderPath> = checkedGuard(
-  'FolderPath',
-  parseFolderPath,
-);
+export const FolderPath: FolderPathGuard = checkedGuard('FolderPath', parseFolderPath);
