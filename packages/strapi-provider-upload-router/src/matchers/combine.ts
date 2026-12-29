@@ -1,4 +1,4 @@
-import { routerError } from '../errors.ts';
+import { checkNoArguments, routerError } from '../errors.ts';
 import { describeTest } from '../test-info.ts';
 import { checkResult } from '../test-result.ts';
 import type { RouteTest } from '../types.ts';
@@ -45,4 +45,15 @@ export function not(test: RouteTest): RouteTest {
     async (file, context) => !checkResult(await test(file, context), 'the test inside not()'),
     { kind: 'combine', tests: [test] },
   );
+}
+
+/**
+ * Never matches. For a route that only takes what `fallback` sends it: name it in `fallback` and
+ * give it `test: never()`.
+ *
+ * @example defineRoute({ name: 'private', test: never(), … }) // with fallback: 'private'
+ */
+export function never(...args: readonly never[]): RouteTest {
+  checkNoArguments('never', args);
+  return () => false;
 }

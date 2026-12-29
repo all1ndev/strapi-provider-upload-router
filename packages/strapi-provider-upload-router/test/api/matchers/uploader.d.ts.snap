@@ -2,6 +2,7 @@ import { type AdminUploader, type Uploader, type UsersPermissionsUploader } from
 import type { RouterFile, RouteTest } from '../types.ts';
 export declare function fromAdmin(...args: readonly never[]): RouteTest;
 export declare function fromContentApi(...args: readonly never[]): RouteTest;
+export declare function fromServer(...args: readonly never[]): RouteTest;
 export type AdminRoleName = 'strapi-super-admin' | 'strapi-editor' | 'strapi-author' | 'Super Admin' | 'Editor' | 'Author';
 export type UsersPermissionsRoleName = 'authenticated' | 'Authenticated';
 export type ByRoleOptions = {

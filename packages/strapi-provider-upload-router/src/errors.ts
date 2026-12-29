@@ -50,3 +50,13 @@ export function payloadTooLargeError(message: string, details: Record<string, un
 export function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
+
+/**
+ * Throws unless a helper that takes no arguments got none. Catches `test: fromAdmin` (the factory
+ * itself, which Strapi would call with the file), which would silently never match.
+ */
+export function checkNoArguments(name: string, args: readonly unknown[]): void {
+  if (args.length > 0) {
+    throw routerError(`${name}() takes no arguments; write test: ${name}(), with the parentheses.`);
+  }
+}

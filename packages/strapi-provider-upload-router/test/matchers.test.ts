@@ -13,6 +13,7 @@ import {
   forRelation,
   fromAdmin,
   fromContentApi,
+  fromServer,
   imageLargerThan,
   inFolder,
   init,
@@ -22,6 +23,7 @@ import {
   largerThan,
   MimeEssence,
   type MimeRange,
+  never,
   not,
   or,
   smallerThan,
@@ -30,6 +32,7 @@ import {
   type RouteTest,
   type RouteTestContext,
 } from '../src/index.ts';
+import { replayContext } from '../src/replay.ts';
 import { callsOf, fakeModule, original, strapiUpload, pretend } from './helpers.ts';
 
 type Folder = { readonly id: number; readonly name: string; readonly parent: number | null };
@@ -478,6 +481,13 @@ describe('and / or / not', () => {
     expect(seen).toEqual([context, context]);
   });
 
+  test('never matches nothing, and catches being passed without parentheses', async () => {
+    expect(await run(never(), original())).toBe(false);
+    expect(await run(not(never()), original())).toBe(true);
+    const asTest = never as unknown as (...args: unknown[]) => unknown;
+    expect(() => asTest(original(), context)).toThrow(/write test: never\(\)/);
+  });
+
   test('reject no tests or a non-function', () => {
     expect(() => and()).toThrow(/and\(\) needs at least one test/);
     expect(() => or()).toThrow(/or\(\) needs at least one test/);
@@ -627,11 +637,26 @@ describe('uploader helpers', () => {
     ]);
   });
 
-  test('uploads outside a request match neither', async () => {
+  test('uploads outside a request match neither, but fromServer', async () => {
     for (const ctx of [during(undefined), during({ state: {} }), requestTo('webhook')]) {
       expect(await check(fromAdmin(), ctx)).toBe(false);
       expect(await check(fromContentApi(), ctx)).toBe(false);
+      expect(await check(fromServer(), ctx)).toBe(true);
       expect(await check(not(fromAdmin()), ctx)).toBe(true);
+    }
+  });
+
+  test('fromServer refuses to answer for a stored file instead of matching it', () => {
+    // A script re-running tests on stored files has no request either; that isn't a server upload.
+    const replay = replayContext(during(undefined).strapi);
+    expect(() => check(fromServer(), replay)).toThrow(
+      'fromServer() reads the upload request, which a stored file no longer has.',
+    );
+  });
+
+  test('fromServer matches no admin or Content API upload', async () => {
+    for (const ctx of [requestTo('admin', 'admin', editor), requestTo('content-api')]) {
+      expect(await check(fromServer(), ctx)).toBe(false);
     }
   });
 
@@ -641,6 +666,7 @@ describe('uploader helpers', () => {
     expect(() => (fromContentApi as unknown as (x: unknown) => unknown)(1)).toThrow(
       /fromContentApi\(\)/,
     );
+    expect(() => (fromServer as unknown as (x: unknown) => unknown)(1)).toThrow(/fromServer\(\)/);
   });
 
   test('byRole matches admin role codes and names, and U&P role types and names', async () => {
@@ -900,7 +926,6 @@ describe('inUserFolder', () => {
   });
 
   test('fails with the reason when re-run on a stored file', async () => {
-    const { replayContext } = await import('../src/replay.ts');
     await expect(
       Promise.resolve(perUser(Object.freeze(fileIn(2)), replayContext(library.strapi))),
     ).rejects.toThrow(
