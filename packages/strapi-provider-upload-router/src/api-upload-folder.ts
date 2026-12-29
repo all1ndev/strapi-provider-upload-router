@@ -52,8 +52,6 @@ export async function setApiUploadFolder<const TPath extends string>(
     } catch (error) {
       throw fail('save', error);
     }
-  }
-  if (previous !== folder.id) {
     strapi.log.info(`Upload router: Content API uploads without a folder now go to ${path}.`);
   }
   return { ...folder, previous };
