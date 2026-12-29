@@ -337,6 +337,19 @@ it in one place (`currentStrapi()` in `src/strapi/runtime.ts`) and hands it to t
 global, only that function changes (e.g. to an instance the app binds in its `register()`; plugin
 `register` runs before the app's, so the upload provider already exists by then).
 
+### The Content API upload folder
+
+[`upload/services/api-upload-folder.ts`](https://github.com/strapi/strapi/blob/v5.68.0/packages/core/upload/server/src/services/api-upload-folder.ts)
+(checked on 5.68.0, the dist the playground installs): Content API uploads that name no folder go
+to `getAPIUploadFolder()`. It reads `{ id }` from the core store (`type: 'plugin'`,
+`name: 'upload'`, `key: 'api-folder'`) and looks the folder up **by id**. When no id is stored or
+that folder is gone, it creates a top-level `API Uploads` (or `API Uploads (1)`, … if the name is
+taken) and overwrites the setting with the new id. `setApiUploadFolder()` writes the same key
+(`src/strapi/api-upload-folder.ts`). Because the lookup is by id, renaming the chosen folder keeps
+uploads going into it, and deleting it makes Strapi create a new `API Uploads`, outside an
+`inFolder('/private/**')` area, until the next `bootstrap()` points the setting back. The README
+says to call it from `bootstrap()`.
+
 ## pnpm workarounds
 
 Settings checked against the pnpm 12.26.0 docs; spellings that changed: `pmOnFail: error` replaces

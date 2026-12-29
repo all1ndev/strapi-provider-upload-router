@@ -319,6 +319,37 @@ if (process.env['E2E_ROUTING_ERRORS'] === 'true') {
           'Upload router: this file could not be uploaded. The server log has the details.',
       `a routing error: a Content API client gets the generic message (${viaApi.status}: ${apiMessage})`,
     );
+
+    // bootstrap() points Content API uploads without a folder at /api-uploads (setApiUploadFolder).
+    const apiFolders: Json = await (
+      await fetch(`${base}/upload/folders?filters[name]=api-uploads&populate=parent`, {
+        headers: auth,
+      })
+    ).json();
+    const apiFolder: Json = apiFolders.data.find(
+      (f: Json) => f.name === 'api-uploads' && !f.parent,
+    );
+    const noFolderForm = new FormData();
+    noFolderForm.append('files', new Blob(['x'], { type: 'text/plain' }), 'e2e-no-folder.txt');
+    const noFolder: Json = await (
+      await fetch(`${base}/api/upload`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${created.data.accessKey}` },
+        body: noFolderForm,
+      })
+    ).json();
+    const noFolderFile: Json = Array.isArray(noFolder) ? noFolder[0] : undefined;
+    // The Content API leaves folderPath out of its response; the admin API has it.
+    const stored: Json =
+      noFolderFile === undefined
+        ? undefined
+        : await (await fetch(`${base}/upload/files/${noFolderFile.id}`, { headers: auth })).json();
+    check(
+      apiFolder !== undefined && stored?.folderPath === apiFolder.path,
+      `a Content API upload without a folder lands in /api-uploads (${stored?.folderPath}, want ${apiFolder?.path})`,
+    );
+    if (noFolderFile !== undefined)
+      await fetch(`${base}/upload/files/${noFolderFile.id}`, { method: 'DELETE', headers: auth });
   } finally {
     await fetch(`${base}/admin/api-tokens/${created.data.id}`, { method: 'DELETE', headers: auth });
   }

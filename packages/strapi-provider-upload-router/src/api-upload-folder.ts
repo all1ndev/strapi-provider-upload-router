@@ -3,8 +3,8 @@ import type { Core, Data } from '@strapi/types';
 import type { EnsureFolderReport } from './ensure-folder.ts';
 import { describeError, routerError } from './errors.ts';
 import { ensureFolderAt } from './folder-creation.ts';
-import { isRecord } from './guards.ts';
 import type { CheckFolderPath } from './patterns.ts';
+import { readApiUploadFolderId, writeApiUploadFolderId } from './strapi/api-upload-folder.ts';
 
 const CALLER = 'setApiUploadFolder';
 
@@ -16,14 +16,6 @@ export type SetApiUploadFolderReport = EnsureFolderReport & {
    */
   readonly previous: Data.ID | undefined;
 };
-
-/**
- * The upload plugin's own setting for the folder of Content API uploads that name none:
- * https://github.com/strapi/strapi/blob/v5.68.0/packages/core/upload/server/src/services/api-upload-folder.ts
- */
-function apiFolderStore(strapi: Core.Strapi): ReturnType<Core.Strapi['store']> {
-  return strapi.store({ type: 'plugin', name: 'upload', key: 'api-folder' });
-}
 
 /**
  * Makes Content API uploads (`POST /api/upload`) that name no folder go into the Media Library
@@ -44,17 +36,22 @@ export async function setApiUploadFolder<const TPath extends string>(
   path: CheckFolderPath<TPath, 'setApiUploadFolder'>,
 ): Promise<SetApiUploadFolderReport> {
   const folder = await ensureFolderAt(strapi, path, CALLER);
-  const store = apiFolderStore(strapi);
+  const fail = (doing: string, error: unknown): Error =>
+    routerError(
+      `${CALLER}(${JSON.stringify(path)}): could not ${doing} the upload plugin's API upload folder: ${describeError(error)}`,
+    );
   let previous: Data.ID | undefined;
   try {
-    const stored: unknown = await store.get();
-    const id = isRecord(stored) ? stored['id'] : undefined;
-    previous = typeof id === 'number' || typeof id === 'string' ? id : undefined;
-    if (previous !== folder.id) await store.set({ value: { id: folder.id } });
+    previous = await readApiUploadFolderId(strapi);
   } catch (error) {
-    throw routerError(
-      `${CALLER}(${JSON.stringify(path)}): could not save the upload plugin's API upload folder: ${describeError(error)}`,
-    );
+    throw fail('read', error);
+  }
+  if (previous !== folder.id) {
+    try {
+      await writeApiUploadFolderId(strapi, folder.id);
+    } catch (error) {
+      throw fail('save', error);
+    }
   }
   if (previous !== folder.id) {
     strapi.log.info(`Upload router: Content API uploads without a folder now go to ${path}.`);

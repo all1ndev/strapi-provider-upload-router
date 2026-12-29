@@ -34,6 +34,7 @@ const NOT_HELPERS = new Set([
   'readRouterMetadata',
   'renameRoute',
   'reportStoredRoutes',
+  'setApiUploadFolder', // not a route test; scripts/e2e.mts checks where Content API uploads land
   'uploadedFile',
 ]);
 const probeSource = readFileSync(path.join(process.cwd(), 'src/e2e/matcher-probe.ts'), 'utf8');

@@ -99,6 +99,18 @@ describe('setApiUploadFolder', () => {
     expect(await setApiUploadFolder(strapi, '/private')).toMatchObject({ previous: undefined });
   });
 
+  test('a failing read says so, and writes nothing', async () => {
+    const { strapi, set } = fakeStrapi([{ id: 7, name: 'private', parent: null, path: '/7' }]);
+    const broken = {
+      ...strapi,
+      store: () => ({ get: () => Promise.reject(new Error('no such table')), set }),
+    } as unknown as Core.Strapi;
+    await expect(setApiUploadFolder(broken, '/private')).rejects.toThrow(
+      `Upload router: setApiUploadFolder("/private"): could not read the upload plugin's API upload folder: no such table`,
+    );
+    expect(set).not.toHaveBeenCalled();
+  });
+
   test('a failing store names the helper', async () => {
     const { strapi, set } = fakeStrapi([{ id: 7, name: 'private', parent: null, path: '/7' }]);
     set.mockRejectedValueOnce(new Error('database is locked'));
