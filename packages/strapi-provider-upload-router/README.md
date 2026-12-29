@@ -282,13 +282,36 @@ import {
   or,
 } from '@all1ndev/strapi-provider-upload-router';
 
-export const createUploadRouter = ({ env }: Core.Config.Shared.ConfigParams) => {
+/** Each route's providerOptions, exported for s3AssetOrigins() in config/middlewares.ts. */
+export const s3Routes = ({ env }: Core.Config.Shared.ConfigParams) => {
   const client = {
     credentials: { accessKeyId: env('S3_KEY'), secretAccessKey: env('S3_SECRET') },
     region: env('S3_REGION'),
     endpoint: env('S3_ENDPOINT'), // for an S3-compatible service; leave out on AWS
   };
   const rootPath = env('S3_ROOT_PATH', 'cms'); // a shared prefix, when other services use the buckets
+  return {
+    publicS3: {
+      baseUrl: env('PUBLIC_BASE_URL'), // the CDN or public domain
+      rootPath,
+      s3Options: { ...client, params: { Bucket: env('PUBLIC_BUCKET'), ACL: undefined } },
+    },
+    privateS3: {
+      rootPath,
+      s3Options: {
+        ...client,
+        params: {
+          Bucket: env('PRIVATE_BUCKET'),
+          ACL: 'private' as const,
+          signedUrlExpires: 15 * 60,
+        },
+      },
+    },
+  };
+};
+
+export const createUploadRouter = (params: Core.Config.Shared.ConfigParams) => {
+  const { publicS3, privateS3 } = s3Routes(params);
   return defineRouter({
     routes: [
       defineRoute({
@@ -296,23 +319,13 @@ export const createUploadRouter = ({ env }: Core.Config.Shared.ConfigParams) => 
         // Admin and server-side uploads into /Public. Content API uploads never land here.
         test: and(or(fromAdmin(), fromServer()), inFolder('/Public/**')),
         provider: awsS3,
-        providerOptions: {
-          baseUrl: env('PUBLIC_BASE_URL'), // the CDN or public domain
-          rootPath,
-          s3Options: { ...client, params: { Bucket: env('PUBLIC_BUCKET'), ACL: undefined } },
-        },
+        providerOptions: publicS3,
       }),
       defineRoute({
         name: 'private',
         test: never(), // only takes what fallback sends it
         provider: awsS3,
-        providerOptions: {
-          rootPath,
-          s3Options: {
-            ...client,
-            params: { Bucket: env('PRIVATE_BUCKET'), ACL: 'private', signedUrlExpires: 15 * 60 },
-          },
-        },
+        providerOptions: privateS3,
       }),
     ],
     fallback: 'private',
@@ -377,7 +390,22 @@ export const createUploadRouter = ({ env }: Core.Config.Shared.ConfigParams) => 
   equals that path or starts with it plus `/`. Compare that with the route
   `readRouterMetadata(file)?.primary` names.
 - **CSP**: allow both buckets' origins, signed URLs included, with
-  [`s3AssetOrigins()`](#security-headers-csp).
+  [`s3AssetOrigins()`](#security-headers-csp), from the same options the routes use:
+
+  ```ts
+  // config/middlewares.ts
+  import type { Core } from '@strapi/strapi';
+  import { s3AssetOrigins } from '@all1ndev/strapi-provider-upload-router';
+  import { s3Routes } from '../src/upload-router';
+
+  export default (params: Core.Config.Shared.ConfigParams) => {
+    const assets = [...new Set(Object.values(s3Routes(params)).flatMap(s3AssetOrigins))];
+    return [
+      // … 'strapi::security' with assets in 'img-src' and 'media-src', as in that section
+    ];
+  };
+  ```
+
 - **Uploads that run script**: the public bucket serves files inline, so refuse HTML, scripts and
   the like with [`scriptableMimeTypes()`](#refusing-files-that-run-script-scriptablemimetypes).
 - **CORS**: allow the admin origin on the private bucket, or its thumbnails stay blank (see
