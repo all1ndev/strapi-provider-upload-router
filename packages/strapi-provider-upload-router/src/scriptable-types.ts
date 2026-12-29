@@ -50,7 +50,10 @@ const JAVASCRIPT: readonly string[] = [
   'application/node',
 ];
 
-/** Legacy browser code: Flash, HTML Applications, HTML components, VBScript. */
+/**
+ * Legacy browser code: Flash, HTML Applications, HTML components, VBScript, XAML browser
+ * applications.
+ */
 const LEGACY: readonly string[] = [
   'application/x-shockwave-flash',
   'application/hta',
