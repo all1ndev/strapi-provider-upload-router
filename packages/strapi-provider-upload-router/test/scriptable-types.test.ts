@@ -3,14 +3,27 @@ import { describe, expect, test } from 'vitest';
 import { scriptableMimeTypes, type ScriptableMimeTypesOptions } from '../src/index.ts';
 import { pretend } from './helpers.ts';
 
+/**
+ * Strapi's `matchesMimePattern()` (@strapi/upload 5.68.0, server/src/utils/mime-validation.ts):
+ * lowercase, then exact, or for a pattern with `*` a regular expression with each `*` made `.*`.
+ * packages/playground/tests/denied-types.test.ts runs Strapi's own code on these lists.
+ */
+function strapiDenies(type: string, patterns: readonly string[]): boolean {
+  return patterns.some((pattern) => {
+    const lower = pattern.toLowerCase();
+    if (!lower.includes('*')) return lower === type.toLowerCase();
+    return new RegExp(`^${lower.replace(/\*/g, '.*')}$`).test(type.toLowerCase());
+  });
+}
+
+const exact = (patterns: readonly string[]): string[] =>
+  patterns.filter((pattern) => !pattern.includes('*'));
+
 describe('scriptableMimeTypes', () => {
   test('lists the types that run script, with SVG and generic XML only when asked', () => {
-    const withSvg = scriptableMimeTypes({ svg: true });
-    const withoutSvg = scriptableMimeTypes({ svg: false });
+    const withSvg = exact(scriptableMimeTypes({ svg: true }));
+    const withoutSvg = exact(scriptableMimeTypes({ svg: false }));
     expect(withSvg).toEqual([...withoutSvg, 'image/svg+xml', 'application/xml', 'text/xml']);
-    for (const type of ['image/svg+xml', 'application/xml', 'text/xml']) {
-      expect(withoutSvg).not.toContain(type);
-    }
     for (const type of [
       'text/html',
       'application/xhtml+xml',
@@ -24,14 +37,51 @@ describe('scriptableMimeTypes', () => {
     }
   });
 
-  // packages/playground/tests/denied-types.test.ts runs Strapi's own MIME validation on these
-  // lists, with the mime-types and file-type Strapi installs.
+  test('catches each type with parameters or a prefix, and nothing it should not', () => {
+    for (const svg of [true, false]) {
+      const denied = scriptableMimeTypes({ svg });
+      for (const type of exact(denied)) {
+        expect(strapiDenies(type, denied), type).toBe(true);
+        expect(strapiDenies(`${type}; charset=utf-8`, denied), `${type}; …`).toBe(true);
+        expect(strapiDenies(`${type};charset=utf-8`, denied), `${type};…`).toBe(true);
+        expect(strapiDenies(` ${type}`, denied), ` ${type}`).toBe(true);
+        expect(strapiDenies(type.toUpperCase(), denied), type.toUpperCase()).toBe(true);
+      }
+      for (const type of [
+        'text/plain',
+        'text/csv',
+        'image/png',
+        'application/pdf',
+        'application/json',
+        'application/zip',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/x-shapefile',
+        'text/htmlx',
+      ]) {
+        expect(strapiDenies(type, denied), type).toBe(false);
+      }
+    }
+  });
 
-  test('entries are lowercase, unique, and without the wildcards Strapi turns into a regular expression', () => {
+  test('catches every application/ and text/ +xml type, but SVG and generic XML only when asked', () => {
+    for (const svg of [true, false]) {
+      const denied = scriptableMimeTypes({ svg });
+      expect(strapiDenies('application/x-foo+xml', denied)).toBe(true);
+      expect(strapiDenies('application/vnd.example+xml; charset=utf-8', denied)).toBe(true);
+      expect(strapiDenies('text/x-foo+xml', denied)).toBe(true);
+      expect(strapiDenies('image/svg+xml', denied)).toBe(svg);
+      expect(strapiDenies('image/svg+xml; charset=utf-8', denied)).toBe(svg);
+      expect(strapiDenies('application/xml', denied)).toBe(svg);
+      expect(strapiDenies('text/xml', denied)).toBe(svg);
+    }
+  });
+
+  test('exact entries are lowercase types, and every entry is unique and a valid pattern', () => {
     const denied = scriptableMimeTypes({ svg: true });
     expect(new Set(denied).size).toBe(denied.length);
-    for (const type of denied) {
-      expect(type).toMatch(/^[a-z]+\/[a-z0-9.+-]+$/);
+    for (const type of exact(denied)) expect(type).toMatch(/^[a-z]+\/[a-z0-9.+-]+$/);
+    for (const pattern of denied.filter((entry) => entry.includes('*'))) {
+      expect(() => new RegExp(`^${pattern.replace(/\*/g, '.*')}$`), pattern).not.toThrow();
     }
   });
 

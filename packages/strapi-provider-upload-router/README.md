@@ -1129,6 +1129,7 @@ export default ({ env }) => ({
       provider: '@all1ndev/strapi-provider-upload-router',
       providerOptions: /* … */,
       security: {
+        allowedTypes: ['image/*', 'video/*', 'application/pdf'], // only what you accept
         deniedTypes: scriptableMimeTypes({ svg: true }),
       },
     },
@@ -1136,9 +1137,11 @@ export default ({ env }) => ({
 });
 ```
 
-It covers HTML and XHTML, XML and XSLT, JavaScript, legacy browser code (Flash, HTML
-Applications, HTML components, VBScript), and shell and server-side scripts (shell, PHP, Perl,
-Python). SVG runs script too, but apps often need SVG logos, so `svg` is required:
+It covers HTML and XHTML, XML and XSLT (every `application/…+xml` and `text/…+xml` type, which
+browsers render as XML), JavaScript, legacy browser code (Flash, HTML Applications, HTML
+components, VBScript), and shell and server-side scripts (shell, PHP, Perl, Python). Each type is
+also listed as a pattern that catches it with parameters (`text/html; charset=utf-8`): Strapi
+compares exact strings, and would otherwise accept and store such a declared type. SVG runs script too, but apps often need SVG logos, so `svg` is required:
 `{ svg: true }` refuses SVG uploads, `{ svg: false }` accepts them. If you accept them, keep them
 off a domain that shares cookies with your app, or serve them as downloads. `{ svg: false }` also
 leaves out generic XML (`application/xml`, `text/xml`): Strapi detects an SVG that starts with an
@@ -1147,12 +1150,13 @@ would refuse those SVGs. Plain `.xml` files, which can run script just as SVG ca
 accepted too; keep them out with `allowedTypes`. It returns a new
 array, so add your own: `[...scriptableMimeTypes({ svg: true }), 'application/x-msdownload']`.
 
-Strapi checks the client's declared type, the type it gives the file's extension, and the type it
-detects from the content. A file whose extension has no known type (`.phtml`) and is declared as
-`application/octet-stream` isn't caught, but it is then stored and served as
-`application/octet-stream`, which browsers download. An `allowedTypes` list (`['image/*',
-'application/pdf']`) is the stronger guard; `scriptableMimeTypes()` covers what a broad one
-(`text/*`, `application/*`) lets through.
+> 🔐 **A deny list only catches the types it names.** Strapi checks the client's declared type, the
+> type it gives the file's extension, and the type it detects from the content. For a file whose
+> extension Strapi doesn't know, the declared type decides, and the client picks it: a type no
+> list names (say a made-up `text/x-whatever` that some browser renders) is accepted, then stored
+> and served with that type. To protect a public bucket, set `allowedTypes` to only what you
+> accept (`['image/*', 'application/pdf']`); `scriptableMimeTypes()` catches what a broad one
+> (`text/*`, `application/*`) lets through.
 
 ## CORS on private buckets
 

@@ -93,6 +93,21 @@ describe("scriptableMimeTypes() in Strapi's upload checks", () => {
     expect(await accepts(false, 'notes.txt', 'text/plain', 'hello')).toBe(true);
   });
 
+  test('a declared type with parameters, or an unlisted +xml type, is refused too', async () => {
+    const xhtml = '<html xmlns="http://www.w3.org/1999/xhtml"><script>1</script></html>';
+    for (const svg of [true, false]) {
+      // An extension Strapi has no type for: only the declared type is left to check.
+      expect(await accepts(svg, 'page.foo', 'text/html; charset=utf-8', '<p>')).toBe(false);
+      expect(await accepts(svg, 'page.foo', 'text/html;charset=utf-8', '<p>')).toBe(false);
+      expect(await accepts(svg, 'page', 'TEXT/HTML; charset=utf-8', '<p>')).toBe(false);
+      expect(await accepts(svg, 'app.foo', 'text/javascript; charset=utf-8', '1')).toBe(false);
+      expect(await accepts(svg, 'page.foo', 'application/x-foo+xml', xhtml)).toBe(false);
+      expect(await accepts(svg, 'page.foo', 'application/xhtml+xml; q=1', xhtml)).toBe(false);
+    }
+    expect(await accepts(false, 'logo.svg', 'image/svg+xml; charset=utf-8', SVG)).toBe(true);
+    expect(await accepts(false, 'notes.foo', 'text/plain; charset=utf-8', 'hello')).toBe(true);
+  });
+
   test("covers the type Strapi's mime-types gives each risky extension", () => {
     const denied = scriptableMimeTypes({ svg: true });
     for (const ext of [
