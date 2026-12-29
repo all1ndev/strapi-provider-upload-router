@@ -528,6 +528,14 @@ Which one fits depends on whether a file uploaded without a folder should be pub
   someone renames or deletes the folder, the next restart points it at `/private` again. A client
   that sends a `folder` id still uploads there.
 
+  > [!WARNING]
+  > Until that restart, uploads can quietly go to the other route. If someone deletes `/private`
+  > and creates it again, the new folder gets a new id. Strapi can't find the stored one, so it
+  > creates a new top-level `API Uploads` folder and sends Content API uploads without a folder
+  > there. `inFolder('/private/**')` still finds `private`, so nothing fails, and those uploads take
+  > the route for files outside it (the public one, in the example) until the app restarts. Without
+  > the new `private`, they fail instead, which is safe.
+
 - **Caching across uploads (`cacheMs`).** By default every upload queries the folders table again
   (one small query per name in the path). `inFolder('/private/**', { cacheMs: 60_000 })` reuses the
   answer for a minute instead. Renaming, moving, deleting or creating the folder then takes up to

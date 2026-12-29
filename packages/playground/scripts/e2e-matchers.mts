@@ -391,8 +391,9 @@ try {
       folderA: folder === 'a',
       checkedFolder: inTree,
       checkedFolderPath: folder === 'a',
-      // A missing folder fails uploads into any folder, including the "API Uploads" folder Strapi
-      // puts Content API uploads in; only admin uploads at the root never look it up.
+      // A missing folder fails uploads into any folder, including the /api-uploads folder the
+      // playground's bootstrap() puts Content API uploads in (setApiUploadFolder); only admin
+      // uploads at the root never look it up.
       folderMissing: folder === 'root' ? false : 'threw',
       // The editor's and the end user's uploads are in their uploader's own folder.
       userFolder: folder === 'own',
