@@ -52,7 +52,10 @@ export type FakeStrapiOptions = {
    * `inFolder()` finds them as it finds real ones.
    */
   readonly folders?: readonly string[];
-  /** Who uploads: what `fromAdmin()`, `fromContentApi()`, `byRole()` and `byUploader()` read. */
+  /**
+   * Who uploads: what `fromAdmin()`, `fromContentApi()`, `byRole()` and `byUploader()` read.
+   * Leave it out for an upload outside a request, which `fromServer()` matches.
+   */
   readonly uploader?: Uploader;
 };
 

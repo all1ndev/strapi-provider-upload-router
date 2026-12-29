@@ -690,7 +690,10 @@ These read the HTTP request that triggered the upload (Strapi's request context)
   seed scripts, cron jobs, plugins uploading on their own, and `strapi import`/`strapi transfer`.
   It matches exactly the uploads the other two don't, so every upload matches one of the three.
   For example, admin and server-side uploads into a public folder:
-  `and(or(fromAdmin(), fromServer()), inFolder('/public/**'))`.
+  `and(or(fromAdmin(), fromServer()), inFolder('/public/**'))`. Server code that runs during a
+  request counts as that request's upload: a lifecycle hook or service that uploads a generated
+  PDF while handling `POST /api/invoices` matches `fromContentApi()` (and the end user's
+  `byRole()`), not `fromServer()`.
 - `byRole({ admin, usersPermissions })` matches a signed-in user's role. `admin` lists admin panel
   roles by code (`'strapi-super-admin'`, `'strapi-editor'`, `'strapi-author'`) or name;
   `usersPermissions` lists Users & Permissions roles by type (`'authenticated'`) or name. Each list
