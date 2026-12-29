@@ -1104,6 +1104,7 @@ It reads only the options, never S3 or the environment:
 Give `region` and `endpoint` as values: one from a function or an environment variable the S3
 client reads itself (`AWS_REGION`) can't be read here, and it throws, naming the option. Other
 providers: list their asset hosts yourself, such as `'res.cloudinary.com'`.
+
 ## Refusing files that run script: `scriptableMimeTypes()`
 
 A public bucket serves files inline, from its own origin. An uploaded HTML page, XML document or
@@ -1129,7 +1130,7 @@ export default ({ env }) => ({
 });
 ```
 
-It covers HTML and XHTML, XML and XSLT (every `application/…+xml` and `text/…+xml` type, which
+It covers HTML and XHTML, XML and XSLT (every `+xml` type but SVG, under any top-level type, which
 browsers render as XML), JavaScript, legacy browser code (Flash, HTML Applications, HTML
 components, VBScript), and shell and server-side scripts (shell, PHP, Perl, Python). Each type is
 also listed as a pattern that catches it with whitespace or parameters (`text/html; charset=utf-8`,
@@ -1144,11 +1145,11 @@ cookies with your app, or serve them as downloads. `{ svg: false }` also leaves 
 SVGs. Plain `.xml` files, which can run script just as SVG can, are then accepted too; keep them
 out with `allowedTypes`.
 
-The `+xml` patterns also refuse data formats that happen to be XML, whatever `svg` is: GPX
+The `+xml` pattern also refuses data formats that happen to be XML, whatever `svg` is: GPX
 (`application/gpx+xml`), KML, DASH manifests (`.mpd`), XLIFF. Strapi checks the type of the file's
 extension too, so declaring `application/octet-stream` doesn't get them through. It returns a new
-array each call, so add your own types, or filter out the two catch-all patterns (the only
-entries with `[^`) to accept those formats:
+array each call, so add your own types, or filter out the catch-all pattern (the only entry with
+`[^`) to accept those formats:
 
 ```ts
 const denied = [

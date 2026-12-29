@@ -68,12 +68,19 @@ describe('scriptableMimeTypes', () => {
     }
   });
 
-  test('catches every application/ and text/ +xml type, but SVG and generic XML only when asked', () => {
+  test('catches every +xml type under any top-level type, but SVG and generic XML only when asked', () => {
     for (const svg of [true, false]) {
       const denied = scriptableMimeTypes({ svg });
       expect(strapiDenies('application/x-foo+xml', denied)).toBe(true);
       expect(strapiDenies('application/vnd.example+xml; charset=utf-8', denied)).toBe(true);
       expect(strapiDenies('text/x-foo+xml', denied)).toBe(true);
+      expect(strapiDenies('image/x-foo+xml', denied)).toBe(true);
+      expect(strapiDenies('model/x3d+xml', denied)).toBe(true);
+      expect(strapiDenies('message/x-foo+xml; charset=utf-8', denied)).toBe(true);
+      expect(strapiDenies('x-made-up/page+xml', denied)).toBe(true);
+      expect(strapiDenies('image/svg+xmlx+xml', denied)).toBe(true);
+      expect(strapiDenies('image/svg+xml,', denied)).toBe(svg);
+      expect(strapiDenies('\timage/svg+xml\t;charset=utf-8', denied)).toBe(svg);
       expect(strapiDenies('image/svg+xml', denied)).toBe(svg);
       expect(strapiDenies('image/svg+xml; charset=utf-8', denied)).toBe(svg);
       expect(strapiDenies('application/xml', denied)).toBe(svg);
@@ -81,10 +88,10 @@ describe('scriptableMimeTypes', () => {
     }
   });
 
-  test("the README's filter drops only the +xml catch-alls", () => {
+  test("the README's filter drops only the +xml catch-all", () => {
     for (const svg of [true, false]) {
       const denied = scriptableMimeTypes({ svg }).filter((type) => !type.includes('[^'));
-      expect(scriptableMimeTypes({ svg }).length - denied.length).toBe(2);
+      expect(scriptableMimeTypes({ svg }).length - denied.length).toBe(1);
       expect(strapiDenies('application/gpx+xml', denied)).toBe(false);
       expect(strapiDenies('application/xhtml+xml; charset=utf-8', denied)).toBe(true);
       expect(strapiDenies('text/html; charset=utf-8', denied)).toBe(true);
@@ -97,6 +104,8 @@ describe('scriptableMimeTypes', () => {
       'application/'.repeat(20_000),
       `text/${'a'.repeat(200_000)}`,
       ` ${'+xml'.repeat(50_000)}`,
+      `${'a'.repeat(100_000)}/${'b'.repeat(100_000)}`,
+      `image/${'svg+xml'.repeat(30_000)}`,
       `text/html${';'.repeat(100_000)}x`,
     ]) {
       const started = performance.now();

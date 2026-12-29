@@ -103,18 +103,19 @@ function withParameters(type: string): string {
 }
 
 /**
- * Patterns for every `+xml` type (browsers render them as XML, which runs XHTML scripts) under
- * `application/` and `text/`, with or without parameters. `image/svg+xml` isn't among them. The
- * subtype is a run of characters other than whitespace, `;` and `,`, not a `*`, so a long string
- * can't make the match backtrack quadratically.
+ * A pattern for every `+xml` type under any top-level type, with or without parameters: browsers
+ * render them all as XML (WHATWG MIME Sniffing's "XML MIME type"), which runs XHTML scripts.
+ * `image/svg+xml` is left out with a lookahead, which Strapi passes through, so `svg` alone decides
+ * about SVG. The top-level type and the subtype are runs of characters that can't cross `/`,
+ * whitespace, `;` or `,`, not a `*`, so a long string can't make the match backtrack
+ * quadratically.
  */
-const ANY_XML_SUFFIX: readonly string[] = ['application', 'text'].map(
-  (top) => String.raw`[\t ]{0,}${top}/[^\t ;,]{0,}\+xml` + AFTER_TYPE,
-);
+const ANY_XML_SUFFIX =
+  String.raw`[\t ]{0,}(?!image/svg\+xml([\t ;,]|$))[^\t ;,/]{0,}/[^\t ;,]{0,}\+xml` + AFTER_TYPE;
 
 /**
  * MIME types whose files run script in the reader's browser when served inline, as a public
- * bucket serves them: HTML, XHTML and XML (every `application/…+xml` and `text/…+xml` type),
+ * bucket serves them: HTML, XHTML and XML (every `+xml` type but SVG, under any top-level type),
  * JavaScript, legacy browser code, and shell and server-side scripts. Pass them to the upload
  * plugin's `security.deniedTypes`, so Strapi refuses them before any route sees them. Decide about
  * SVG (and generic XML) with `svg`. Returns a new array each call.
@@ -122,9 +123,9 @@ const ANY_XML_SUFFIX: readonly string[] = ['application', 'text'].map(
  * Each type is listed as itself and as a pattern that also catches it with parameters
  * (`text/html; charset=utf-8`), which a client can declare and Strapi would otherwise store.
  *
- * The `+xml` patterns also refuse data formats that are XML, such as GPX
+ * The `+xml` pattern also refuses data formats that are XML, such as GPX
  * (`application/gpx+xml`), KML and DASH manifests, even with `{ svg: false }`: filter them out of
- * the returned array to accept those.
+ * the returned array (the one entry with `[^`) to accept those.
  *
  * Strapi checks the client's declared type, the type of the file's extension and the type it
  * detects from the content, so a deny list only catches types it names. A client can declare a
@@ -145,5 +146,5 @@ export function scriptableMimeTypes(options: ScriptableMimeTypesOptions): string
     );
   }
   const types = svg ? [...SCRIPTABLE, ...SVG_AND_XML] : SCRIPTABLE;
-  return [...types, ...types.map(withParameters), ...ANY_XML_SUFFIX];
+  return [...types, ...types.map(withParameters), ANY_XML_SUFFIX];
 }
