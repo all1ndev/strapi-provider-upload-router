@@ -203,6 +203,7 @@ try {
       PUBLIC_DIR: destinationDirs.public,
       PRIVATE_UPLOADS_DIR: destinationDirs.private,
       E2E_ROUTE_PREFIX: destinationPrefix,
+      E2E_MATCHERS_LOG: path.join(artifacts, 'transfer-matchers.jsonl'),
     }),
   ]);
   Object.assign(source.env, {
@@ -222,6 +223,7 @@ try {
         E2E_DEST_PUBLIC_DIR: destinationDirs.public,
         E2E_DEST_PRIVATE_DIR: destinationDirs.private,
         E2E_DEST_ROUTE_PREFIX: destinationPrefix,
+        E2E_DEST_MATCHERS_LOG: path.join(artifacts, 'transfer-matchers.jsonl'),
       },
     ),
   );

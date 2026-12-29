@@ -1,8 +1,8 @@
 import type { AnyRoute, Route, RouterProvider, RouterProviderOptions, UploadProviderModule } from './types.ts';
-export { and, not, or } from './matchers/combine.ts';
+export { and, never, not, or } from './matchers/combine.ts';
 export { byExt, byMime, byName, forRelation, imageLargerThan, type ImageSize, largerThan, smallerThan, } from './matchers/file.ts';
 export { inFolder, type InFolderOptions, inUserFolder, type UserFolderPattern, type UserFolderPatterns, } from './matchers/folder.ts';
-export { type AdminRoleName, byRole, type ByRoleOptions, byUploader, fromAdmin, fromContentApi, isAdminUploader, isUsersPermissionsUploader, type UsersPermissionsRoleName, } from './matchers/uploader.ts';
+export { type AdminRoleName, byRole, type ByRoleOptions, byUploader, fromAdmin, fromContentApi, fromServer, isAdminUploader, isUsersPermissionsUploader, type UsersPermissionsRoleName, } from './matchers/uploader.ts';
 export { type CheckExtension, type CheckFolderPath, type CheckFolderPattern, type CheckMime, FolderPath, FolderPattern, type FolderPathGuard, type FolderPatternGuard, } from './patterns.ts';
 export { DotlessExtension, DottedExtension, MimeEssence, MimeRange } from '@branded-types/guards';
 export type { AdminUploader, AdminUser, Uploader, UsersPermissionsUploader, UsersPermissionsUser, } from './strapi/request.ts';

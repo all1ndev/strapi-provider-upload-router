@@ -47,8 +47,8 @@ export type MisroutedFilesReport = {
   readonly misrouted: readonly (StoredFileRef & { readonly current: RouteName })[];
   /**
    * Files whose route depends on a test that reads the upload request (`fromAdmin()`,
-   * `fromContentApi()`, `byRole()`, `byUploader()`, `forRelation()`), which a stored file no
-   * longer has. They're reported, not guessed.
+   * `fromContentApi()`, `fromServer()`, `byRole()`, `byUploader()`, `inUserFolder()`,
+   * `forRelation()`), which a stored file no longer has. They're reported, not guessed.
    */
   readonly unknown: readonly (StoredFileRef & { readonly reason: string })[];
   /** Files no current route would take (no match, several matches, or a test that threw). */

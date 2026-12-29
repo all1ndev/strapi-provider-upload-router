@@ -7,7 +7,7 @@ import type {
   UploadProviderModule,
 } from './types.ts';
 
-export { and, not, or } from './matchers/combine.ts';
+export { and, never, not, or } from './matchers/combine.ts';
 export {
   byExt,
   byMime,
@@ -32,6 +32,7 @@ export {
   byUploader,
   fromAdmin,
   fromContentApi,
+  fromServer,
   isAdminUploader,
   isUsersPermissionsUploader,
   type UsersPermissionsRoleName,

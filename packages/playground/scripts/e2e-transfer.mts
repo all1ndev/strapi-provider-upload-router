@@ -3,7 +3,8 @@
 //
 // Runs in the source app's environment (its database, PUBLIC_DIR, PRIVATE_UPLOADS_DIR and
 // UPLOADS_ORIGIN), so `strapi transfer` reads the source. E2E_DEST_PUBLIC_DIR and
-// E2E_DEST_PRIVATE_DIR are the destination's storage, E2E_DEST_ROUTE_PREFIX its route-name prefix.
+// E2E_DEST_PRIVATE_DIR are the destination's storage, E2E_DEST_ROUTE_PREFIX its route-name prefix,
+// E2E_DEST_MATCHERS_LOG the destination's matcher probe log (src/e2e/matcher-probe.ts).
 // Both apps have the admin E2E_EMAIL / E2E_PASSWORD.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -32,6 +33,7 @@ const storage = {
   },
 };
 const destinationPrefix = required('E2E_DEST_ROUTE_PREFIX');
+const destinationProbeLog = required('E2E_DEST_MATCHERS_LOG');
 
 const appRequire = createRequire(path.join(process.cwd(), 'package.json'));
 const strapiRequire = createRequire(appRequire.resolve('@strapi/strapi/package.json'));
@@ -170,6 +172,32 @@ const transfer = spawnSync(
 const transferOutput = `${transfer.stdout}${transfer.stderr}`;
 check(transfer.status === 0, `strapi transfer exited with ${String(transfer.status)}`);
 if (transfer.status !== 0) console.error(transferOutput.split('\n').slice(-30).join('\n'));
+
+// What the destination's route tests saw: `strapi transfer --to` pushes the files through the
+// admin's WebSocket route, yet they're no admin upload, so they match fromServer() and none of the
+// request-reading helpers, as the README promises.
+const probed = existsSync(destinationProbeLog)
+  ? readFileSync(destinationProbeLog, 'utf8')
+      .split('\n')
+      .filter((line) => line !== '')
+      .map((line): Json => JSON.parse(line))
+  : [];
+for (const file of Object.values(uploaded)) {
+  const seen = probed.filter((line) => line.name === file.name);
+  check(seen.length > 0, `destination: the matcher probe saw ${file.name}`);
+  for (const { results } of seen) {
+    check(
+      results.server === true &&
+        results.admin === false &&
+        results.contentApi === false &&
+        results.apiToken === false &&
+        results.notAdmin === true,
+      `destination: ${file.name} matches fromServer() and not fromAdmin()/fromContentApi() (${JSON.stringify(
+        { server: results.server, admin: results.admin, contentApi: results.contentApi },
+      )})`,
+    );
+  }
+}
 
 // Rows on the destination: what its own router set, files in its own storage.
 const destinationAfter = await login(destination);

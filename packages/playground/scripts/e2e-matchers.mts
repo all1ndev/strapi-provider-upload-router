@@ -415,6 +415,8 @@ try {
       relationOther: false,
       admin: via === 'admin',
       contentApi: via !== 'admin',
+      server: false,
+      never: false,
       superAdmin: via === 'admin' && adminRole !== 'editor',
       editor: adminRole === 'editor',
       authenticated: via === 'user',

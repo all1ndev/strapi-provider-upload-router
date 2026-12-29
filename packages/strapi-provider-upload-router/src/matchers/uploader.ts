@@ -1,4 +1,4 @@
-import { routerError } from '../errors.ts';
+import { checkNoArguments, routerError } from '../errors.ts';
 import { describeArgument, isRecord } from '../guards.ts';
 import { failOnReplay } from '../replay.ts';
 import {
@@ -10,17 +10,10 @@ import {
 import { checkResult } from '../test-result.ts';
 import type { RouterFile, RouteTest } from '../types.ts';
 
-/** Catches `test: fromAdmin` (the factory itself), which would silently never match. */
-function checkNoArguments(name: string, args: readonly unknown[]): void {
-  if (args.length > 0) {
-    throw routerError(`${name}() takes no arguments; write test: ${name}(), with the parentheses.`);
-  }
-}
-
 /**
  * Matches files uploaded through the admin panel (the Media Library, or the Content Manager's
  * media fields). Uploads outside an HTTP request (`strapi import`/`transfer`, scripts, cron jobs)
- * match neither `fromAdmin()` nor `fromContentApi()`.
+ * match neither `fromAdmin()` nor `fromContentApi()`; they match `fromServer()`.
  */
 export function fromAdmin(...args: readonly never[]): RouteTest {
   checkNoArguments('fromAdmin', args);
@@ -33,13 +26,29 @@ export function fromAdmin(...args: readonly never[]): RouteTest {
 /**
  * Matches files uploaded through the Content API (`POST /api/upload`): your frontend's users, API
  * tokens, or the Public role. Uploads outside an HTTP request match neither this nor
- * `fromAdmin()`.
+ * `fromAdmin()`; they match `fromServer()`.
  */
 export function fromContentApi(...args: readonly never[]): RouteTest {
   checkNoArguments('fromContentApi', args);
   return (_file, context) => {
     failOnReplay(context, 'fromContentApi()');
     return uploaderOf(context.strapi)?.api === 'content-api';
+  };
+}
+
+/**
+ * Matches files uploaded outside an admin panel or Content API request: `bootstrap()`, seed
+ * scripts, cron jobs, plugins uploading on their own, `strapi import` and `strapi transfer`.
+ * Exactly the uploads that match neither `fromAdmin()` nor `fromContentApi()`, so one of the
+ * three always matches.
+ *
+ * @example and(or(fromAdmin(), fromServer()), inFolder('/public/**'))
+ */
+export function fromServer(...args: readonly never[]): RouteTest {
+  checkNoArguments('fromServer', args);
+  return (_file, context) => {
+    failOnReplay(context, 'fromServer()');
+    return uploaderOf(context.strapi) === undefined;
   };
 }
 
