@@ -350,6 +350,26 @@ uploads going into it, and deleting it makes Strapi create a new `API Uploads`, 
 `inFolder('/private/**')` area, until the next `bootstrap()` points the setting back. The README
 says to call it from `bootstrap()`.
 
+### Upload type checks (`deniedTypes`)
+
+[`upload/utils/mime-validation.ts`](https://github.com/strapi/strapi/blob/v5.68.0/packages/core/upload/server/src/utils/mime-validation.ts)
+is byte-identical on `v5.65.0`, `v5.66.0`, `v5.67.0` and `v5.68.0` (compared on 2026-12-29), and
+`@strapi/upload` pins `mime-types` `2.1.35` and `file-type` `21.3.4` on all four. What
+`scriptableMimeTypes()` relies on:
+
+- `matchesMimePattern()` (lines 80–97) lowercases the pattern and the type. A pattern without `*`
+  must equal the type. One with `*` becomes `new RegExp('^' + pattern.replace(/\*/g, '.*') + '$')`,
+  with nothing else escaped, so the rest of the pattern is a regular expression as written.
+- `validateFile()` (line 204) tests the declared type (unless it's empty or
+  `application/octet-stream`), then the type `mime-types` gives the extension, against
+  `deniedTypes`. Then it tests the type `file-type` detects from the first 4100 bytes, before its
+  ZIP and SVG-as-XML exceptions, which only apply to `allowedTypes`.
+- `file-type` detects nothing for HTML, JavaScript or an SVG without a prolog, and
+  `application/xml` for anything starting with `<?xml`.
+
+`packages/playground/tests/denied-types.test.ts` runs the installed copy of `validateFile()`. A
+Strapi update re-checks this file with the others.
+
 ## pnpm workarounds
 
 Settings checked against the pnpm 12.26.0 docs; spellings that changed: `pmOnFail: error` replaces

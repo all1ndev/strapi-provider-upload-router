@@ -48,7 +48,7 @@ forking any provider.
 | **Get started**   | [Requirements](#requirements) · [Versioning](#versioning-while-0x) · [Install](#install) · [Configure](#configure) · [Route options](#route-options)                                                                                                                                                                                                                   |
 | **Routing**       | [Exactly one match](#the-exactly-one-match-rule) · [Writing tests](#writing-tests) · [Test helpers](#test-helpers) · [Checked patterns](#patterns-checked-by-the-type-checker) · [`inFolder()`](#infolder) · [`inUserFolder()`](#inuserfolder) · [`forRelation()`](#forrelation) · [Who uploaded](#who-uploaded-fromadmin-fromcontentapi-fromserver-byrole-byuploader) |
 | **Testing**       | [`explainRoute()`, `fakeStrapi()`, `uploadedFile()`](#checking-a-config-explainroute) · [Keeping the router in its own module](#keeping-the-router-in-its-own-module) · [Route names in the other helpers](#route-names-in-the-other-helpers)                                                                                                                          |
-| **In production** | [Hooks and logging](#hooks-and-logging) · [Delete, signed URLs, replace](#after-upload-delete-signed-urls-replace) · [CSP](#security-headers-csp) · [CORS](#cors-on-private-buckets) · [pnpm](#using-pnpm) · [TypeScript](#typescript)                                                                                                                                 |
+| **In production** | [Hooks and logging](#hooks-and-logging) · [Delete, signed URLs, replace](#after-upload-delete-signed-urls-replace) · [CSP](#security-headers-csp) · [Files that run script](#refusing-files-that-run-script-scriptablemimetypes) · [CORS](#cors-on-private-buckets) · [pnpm](#using-pnpm) · [TypeScript](#typescript)                                                  |
 | **Stored files**  | [Migrating an existing app](#fallback-legacy-files-and-migrating-an-existing-app) · [`checkRouterSetup()`](#checking-the-setup-at-startup-checkroutersetup) · [`reportStoredRoutes()`](#whats-stored-where-reportstoredroutes) · [`findMisroutedFiles()`](#files-on-the-wrong-route-findmisroutedfiles) · [`renameRoute()`](#renaming-a-route-renameroute)             |
 | **More**          | [Possible future features](#possible-future-features) · [License](#license)                                                                                                                                                                                                                                                                                            |
 
@@ -1104,6 +1104,72 @@ It reads only the options, never S3 or the environment:
 Give `region` and `endpoint` as values: one from a function or an environment variable the S3
 client reads itself (`AWS_REGION`) can't be read here, and it throws, naming the option. Other
 providers: list their asset hosts yourself, such as `'res.cloudinary.com'`.
+
+## Refusing files that run script: `scriptableMimeTypes()`
+
+A public bucket serves files inline, from its own origin. An uploaded HTML page, XML document or
+script then runs in the reader's browser when they open its URL. `scriptableMimeTypes()` lists
+those types, for the upload plugin's `security.deniedTypes`, so Strapi refuses them before any
+route sees them:
+
+```ts
+// config/plugins.ts
+import { scriptableMimeTypes } from '@all1ndev/strapi-provider-upload-router';
+
+export default ({ env }) => ({
+  upload: {
+    config: {
+      provider: '@all1ndev/strapi-provider-upload-router',
+      providerOptions: /* … */,
+      security: {
+        allowedTypes: ['image/*', 'video/*', 'application/pdf'], // only what you accept
+        deniedTypes: scriptableMimeTypes({ svg: true }),
+      },
+    },
+  },
+});
+```
+
+It covers HTML and XHTML, XML and XSLT (every `+xml` type but SVG, under any top-level type, which
+browsers render as XML), JavaScript, legacy browser code (Flash, HTML Applications, HTML
+components, VBScript, XAML browser applications), and shell and server-side scripts (shell, PHP,
+Perl, Python). Each type is also listed as a pattern that catches it with whitespace or parameters
+(`text/html; charset=utf-8`, `text/html,`): Strapi compares exact strings, and would otherwise
+accept and store such a declared type. The patterns run in linear time, so a long declared type
+can't slow uploads down.
+
+SVG runs script too, but apps often need SVG logos, so `svg` is required: `{ svg: true }` refuses
+SVG uploads, `{ svg: false }` accepts them. If you accept them, keep them off a domain that shares
+cookies with your app, or serve them as downloads. `{ svg: false }` also leaves out generic XML
+(`application/xml`, `text/xml`): Strapi detects an SVG that starts with an XML declaration
+(`<?xml …?>`, as most editors export them) as `application/xml`, so denying it would refuse those
+SVGs. Plain `.xml` files, which can run script just as SVG can, are then accepted too; keep them
+out with `allowedTypes`.
+
+The `+xml` pattern also refuses data formats that happen to be XML, whatever `svg` is: GPX
+(`application/gpx+xml`), KML, DASH manifests (`.mpd`), XLIFF. Strapi checks the type of the file's
+extension too, so declaring `application/octet-stream` doesn't get them through. It returns a new
+array each call, so add your own types, or filter out the catch-all pattern (the only entry with
+`[^`) to accept those formats:
+
+```ts
+const denied = [
+  ...scriptableMimeTypes({ svg: true }).filter((type) => !type.includes('[^')),
+  'application/x-msdownload',
+];
+```
+
+The `+xml` types it lists (XHTML, XSLT, …) stay refused, with or without parameters. A `.gpx`
+file is then accepted, and so is any other `+xml` type a client declares: let `allowedTypes`
+decide those.
+
+> 🔐 **A deny list only catches the types it names.** Strapi checks the client's declared type, the
+> type it gives the file's extension, and the type it detects from the content. For a file whose
+> extension Strapi doesn't know, the declared type decides, and the client picks it: a type no
+> list names (say a made-up `text/x-whatever` that some browser renders) is accepted, then stored
+> and served with that type. To protect a public bucket, set `allowedTypes` to only what you
+> accept (`['image/*', 'application/pdf']`); `scriptableMimeTypes()` catches what a broad one
+> (`text/*`, `application/*`) lets through.
 
 ## CORS on private buckets
 

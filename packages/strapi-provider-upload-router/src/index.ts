@@ -66,6 +66,7 @@ export { explainRoute } from './decide.ts';
 export { ensureFolder, type EnsureFolderReport } from './ensure-folder.ts';
 export { setApiUploadFolder, type SetApiUploadFolderReport } from './api-upload-folder.ts';
 export { readRouterMetadata } from './metadata.ts';
+export { scriptableMimeTypes, type ScriptableMimeTypesOptions } from './scriptable-types.ts';
 export {
   type S3AssetOriginsOptions,
   type S3ClientOriginOptions,
