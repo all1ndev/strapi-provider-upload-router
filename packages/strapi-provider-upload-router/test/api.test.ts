@@ -89,6 +89,7 @@ describe('public API', () => {
         "s3AssetOrigins",
         "setApiUploadFolder",
         "scriptableMimeTypes",
+        "setApiUploadFolder",
         "smallerThan",
         "uploadedFile",
       ]
