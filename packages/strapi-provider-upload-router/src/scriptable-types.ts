@@ -3,9 +3,12 @@ import { isRecord } from './guards.ts';
 
 export type ScriptableMimeTypesOptions = {
   /**
-   * Include `image/svg+xml`. An SVG opened on its own runs the scripts in it, but apps often
-   * need SVG logos and icons, so the choice is yours: `true` to refuse SVG uploads, `false` to
-   * accept them (then serve them from a bucket on another domain, or as downloads).
+   * Refuse SVG. An SVG opened on its own runs the scripts in it, but apps often need SVG logos
+   * and icons, so the choice is yours: `true` to refuse SVG uploads, `false` to accept them (then
+   * serve them from a bucket on another domain, or as downloads). `false` also leaves out
+   * `application/xml` and `text/xml`: Strapi detects an SVG that starts with an XML declaration
+   * (`<?xml …?>`) as `application/xml`, and would refuse it. Plain XML files, which can run script
+   * the way SVG can, are then accepted too.
    */
   readonly svg: boolean;
 };
@@ -18,12 +21,13 @@ const HTML: readonly string[] = [
 ];
 
 /**
- * XML, which can hold XHTML elements and scripts, or style itself with XSLT (.xml, .xsl, .xslt,
- * .xsd, .rdf, .mathml).
+ * Generic XML (.xml, .xsl, .xsd), which can hold XHTML elements and scripts. Strapi detects any
+ * file starting with an XML declaration as `application/xml`, SVGs included.
  */
+const GENERIC_XML: readonly string[] = ['application/xml', 'text/xml'];
+
+/** XML formats that can hold XHTML and scripts, or style themselves with XSLT (.xslt, .rdf, .mathml). */
 const XML: readonly string[] = [
-  'application/xml',
-  'text/xml',
   'application/xslt+xml',
   'text/xsl',
   'application/rdf+xml',
@@ -76,13 +80,15 @@ const SCRIPTS: readonly string[] = [
  */
 const SCRIPTABLE: readonly string[] = [...HTML, ...XML, ...JAVASCRIPT, ...LEGACY, ...SCRIPTS];
 
-const SVG = 'image/svg+xml';
+/** What `{ svg: true }` adds: SVG, and the generic XML type Strapi detects many SVGs as. */
+const SVG_AND_XML: readonly string[] = ['image/svg+xml', ...GENERIC_XML];
 
 /**
  * MIME types whose files run script in the reader's browser when served inline, as a public
  * bucket serves them: HTML, XHTML and XML, JavaScript, legacy browser code, and shell and
  * server-side scripts. Pass them to the upload plugin's `security.deniedTypes`, so Strapi refuses
- * them before any route sees them. Decide about SVG with `svg`. Returns a new array each call.
+ * them before any route sees them. Decide about SVG (and generic XML) with `svg`. Returns a new
+ * array each call.
  *
  * Strapi checks the client's declared type, the type of the file's extension and the type it
  * detects from the content. An extension it has no type for (`.phtml`), declared as
@@ -101,5 +107,5 @@ export function scriptableMimeTypes(options: ScriptableMimeTypesOptions): string
       'scriptableMimeTypes() needs { svg: true } to include image/svg+xml, or { svg: false } to leave it out.',
     );
   }
-  return svg ? [...SCRIPTABLE, SVG] : [...SCRIPTABLE];
+  return svg ? [...SCRIPTABLE, ...SVG_AND_XML] : [...SCRIPTABLE];
 }

@@ -1140,7 +1140,11 @@ It covers HTML and XHTML, XML and XSLT, JavaScript, legacy browser code (Flash, 
 Applications, HTML components, VBScript), and shell and server-side scripts (shell, PHP, Perl,
 Python). SVG runs script too, but apps often need SVG logos, so `svg` is required:
 `{ svg: true }` refuses SVG uploads, `{ svg: false }` accepts them. If you accept them, keep them
-off a domain that shares cookies with your app, or serve them as downloads. It returns a new
+off a domain that shares cookies with your app, or serve them as downloads. `{ svg: false }` also
+leaves out generic XML (`application/xml`, `text/xml`): Strapi detects an SVG that starts with an
+XML declaration (`<?xml …?>`, as most editors export them) as `application/xml`, so denying it
+would refuse those SVGs. Plain `.xml` files, which can run script just as SVG can, are then
+accepted too; keep them out with `allowedTypes`. It returns a new
 array, so add your own: `[...scriptableMimeTypes({ svg: true }), 'application/x-msdownload']`.
 
 Strapi checks the client's declared type, the type it gives the file's extension, and the type it

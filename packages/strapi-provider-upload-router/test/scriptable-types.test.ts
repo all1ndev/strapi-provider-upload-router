@@ -4,16 +4,17 @@ import { scriptableMimeTypes, type ScriptableMimeTypesOptions } from '../src/ind
 import { pretend } from './helpers.ts';
 
 describe('scriptableMimeTypes', () => {
-  test('lists the types that run script, with SVG only when asked', () => {
+  test('lists the types that run script, with SVG and generic XML only when asked', () => {
     const withSvg = scriptableMimeTypes({ svg: true });
     const withoutSvg = scriptableMimeTypes({ svg: false });
-    expect(withSvg).toEqual([...withoutSvg, 'image/svg+xml']);
-    expect(withoutSvg).not.toContain('image/svg+xml');
+    expect(withSvg).toEqual([...withoutSvg, 'image/svg+xml', 'application/xml', 'text/xml']);
+    for (const type of ['image/svg+xml', 'application/xml', 'text/xml']) {
+      expect(withoutSvg).not.toContain(type);
+    }
     for (const type of [
       'text/html',
       'application/xhtml+xml',
-      'application/xml',
-      'text/xml',
+      'application/xslt+xml',
       'text/javascript',
       'application/javascript',
       'application/x-sh',
@@ -23,33 +24,8 @@ describe('scriptableMimeTypes', () => {
     }
   });
 
-  // The extension types are what mime-types 2.1.35 (the version @strapi/upload 5.68.0 uses)
-  // gives .html, .htm, .shtml, .xhtml, .xht, .xml, .xsl, .xsd, .xslt, .rdf, .mathml, .js, .mjs,
-  // .cjs, .es, .jsx, .swf, .htc, .sh, .csh, .php, .pl and .svg.
-  test('covers the type Strapi gives each risky file extension', () => {
-    const denied = scriptableMimeTypes({ svg: true });
-    for (const type of [
-      'text/html',
-      'application/xhtml+xml',
-      'application/xml',
-      'application/xslt+xml',
-      'application/rdf+xml',
-      'application/mathml+xml',
-      'application/javascript',
-      'application/node',
-      'application/ecmascript',
-      'text/jsx',
-      'application/x-shockwave-flash',
-      'text/x-component',
-      'application/x-sh',
-      'application/x-csh',
-      'application/x-httpd-php',
-      'application/x-perl',
-      'image/svg+xml',
-    ]) {
-      expect(denied).toContain(type);
-    }
-  });
+  // packages/playground/tests/denied-types.test.ts runs Strapi's own MIME validation on these
+  // lists, with the mime-types and file-type Strapi installs.
 
   test('entries are lowercase, unique, and without the wildcards Strapi turns into a regular expression', () => {
     const denied = scriptableMimeTypes({ svg: true });

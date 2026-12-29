@@ -36,6 +36,7 @@ const NOT_HELPERS = new Set([
   'reportStoredRoutes',
   's3AssetOrigins', // not a route test; the playground has no S3 route, the unit tests check it
   'setApiUploadFolder', // not a route test; scripts/e2e.mts checks where Content API uploads land
+  'scriptableMimeTypes', // not a route test; tests/denied-types.test.ts runs Strapi's checks on it
   'uploadedFile',
 ]);
 const probeSource = readFileSync(path.join(process.cwd(), 'src/e2e/matcher-probe.ts'), 'utf8');
