@@ -542,25 +542,32 @@ required.
   action runs Claude in auto mode, where unlisted tools go to a classifier instead of being refused.
   The reviewer gets no shell (`--disallowedTools Bash`: `dontAsk` alone still runs read-only
   commands): `Read`, `Grep` and `Glob` scoped to the checkout (`./**`) and the review files, plus
-  the inline comment tool. Scope every file tool: an unscoped `Grep` or `Read` reaches the whole
-  runner, `/proc/self/environ` and its tokens included.
+  the inline comment tool and `mcp__github__add_issue_comment`, for the summary. Scope every file
+  tool: an unscoped `Grep` or `Read` reaches the whole runner, `/proc/self/environ` and its tokens
+  included.
 - **Input.** A step writes the PR, its diff and earlier comments to files under
   `$RUNNER_TEMP/review` for the reviewer to read. Only comments by people with write access
-  (`OWNER`, `MEMBER`, `COLLABORATOR`), by `claude[bot]` and by `github-actions[bot]` (which posts
-  the summary, and posted the reviews before `claude[bot]`) go in: anyone can comment on a public
-  repo, and a comment could carry instructions to the reviewer.
-- **Identity.** Inline comments come from `claude[bot]`: the action trades the job's OIDC token
-  (`id-token: write`) for the [Claude GitHub App](https://github.com/apps/claude)'s token, which
-  has to be installed on the repo. That token has `contents`, `pull-requests` and `issues` write
-  (the action can't ask for less), but the reviewer's only tool that uses it is the inline comment
-  tool. The exchange refuses a workflow file that differs from the default branch's, so a PR that
-  changes [claude-review.yml](.github/workflows/claude-review.yml) gets no review: the check passes
-  with a warning, and the change is reviewed only by hand.
+  (`OWNER`, `MEMBER`, `COLLABORATOR`), by `claude[bot]` and by `github-actions[bot]` (which posted
+  the reviews before, and posts the summary when the reviewer doesn't) go in: anyone can comment on
+  a public repo, and a comment could carry instructions to the reviewer.
+- **Identity.** The review's comments come from `claude[bot]`: the action trades the job's OIDC
+  token (`id-token: write`) for the [Claude GitHub App](https://github.com/apps/claude)'s token,
+  which has to be installed on the repo. That token has `contents`, `pull-requests` and `issues`
+  write (the action can't ask for less), but the reviewer's only tools that use it are the inline
+  comment tool and `add_issue_comment`. The action revokes the token when its step ends, so later
+  steps use `github.token`. The exchange refuses a workflow file that differs from the default
+  branch's, so a PR that changes [claude-review.yml](.github/workflows/claude-review.yml) gets no
+  review: the check passes with a warning, and the change is reviewed only by hand.
 - **Result.** The reviewer returns a verdict, the summary comment and every comment that still
   applies, each with its label, `blocking` and path and line. The workflow counts the blocking ones
   itself, adds an annotation for each, and fails when there's one. A missing result fails too.
-- **Summary comment.** A workflow step posts it with `github.token`, as `github-actions[bot]` (the
-  action revokes the app's token when its step ends), or updates the earlier one, found by its
-  author and its `<!-- claude-adversarial-review -->` marker. No other comment is touched; a summary
-  that `claude[bot]` posted stays as it was. The blocking check runs even when posting fails, so the
-  check follows the verdict.
+- **Summary comment.** The reviewer posts it during its step, as `claude[bot]`, with
+  `mcp__github__add_issue_comment` from GitHub's MCP server (the action starts it, with the app's
+  token, when a `mcp__github__*` tool is allowed). That server can add a comment but not edit one,
+  so each run posts a new summary. A later step, with `github.token`, finds this run's summary (by
+  `claude[bot]`, starting with the `<!-- claude-adversarial-review -->` marker, created since the
+  job started) and hides earlier marked summaries by `claude[bot]` or `github-actions[bot]` as
+  outdated; a failure to hide one is a warning. If the reviewer posted none, the step posts the
+  returned `body` as `github-actions[bot]`, with a warning. The tool can comment on any issue or PR
+  in the repo: only the system prompt keeps it to the summary. The blocking check runs even when
+  the summary step fails, so the check follows the verdict.
