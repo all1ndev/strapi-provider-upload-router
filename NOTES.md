@@ -529,9 +529,15 @@ review: GitHub gives those runs no secrets.
   reviewed. A change to the file takes effect on PRs opened after it merges. The workflow file
   itself still comes from the PR (`pull_request` runs the PR's copy), so the check isn't an
   independent gate against someone with write access.
-- **Tools.** `--permission-mode dontAsk` makes `--allowedTools` a real allowlist: the reviewer
-  reads the checkout and the PR, and posts inline comments, nothing else. Without it the action
-  runs Claude in auto mode, where unlisted tools go to a classifier instead of being refused.
+- **Tools.** `--permission-mode dontAsk` makes `--allowedTools` a real allowlist; without it the
+  action runs Claude in auto mode, where unlisted tools go to a classifier instead of being refused.
+  The reviewer gets no shell: `Read`, `Grep` and `Glob` scoped to the checkout (`./**`) and the
+  review files, plus the inline comment tool. Scope every file tool: an unscoped `Grep` or `Read`
+  reaches the whole runner, `/proc/self/environ` and its tokens included.
+- **Input.** A step writes the PR, its diff and earlier comments to files under `$RUNNER_TEMP/review`
+  for the reviewer to read. Only comments by people with write access (`OWNER`, `MEMBER`,
+  `COLLABORATOR`) and by `github-actions[bot]` go in: anyone can comment on a public repo, and a
+  comment could carry instructions to the reviewer.
 - **Summary comment.** The reviewer returns it in its structured result, and a workflow step posts
   it or updates the earlier one, found by its `<!-- claude-adversarial-review -->` marker. Other
   comments by `github-actions[bot]` are never touched.

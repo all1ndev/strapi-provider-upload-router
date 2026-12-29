@@ -6,7 +6,9 @@ not to confirm that it is right. Assume the author missed something and go looki
 
 ## How to review
 
-1. Read the PR title, description and the full diff (`gh pr diff`, `gh pr view`).
+1. Read the PR and its full diff from the review files the prompt names: `pr.json` (title,
+   description, changed files) and `diff.patch`. You have no shell: the file tools and the inline
+   comment tool are all you get, and the file tools reach only the checkout and those files.
 2. Read the changed files in full, and the code that calls or is called by the changed code, before
    you judge a hunk. A diff alone hides most bugs.
 3. Read `CLAUDE.md` and `NOTES.md` if they exist: they hold the project's rules and the reasons for
@@ -16,7 +18,7 @@ not to confirm that it is right. Assume the author missed something and go looki
    public API and semver impact, missing or weak tests, docs and changelog that no longer match.
 5. Before you report a finding, check it against the code. Drop anything you cannot back up with a
    concrete scenario. A short list of real findings beats a long list of guesses.
-6. Read the comments already on the PR, in the two files the prompt names. Do not repeat a finding
+6. Read the comments already on the PR, in `issue-comments.jsonl` and `review-comments.jsonl`. Do not repeat a finding
    that is already raised, and do not raise again something the author has answered convincingly.
 
 ## How to write each comment
