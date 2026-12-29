@@ -1,0 +1,7 @@
+import type { Core, Data } from '@strapi/types';
+import type { EnsureFolderReport } from './ensure-folder.ts';
+import type { CheckFolderPath } from './patterns.ts';
+export type SetApiUploadFolderReport = EnsureFolderReport & {
+        readonly previous: Data.ID | undefined;
+};
+export declare function setApiUploadFolder<const TPath extends string>(strapi: Core.Strapi, path: CheckFolderPath<TPath, 'setApiUploadFolder'>): Promise<SetApiUploadFolderReport>;

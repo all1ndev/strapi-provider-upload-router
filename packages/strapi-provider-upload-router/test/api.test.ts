@@ -14,6 +14,7 @@ const DECLARATIONS = [
   'check-setup',
   'decide',
   'ensure-folder',
+  'api-upload-folder',
   'metadata',
   'migrate',
   'misrouted',
@@ -81,6 +82,7 @@ describe('public API', () => {
         "readRouterMetadata",
         "renameRoute",
         "reportStoredRoutes",
+        "setApiUploadFolder",
         "smallerThan",
         "uploadedFile",
       ]

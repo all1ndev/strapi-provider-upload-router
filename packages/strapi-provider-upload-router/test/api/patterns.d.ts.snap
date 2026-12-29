@@ -34,8 +34,8 @@ type WithoutWildcards<T extends readonly string[]> = T extends readonly [
 type FirstWith<T extends readonly string[], TTest extends 'empty' | 'wildcard' | 'space'> = T extends readonly [infer THead extends string, ...infer TRest extends string[]] ? (TTest extends 'empty' ? THead extends '' ? true : false : TTest extends 'wildcard' ? HasWildcard<THead> : Trim<THead> extends THead ? false : true) extends true ? THead : FirstWith<TRest, TTest> : never;
 type NamesOf<TSegments extends readonly string[]> = Final<TSegments> extends '*' | '**' ? Initial<TSegments> : TSegments;
 type FolderPatternProblem<P extends string> = P extends '' | '/' | '/*' | 'export type CheckFolderPattern<P> = P extends FolderPattern ? P : P extends string ? string extends P ? NeedsGuard<'inFolder()', 'FolderPattern'> : [FolderPatternProblem<P>] extends [never] ? P : `inFolder("${P}"): ${FolderPatternProblem<P>}` : never;
-type FolderPathProblem<P extends string> = P extends '' | '/' ? `name a folder, such as '/private'. The root of the Media Library always exists.` : P extends `/${infer TRest}` ? P extends `${string}/` ? `remove the trailing "/": ensureFolder(strapi, '${TrimSlashes<P>}').` : [FirstWith<Split<TRest>, 'empty'>] extends [never] ? HasWildcard<TRest> extends true ? `name the folder itself, without "*" or "**": those are inFolder() wildcards, and inFolder() can't target a folder whose name contains "*".` : [FirstWith<Split<TRest>, 'space'>] extends [never] ? never : `folder "${FirstWith<Split<TRest>, 'space'>}" starts or ends with a space, which Strapi doesn't allow in folder names.` : `empty folder name between slashes ("//").` : `start the path with "/" (the top of the Media Library): ensureFolder(strapi, '/${P}').`;
-export type CheckFolderPath<P> = P extends FolderPath ? P : P extends string ? string extends P ? NeedsGuard<'ensureFolder()', 'FolderPath'> : [FolderPathProblem<P>] extends [never] ? P : `ensureFolder("${P}"): ${FolderPathProblem<P>}` : never;
+type FolderPathProblem<P extends string, THelper extends string = 'ensureFolder'> = P extends '' | '/' ? `name a folder, such as '/private'. The root of the Media Library always exists.` : P extends `/${infer TRest}` ? P extends `${string}/` ? `remove the trailing "/": ${THelper}(strapi, '${TrimSlashes<P>}').` : [FirstWith<Split<TRest>, 'empty'>] extends [never] ? HasWildcard<TRest> extends true ? `name the folder itself, without "*" or "**": those are inFolder() wildcards, and inFolder() can't target a folder whose name contains "*".` : [FirstWith<Split<TRest>, 'space'>] extends [never] ? never : `folder "${FirstWith<Split<TRest>, 'space'>}" starts or ends with a space, which Strapi doesn't allow in folder names.` : `empty folder name between slashes ("//").` : `start the path with "/" (the top of the Media Library): ${THelper}(strapi, '/${P}').`;
+export type CheckFolderPath<P, THelper extends string = 'ensureFolder'> = P extends FolderPath ? P : P extends string ? string extends P ? NeedsGuard<`${THelper}()`, 'FolderPath'> : [FolderPathProblem<P, THelper>] extends [never] ? P : `${THelper}("${P}"): ${FolderPathProblem<P, THelper>}` : never;
 export type ProblemError = (problem: string) => Error;
 export declare function normalizeExtension(extension: string, fail: ProblemError): string;
 export type FolderScope = 'folder' | 'children' | 'tree';
@@ -44,7 +44,7 @@ export type ParsedFolderPattern = {
     readonly scope: FolderScope;
 };
 export declare function parseFolderPattern(pattern: string, fail: ProblemError): ParsedFolderPattern;
-export declare function parseFolderPath(path: string, fail: ProblemError): readonly string[];
+export declare function parseFolderPath(path: string, fail: ProblemError, helper?: string): readonly string[];
 export type FolderPatternGuard = {
     <const V extends string>(value: LiteralArgument<'FolderPattern', FolderPattern, V, FolderPatternProblem<V>>): FolderPattern;
     is(value: unknown): value is FolderPattern;

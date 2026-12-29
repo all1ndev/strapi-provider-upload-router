@@ -1,8 +1,7 @@
 import type { Core, Data } from '@strapi/types';
 
-import { describeError, routerError } from './errors.ts';
-import { type CheckFolderPath, parseFolderPath } from './patterns.ts';
-import { createFolder, findFolder } from './strapi/folders.ts';
+import { ensureFolderAt } from './folder-creation.ts';
+import type { CheckFolderPath } from './patterns.ts';
 
 export type EnsureFolderReport = {
   /** The folder's database id, which an upload's `folder` field takes. */
@@ -39,37 +38,5 @@ export async function ensureFolder<const TPath extends string>(
   strapi: Core.Strapi,
   path: CheckFolderPath<TPath>,
 ): Promise<EnsureFolderReport> {
-  const given: unknown = path;
-  if (typeof given !== 'string') {
-    throw routerError(`ensureFolder(): the folder must be a string such as '/private'.`);
-  }
-  const names = parseFolderPath(given, (problem) =>
-    routerError(`ensureFolder(${JSON.stringify(given)}): ${problem}`),
-  );
-  const created: string[] = [];
-  let parent: Data.ID | null = null;
-  let folderId: Data.ID = 0;
-  let folderPath = '';
-  let namePath = '';
-  for (const name of names) {
-    namePath = `${namePath}/${name}`;
-    let folder = await findFolder(strapi, name, parent);
-    if (folder === null) {
-      try {
-        folder = await createFolder(strapi, name, parent);
-      } catch (error) {
-        throw routerError(
-          `ensureFolder(${JSON.stringify(path)}): could not create the folder "${namePath}": ${describeError(error)}`,
-        );
-      }
-      created.push(namePath);
-    }
-    parent = folder.id;
-    folderId = folder.id;
-    folderPath = folder.path;
-  }
-  if (created.length > 0) {
-    strapi.log.info(`Upload router: ensureFolder created ${created.join(', ')}.`);
-  }
-  return { id: folderId, path: folderPath, created };
+  return ensureFolderAt(strapi, path, 'ensureFolder');
 }
