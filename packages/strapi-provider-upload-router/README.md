@@ -1132,7 +1132,7 @@ export default ({ env }) => ({
 
 It covers HTML and XHTML, XML and XSLT (every `+xml` type but SVG, under any top-level type, which
 browsers render as XML), JavaScript, legacy browser code (Flash, HTML Applications, HTML
-components, VBScript), and shell and server-side scripts (shell, PHP, Perl, Python). Each type is
+components, VBScript, XAML browser applications), and shell and server-side scripts (shell, PHP, Perl, Python). Each type is
 also listed as a pattern that catches it with whitespace or parameters (`text/html; charset=utf-8`,
 `text/html,`): Strapi compares exact strings, and would otherwise accept and store such a declared
 type. The patterns run in linear time, so a long declared type can't slow uploads down.

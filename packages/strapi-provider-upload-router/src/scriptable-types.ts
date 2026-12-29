@@ -56,6 +56,7 @@ const LEGACY: readonly string[] = [
   'application/hta',
   'text/x-component',
   'text/vbscript',
+  'application/x-ms-xbap',
 ];
 
 /** Shell and server-side scripts, which run if a server or a user's machine executes them. */

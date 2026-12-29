@@ -138,6 +138,7 @@ describe("scriptableMimeTypes() in Strapi's upload checks", () => {
       'jsx',
       'swf',
       'htc',
+      'xbap',
       'sh',
       'csh',
       'php',
@@ -146,6 +147,33 @@ describe("scriptableMimeTypes() in Strapi's upload checks", () => {
       'svgz',
     ]) {
       expect(denied, `.${ext}`).toContain(mimeTypes.lookup(ext));
+    }
+  });
+
+  test('risky extensions mime-types has no type for are left to the declared and detected types', () => {
+    // If a mime-types update gives one of these a type, the list must be checked for it.
+    for (const ext of [
+      'hta',
+      'vbs',
+      'vbe',
+      'wsf',
+      'jse',
+      'py',
+      'pyc',
+      'phtml',
+      'pht',
+      'php3',
+      'php4',
+      'php5',
+      'bash',
+      'zsh',
+      'ksh',
+      'asp',
+      'aspx',
+      'jsp',
+      'cgi',
+    ]) {
+      expect(mimeTypes.lookup(ext), `.${ext}`).toBe(false);
     }
   });
 });
