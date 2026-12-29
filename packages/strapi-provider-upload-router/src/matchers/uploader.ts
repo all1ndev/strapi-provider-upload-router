@@ -13,7 +13,7 @@ import type { RouterFile, RouteTest } from '../types.ts';
 /**
  * Matches files uploaded through the admin panel (the Media Library, or the Content Manager's
  * media fields). Uploads outside an HTTP request (`strapi import`/`transfer`, scripts, cron jobs)
- * match neither `fromAdmin()` nor `fromContentApi()`, but `fromServer()`.
+ * match neither `fromAdmin()` nor `fromContentApi()`; they match `fromServer()`.
  */
 export function fromAdmin(...args: readonly never[]): RouteTest {
   checkNoArguments('fromAdmin', args);
@@ -26,7 +26,7 @@ export function fromAdmin(...args: readonly never[]): RouteTest {
 /**
  * Matches files uploaded through the Content API (`POST /api/upload`): your frontend's users, API
  * tokens, or the Public role. Uploads outside an HTTP request match neither this nor
- * `fromAdmin()`.
+ * `fromAdmin()`; they match `fromServer()`.
  */
 export function fromContentApi(...args: readonly never[]): RouteTest {
   checkNoArguments('fromContentApi', args);

@@ -719,8 +719,8 @@ These read the HTTP request that triggered the upload (Strapi's request context)
 
   Without generated types, `user` stays a `Record<string, unknown>`.
 
-> ⚠️ **Uploads outside a request match only `fromServer()`:** `strapi import`/`strapi transfer`,
-> seed scripts, cron jobs, and plugins uploading on their own match none of the others, and
+> ⚠️ **Uploads outside a request match `fromServer()` and none of the other helpers here:**
+> `strapi import`/`strapi transfer`, seed scripts, cron jobs, and plugins uploading on their own.
 > `not(fromAdmin())` _does_ match them, so check which route they should land on.
 
 ## Checking a config: `explainRoute()`
