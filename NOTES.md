@@ -528,24 +528,24 @@ skipped, and a skipped run counts as passing, so keep that in mind before making
 
 - **Instructions.** [.github/claude/review-system-prompt.md](.github/claude/review-system-prompt.md)
   is appended to the system prompt and read from the PR's base commit, so a PR can't change it. A
-  change to the file applies, once merged, to each PR's next review (push, reopen or edit). Claude Code's project config comes
-  from the base branch too: on every PR event the action puts `.claude/` (settings and hooks),
-  `.mcp.json`, `CLAUDE.md`, `AGENTS.md` and `.husky` back to the base branch's versions before
-  Claude starts
+  change to the file applies, once merged, to each PR's next review (push, reopen or edit). Claude
+  Code's project config comes from the base branch too: on every PR event the action puts `.claude/`
+  (settings and hooks), `.mcp.json`, `CLAUDE.md`, `AGENTS.md` and `.husky` back to the base branch's
+  versions before Claude starts
   ([restore-config.ts](https://github.com/anthropics/claude-code-action/blob/bbf0250c9672175517039bce8e01e0ec1dfc7b23/src/github/operations/restore-config.ts#L31-L41)).
-  Two things still come from the PR: `NOTES.md`, which the reviewer reads as project rules (a PR
-  may change them on purpose), and this workflow file (`pull_request` runs the PR's copy). So the
-  check isn't an independent gate against someone with write access.
+  Two things still come from the PR: `NOTES.md`, which the reviewer reads as project rules (a PR may
+  change them on purpose), and this workflow file (`pull_request` runs the PR's copy). So the check
+  isn't an independent gate against someone with write access.
 - **Tools.** `--permission-mode dontAsk` makes `--allowedTools` a real allowlist; without it the
   action runs Claude in auto mode, where unlisted tools go to a classifier instead of being refused.
   The reviewer gets no shell (`--disallowedTools Bash`: `dontAsk` alone still runs read-only
-  commands): `Read`, `Grep` and `Glob` scoped to the checkout (`./**`) and the
-  review files, plus the inline comment tool. Scope every file tool: an unscoped `Grep` or `Read`
-  reaches the whole runner, `/proc/self/environ` and its tokens included.
-- **Input.** A step writes the PR, its diff and earlier comments to files under `$RUNNER_TEMP/review`
-  for the reviewer to read. Only comments by people with write access (`OWNER`, `MEMBER`,
-  `COLLABORATOR`) and by `github-actions[bot]` go in: anyone can comment on a public repo, and a
-  comment could carry instructions to the reviewer.
+  commands): `Read`, `Grep` and `Glob` scoped to the checkout (`./**`) and the review files, plus
+  the inline comment tool. Scope every file tool: an unscoped `Grep` or `Read` reaches the whole
+  runner, `/proc/self/environ` and its tokens included.
+- **Input.** A step writes the PR, its diff and earlier comments to files under
+  `$RUNNER_TEMP/review` for the reviewer to read. Only comments by people with write access
+  (`OWNER`, `MEMBER`, `COLLABORATOR`) and by `github-actions[bot]` go in: anyone can comment on a
+  public repo, and a comment could carry instructions to the reviewer.
 - **Summary comment.** The reviewer returns it in its structured result, and a workflow step posts
   it or updates the earlier one, found by its `<!-- claude-adversarial-review -->` marker. Other
   comments by `github-actions[bot]` are never touched.
