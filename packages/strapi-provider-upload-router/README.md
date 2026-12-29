@@ -365,8 +365,11 @@ export const createUploadRouter = ({ env }: Core.Config.Shared.ConfigParams) => 
   from the public bucket. To move one, upload it again into the right folder and delete the old
   one. [`findMisroutedFiles()`](#files-on-the-wrong-route-findmisroutedfiles) can't find these
   files here: the public route's test reads the upload request (`fromAdmin()`, `fromServer()`), so
-  it lists every file as `unknown`. Compare each file's `folderPath` with the route
-  `readRouterMetadata(file)?.primary` names in a script of your own instead.
+  it lists every file as `unknown`. Check them in a script of your own instead. `folderPath` holds
+  path ids (`'/1/4'`), not names (see [Writing tests](#writing-tests)), so take `/Public`'s from
+  `(await ensureFolder(strapi, '/Public')).path`. A file is in `/Public` when its `folderPath`
+  equals that path or starts with it plus `/`. Compare that with the route
+  `readRouterMetadata(file)?.primary` names.
 - **CSP**: allow both buckets' origins, signed URLs included, with
   [`s3AssetOrigins()`](#security-headers-csp).
 - **Uploads that run script**: the public bucket serves files inline, so refuse HTML, scripts and
