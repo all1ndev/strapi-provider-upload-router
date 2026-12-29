@@ -16,6 +16,7 @@ const DECLARATIONS = [
   'ensure-folder',
   'api-upload-folder',
   'metadata',
+  's3-origins',
   'migrate',
   'misrouted',
   'rename-route',
@@ -85,6 +86,7 @@ describe('public API', () => {
         "renameRoute",
         "reportStoredRoutes",
         "setApiUploadFolder",
+        "s3AssetOrigins",
         "smallerThan",
         "uploadedFile",
       ]
