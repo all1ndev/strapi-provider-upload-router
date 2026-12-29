@@ -359,6 +359,14 @@ export const createUploadRouter = ({ env }: Core.Config.Shared.ConfigParams) => 
   };
   ```
 
+- **Moving a file doesn't change its bucket.** The route is chosen once, at upload. A file uploaded
+  to the root and later moved into `/Public` stays private, with signed URLs that expire, so
+  content that embeds it as a public asset breaks. A file moved out of `/Public` stays readable
+  from the public bucket. To move one, upload it again into the right folder and delete the old
+  one. [`findMisroutedFiles()`](#files-on-the-wrong-route-findmisroutedfiles) can't find these
+  files here: the public route's test reads the upload request (`fromAdmin()`, `fromServer()`), so
+  it lists every file as `unknown`. Compare each file's `folderPath` with the route
+  `readRouterMetadata(file)?.primary` names in a script of your own instead.
 - **CSP**: allow both buckets' origins, signed URLs included, with
   [`s3AssetOrigins()`](#security-headers-csp).
 - **Uploads that run script**: the public bucket serves files inline, so refuse HTML, scripts and
