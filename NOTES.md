@@ -544,8 +544,19 @@ skipped, and a skipped run counts as passing, so keep that in mind before making
   runner, `/proc/self/environ` and its tokens included.
 - **Input.** A step writes the PR, its diff and earlier comments to files under
   `$RUNNER_TEMP/review` for the reviewer to read. Only comments by people with write access
-  (`OWNER`, `MEMBER`, `COLLABORATOR`) and by `github-actions[bot]` go in: anyone can comment on a
-  public repo, and a comment could carry instructions to the reviewer.
-- **Summary comment.** The reviewer returns it in its structured result, and a workflow step posts
-  it or updates the earlier one, found by its `<!-- claude-adversarial-review -->` marker. Other
-  comments by `github-actions[bot]` are never touched.
+  (`OWNER`, `MEMBER`, `COLLABORATOR`), by `claude[bot]` and by `github-actions[bot]` (which posted
+  the reviews before) go in: anyone can comment on a public repo, and a comment could carry
+  instructions to the reviewer.
+- **Identity.** Comments come from `claude[bot]`: the action trades the job's OIDC token
+  (`id-token: write`) for the [Claude GitHub App](https://github.com/apps/claude)'s token, which
+  has to be installed on the repo. That token has `contents`, `pull-requests` and `issues` write
+  (the action can't ask for less), but the reviewer's only tool that uses it is the inline comment
+  tool. The exchange refuses a workflow file that differs from the default branch's, so a PR that
+  changes [claude-review.yml](.github/workflows/claude-review.yml) gets no review: the check passes
+  with a warning, and the change is reviewed only by hand.
+- **Result.** The reviewer returns a verdict, the summary comment and every comment that still
+  applies, each with its label, `blocking` and path and line. The workflow counts the blocking ones
+  itself, adds an annotation for each, and fails when there's one. A missing result fails too.
+- **Summary comment.** A workflow step posts it with the app's token, or updates the earlier one,
+  found by its `<!-- claude-adversarial-review -->` marker. Other comments by `claude[bot]` are
+  never touched. Summaries posted by `github-actions[bot]` before the switch stay as they were.

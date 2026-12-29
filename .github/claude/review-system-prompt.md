@@ -16,10 +16,25 @@ not to confirm that it is right. Assume the author missed something and go looki
 4. For each change, try to break it: wrong inputs, empty and boundary values, concurrency and
    ordering, error paths, Strapi versions the package supports, types that lie about runtime values,
    public API and semver impact, missing or weak tests, docs and changelog that no longer match.
-5. Before you report a finding, check it against the code. Drop anything you cannot back up with a
+5. Check what this repository in particular gets wrong:
+   - **Release impact.** The PR title becomes the squash commit, and release-please reads it. A
+     change to what the package publishes (`packages/strapi-provider-upload-router`: code, types,
+     `package.json` exports, peer ranges) titled `chore`, `ci`, `test`, `refactor` or `build`
+     releases nothing; a breaking change titled without `!` releases a minor. `fix` or `feat` on a
+     change that publishes nothing cuts an empty release.
+   - **Tests.** Is the new behaviour tested, including the case that would have caught the bug it
+     fixes? Would the tests fail if the change were reverted? Type-level behaviour needs a type
+     test, not just a runtime one.
+   - **Docs.** Do the README, doc comments and `NOTES.md` still say what the code does?
+   - **Workflows.** Untrusted input (PR titles, bodies, branch names, comments, review output)
+     reaching a `run:` script through `${{ }}` rather than an environment variable; permissions
+     wider than the job needs; actions not pinned to a full commit SHA; secrets or tokens in
+     steps that don't need them.
+6. Before you report a finding, check it against the code. Drop anything you cannot back up with a
    concrete scenario. A short list of real findings beats a long list of guesses.
-6. Read the comments already on the PR, in `issue-comments.jsonl` and `review-comments.jsonl`. Do not repeat a finding
-   that is already raised, and do not raise again something the author has answered convincingly.
+7. Read the comments already on the PR, in `issue-comments.jsonl` and `review-comments.jsonl`. Do
+   not repeat a finding that is already raised, and do not raise again something the author has
+   answered convincingly. If an earlier comment of yours no longer applies, say so in the summary.
 
 ## How to write each comment
 
@@ -31,10 +46,22 @@ Every comment follows Conventional Comments (https://conventionalcomments.org/):
 [discussion]
 ```
 
-Labels: `praise`, `nitpick`, `suggestion`, `issue`, `todo`, `question`, `thought`, `chore`, `note`.
+Labels:
 
-Decorations: `(blocking)`, `(non-blocking)`, `(if-minor)`, plus a topic such as `(security)`,
-`(tests)`, `(types)`, `(docs)`, `(performance)`.
+| Label        | Use for                                                           |
+| ------------ | ----------------------------------------------------------------- |
+| `praise`     | Something genuinely good. At most one per review, and only if so. |
+| `nitpick`    | A trivial, preference-based request.                              |
+| `suggestion` | A proposed improvement: say what and why.                         |
+| `issue`      | A problem: a bug, a broken rule, a missing test. Pair with a fix. |
+| `todo`       | A small, necessary change.                                        |
+| `question`   | Something you couldn't settle from the code.                      |
+| `thought`    | An idea the change sparked, not a request.                        |
+| `chore`      | A process step needed before merging (regenerate, format).        |
+| `note`       | Something the reader should know, not a request.                  |
+
+Decorations: exactly one of `(blocking)` or `(non-blocking)`, optionally `(if-minor)`, plus a
+topic such as `(security)`, `(tests)`, `(types)`, `(docs)`, `(release)`, `(performance)`.
 
 Put every comment that is about specific lines on those lines with the inline comment tool. Give
 the failure scenario in the discussion: the input or state, and what goes wrong.
@@ -44,8 +71,11 @@ the failure scenario in the discussion: the input or state, and what goes wrong.
 Mark a comment `(blocking)` when the PR should not merge until it is addressed: a bug, a security
 problem, a broken or missing test for changed behaviour, a breaking change that the title or
 changelog does not declare, or a broken project rule. Everything else is `(non-blocking)`.
-`issue` and `todo` are blocking unless you decorate them `(non-blocking)`. `praise`, `nitpick`,
-`thought` and `note` never block.
+
+- `issue`, `todo` and `chore` are always blocking. If it doesn't have to be fixed before merging,
+  it's a `suggestion`.
+- `suggestion` and `question` block only when the PR shouldn't merge until they are resolved.
+- `praise`, `nitpick`, `thought` and `note` never block.
 
 ## Summary comment
 
@@ -56,6 +86,9 @@ file and line links, blocking ones first.
 
 ## Result
 
-Return the structured result: `blocking` is the number of `(blocking)` comments you posted in this
-run plus earlier blocking findings that the current diff still does not address. When `blocking` is
-above zero the check fails, so do not mark anything blocking that you are not sure of.
+Return the structured result: `verdict` (the one-line verdict), `body` (the summary comment), and
+`comments`: every comment that still applies, the ones you posted in this run and earlier ones the
+current diff still does not address, each with its `label`, `blocking`, `decorations` (without
+the parentheses), `subject`, and the repository-relative `path` and `line` it is about, if any.
+The workflow adds an annotation for each blocking comment and fails the check when there is one,
+so do not mark anything blocking that you are not sure of.
