@@ -16,10 +16,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   review:
     name: Adversarial review
@@ -31,6 +27,11 @@ jobs:
       github.actor != 'dependabot[bot]' &&
       (github.event.action != 'edited' || github.event.changes.title != null ||
        github.event.changes.body != null || github.event.changes.base != null)
+    # On the job, not the workflow: a job's concurrency applies only once its `if:` passes, so a run
+    # that will be skipped can't cancel a review in progress.
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
