@@ -115,6 +115,8 @@ jobs:
             REVIEW FILES: ${{ runner.temp }}/review
 
             Review this pull request as your system prompt describes.
+          # In the tool rules, `/${{ runner.temp }}` gives `//home/...`: a leading `//` is how Claude
+          # Code spells an absolute path (`/path` is relative to the settings file). Don't drop the `/`.
           claude_args: |
             --model opus
             --permission-mode dontAsk
