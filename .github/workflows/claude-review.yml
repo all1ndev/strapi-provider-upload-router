@@ -10,7 +10,8 @@ name: Claude review
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    # `edited`: a new title or description can settle a finding (say, `feat!:` declaring a break).
+    types: [opened, synchronize, reopened, ready_for_review, edited]
 
 permissions:
   contents: read
@@ -23,10 +24,13 @@ jobs:
   review:
     name: Adversarial review
     # Drafts wait for ready_for_review. Fork and Dependabot PRs get no secrets, so they're skipped.
+    # An edit re-runs the review only when the title, description or base branch changed.
     if: >-
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor != 'dependabot[bot]'
+      github.actor != 'dependabot[bot]' &&
+      (github.event.action != 'edited' || github.event.changes.title != null ||
+       github.event.changes.body != null || github.event.changes.base != null)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
