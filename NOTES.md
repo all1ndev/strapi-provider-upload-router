@@ -515,3 +515,23 @@ publishing still works.
 **History.** 0.1.0 to 0.1.2 were published with a release script and 0.2.0 with release-it, both
 from the maintainer's terminal; their tags and GitHub releases match what's on npm. PRs up to #54 are
 merge commits whose titles aren't Conventional Commits.
+
+## Claude review
+
+[claude-review.yml](.github/workflows/claude-review.yml) runs an adversarial review of each PR with
+Claude Code, written as [Conventional Comments](https://conventionalcomments.org/), and fails when
+the review returns a blocking finding. It authenticates with the maintainer's Claude subscription
+(`CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`). Drafts, fork PRs and Dependabot PRs get no
+review: GitHub gives those runs no secrets.
+
+- **Instructions.** [.github/claude/review-system-prompt.md](.github/claude/review-system-prompt.md)
+  is appended to the system prompt, read from the PR's base commit, so a PR can't change how it is
+  reviewed. A change to the file takes effect on PRs opened after it merges. The workflow file
+  itself still comes from the PR (`pull_request` runs the PR's copy), so the check isn't an
+  independent gate against someone with write access.
+- **Tools.** `--permission-mode dontAsk` makes `--allowedTools` a real allowlist: the reviewer
+  reads the checkout and the PR, and posts inline comments, nothing else. Without it the action
+  runs Claude in auto mode, where unlisted tools go to a classifier instead of being refused.
+- **Summary comment.** The reviewer returns it in its structured result, and a workflow step posts
+  it or updates the earlier one, found by its `<!-- claude-adversarial-review -->` marker. Other
+  comments by `github-actions[bot]` are never touched.

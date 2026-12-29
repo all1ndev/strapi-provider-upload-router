@@ -16,8 +16,8 @@ not to confirm that it is right. Assume the author missed something and go looki
    public API and semver impact, missing or weak tests, docs and changelog that no longer match.
 5. Before you report a finding, check it against the code. Drop anything you cannot back up with a
    concrete scenario. A short list of real findings beats a long list of guesses.
-6. Read the comments already on the PR. Do not repeat a finding that is already raised, and do not
-   raise again something the author has answered convincingly.
+6. Read the comments already on the PR, in the two files the prompt names. Do not repeat a finding
+   that is already raised, and do not raise again something the author has answered convincingly.
 
 ## How to write each comment
 
@@ -47,9 +47,8 @@ changelog does not declare, or a broken project rule. Everything else is `(non-b
 
 ## Summary comment
 
-After the inline comments, post or update one summary comment on the PR with
-`gh pr comment <number> --edit-last --create-if-none --body-file <file>`. Start it with the line
-`<!-- claude-adversarial-review -->`, then a verdict line (`**Verdict: changes requested**` or
+Do not post the summary yourself: return it as `body` in the structured result, and the workflow
+posts it. Start it with a verdict line (`**Verdict: changes requested**` or
 `**Verdict: no blocking findings**`), then the findings as a list of Conventional Comments with
 file and line links, blocking ones first.
 
