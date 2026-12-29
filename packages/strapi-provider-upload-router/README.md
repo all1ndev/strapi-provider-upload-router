@@ -340,9 +340,11 @@ export const createUploadRouter = ({ env }: Core.Config.Shared.ConfigParams) => 
   15 minutes.
 - **`rootPath`** prefixes every key, so a bucket shared with other services keeps the app's files
   under one prefix. Use the same one on both routes.
-- **Start-up**: create `/Public` and send Content API uploads that name no folder to a private one,
-  so a fresh install routes correctly and [`checkRouterSetup()`](#checking-the-setup-at-startup-checkroutersetup)
-  finds nothing missing:
+- **Start-up**: create `/Public`, or admin uploads into folders fail and
+  [`checkRouterSetup()`](#checking-the-setup-at-startup-checkroutersetup) reports it missing.
+  `setApiUploadFolder()` is optional: Content API uploads go to the private bucket either way (they
+  fail `or(fromAdmin(), fromServer())`, so `inFolder()` never runs), and it only files them under
+  `/Private` in the Media Library instead of `API Uploads`:
 
   ```ts
   // src/index.ts
