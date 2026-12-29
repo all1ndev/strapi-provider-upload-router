@@ -82,8 +82,9 @@ jobs:
       # dontAsk denies every tool not in --allowedTools: without it the action runs Claude in auto
       # mode, where a tool missing from the list goes to a classifier instead of being refused.
       # The file tools are scoped to the checkout and the review files: unscoped, Grep and Read
-      # reach the whole runner, /proc/self/environ and its tokens included. No Bash at all; the
-      # reviewer posts inline comments, and the next step posts the summary.
+      # reach the whole runner, /proc/self/environ and its tokens included. Bash is removed outright:
+      # dontAsk still runs read-only commands. The reviewer posts inline comments, and the next step
+      # posts the summary.
       - name: Review
         id: review
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
@@ -102,6 +103,7 @@ jobs:
             --permission-mode dontAsk
             --append-system-prompt-file ${{ runner.temp }}/review/system-prompt.md
             --add-dir ${{ runner.temp }}/review
+            --disallowedTools Bash
             --allowedTools "Read(./**),Grep(./**),Glob(./**),Read(/${{ runner.temp }}/review/**),Grep(/${{ runner.temp }}/review/**),Glob(/${{ runner.temp }}/review/**),mcp__github_inline_comment__create_inline_comment"
             --json-schema '{"type":"object","properties":{"blocking":{"type":"integer","minimum":0,"description":"Blocking findings still to address"},"summary":{"type":"string","description":"One-line verdict"},"body":{"type":"string","description":"The summary comment in Markdown: verdict line, then the findings"}},"required":["blocking","summary","body"],"additionalProperties":false}'
 

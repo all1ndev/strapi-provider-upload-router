@@ -531,7 +531,8 @@ review: GitHub gives those runs no secrets.
   independent gate against someone with write access.
 - **Tools.** `--permission-mode dontAsk` makes `--allowedTools` a real allowlist; without it the
   action runs Claude in auto mode, where unlisted tools go to a classifier instead of being refused.
-  The reviewer gets no shell: `Read`, `Grep` and `Glob` scoped to the checkout (`./**`) and the
+  The reviewer gets no shell (`--disallowedTools Bash`: `dontAsk` alone still runs read-only
+  commands): `Read`, `Grep` and `Glob` scoped to the checkout (`./**`) and the
   review files, plus the inline comment tool. Scope every file tool: an unscoped `Grep` or `Read`
   reaches the whole runner, `/proc/self/environ` and its tokens included.
 - **Input.** A step writes the PR, its diff and earlier comments to files under `$RUNNER_TEMP/review`
