@@ -521,8 +521,8 @@ merge commits whose titles aren't Conventional Commits.
 [claude-review.yml](.github/workflows/claude-review.yml) runs an adversarial review of each PR with
 Claude Code, written as [Conventional Comments](https://conventionalcomments.org/), and fails when
 the review returns a blocking finding. It authenticates with the maintainer's Claude subscription
-(`CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`). Drafts, fork PRs and Dependabot PRs get no
-review: GitHub gives those runs no secrets.
+(`CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`). Drafts wait until they're marked ready for
+review. Fork PRs and Dependabot PRs get no review: GitHub gives those runs no secrets.
 
 - **Instructions.** [.github/claude/review-system-prompt.md](.github/claude/review-system-prompt.md)
   is appended to the system prompt, read from the PR's base commit, so a PR can't change how it is
