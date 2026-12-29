@@ -64,6 +64,7 @@ export {
 } from './check-setup.ts';
 export { explainRoute } from './decide.ts';
 export { ensureFolder, type EnsureFolderReport } from './ensure-folder.ts';
+export { setApiUploadFolder, type SetApiUploadFolderReport } from './api-upload-folder.ts';
 export { readRouterMetadata } from './metadata.ts';
 export {
   findMisroutedFiles,

@@ -508,6 +508,36 @@ Which one fits depends on whether a file uploaded without a folder should be pub
   Instances starting at the same moment can each create the folder, leaving two folders with one
   name (the Media Library has the same race); on a cluster, call it from one instance.
 
+- **Choosing the folder of Content API uploads.** Content API uploads that name no folder go to
+  Strapi's `API Uploads` folder (see below). `setApiUploadFolder(strapi, '/private')` sends them to
+  `/private` instead, creating it like `ensureFolder()` does, so with `inFolder('/private/**')`
+  your end users' uploads land on the private route:
+
+  ```ts
+  // src/index.ts
+  import { setApiUploadFolder } from '@all1ndev/strapi-provider-upload-router';
+
+  export default {
+    async bootstrap({ strapi }) {
+      await setApiUploadFolder(strapi, '/private'); // { id: 1, path: '/1', created: [], previous: 3 }
+    },
+  };
+  ```
+
+  It writes the upload plugin's own setting (the `api-folder` key of the `upload` plugin's store),
+  which keeps pointing at the folder by id. `previous` is the folder it pointed at before
+  (`undefined` before the first Content API upload). Call it from `bootstrap()`, so that after
+  someone renames or deletes the folder, the next restart points it at `/private` again. A client
+  that sends a `folder` id still uploads there.
+
+  > [!WARNING]
+  > Until that restart, uploads can quietly go to the other route. If someone deletes `/private`
+  > and creates it again, the new folder gets a new id. Strapi can't find the stored one, so it
+  > creates a new top-level `API Uploads` folder and sends Content API uploads without a folder
+  > there. `inFolder('/private/**')` still finds `private`, so nothing fails, and those uploads take
+  > the route for files outside it (the public one, in the example) until the app restarts. Without
+  > the new `private`, they fail instead, which is safe.
+
 - **Caching across uploads (`cacheMs`).** By default every upload queries the folders table again
   (one small query per name in the path). `inFolder('/private/**', { cacheMs: 60_000 })` reuses the
   answer for a minute instead. Renaming, moving, deleting or creating the folder then takes up to
@@ -526,7 +556,8 @@ What to know before relying on it:
   public URL. To make a file private, upload it into the folder.
 - Content API uploads (`/api/upload`) without a folder land in Strapi's top-level `API Uploads`
   folder (checked on Strapi 5.66.0 and 5.67.0), not at the root: `inFolder('/private/**')` doesn't match them,
-  but they do look the folder up, so while `private` is missing they fail too.
+  but they do look the folder up, so while `private` is missing they fail too. To put them in a
+  folder of your choice, use [`setApiUploadFolder()`](#infolder).
 
 ### `inUserFolder()`
 

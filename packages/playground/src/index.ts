@@ -1,4 +1,4 @@
-import { ensureFolder } from '@all1ndev/strapi-provider-upload-router';
+import { ensureFolder, setApiUploadFolder } from '@all1ndev/strapi-provider-upload-router';
 import type { Core } from '@strapi/strapi';
 
 export default {
@@ -21,6 +21,9 @@ export default {
     // config/plugins.ts routes inFolder('/private/**') to the private route: create the folder on
     // a fresh install, so uploads into folders work before anyone creates it in the admin.
     await ensureFolder(strapi, '/private');
+    // Content API uploads that name no folder go to /api-uploads instead of Strapi's "API Uploads"
+    // (scripts/e2e.mts checks it). It's outside /private, so they stay on the public route.
+    await setApiUploadFolder(strapi, '/api-uploads');
     // Each end user's own folder, as soon as they sign up: their first uploads then find it, rather
     // than racing to create it in the upload middleware (src/middlewares/own-upload-folder.ts,
     // which still creates it for users who signed up before this hook).

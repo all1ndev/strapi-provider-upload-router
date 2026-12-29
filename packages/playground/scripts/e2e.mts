@@ -324,5 +324,50 @@ if (process.env['E2E_ROUTING_ERRORS'] === 'true') {
   }
 }
 
+// bootstrap() points Content API uploads without a folder at /api-uploads (setApiUploadFolder).
+// Its own API token, so the check runs however the playground was started.
+const apiToken: Json = await (
+  await fetch(`${base}/admin/api-tokens`, {
+    method: 'POST',
+    headers: { ...auth, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      name: `e2e-api-folder-${Date.now()}`,
+      type: 'full-access',
+      lifespan: null,
+    }),
+  })
+).json();
+try {
+  const apiFolders: Json = await (
+    await fetch(`${base}/upload/folders?filters[name]=api-uploads&populate=parent`, {
+      headers: auth,
+    })
+  ).json();
+  const apiFolder: Json = apiFolders.data.find((f: Json) => f.name === 'api-uploads' && !f.parent);
+  const noFolderForm = new FormData();
+  noFolderForm.append('files', new Blob(['x'], { type: 'text/plain' }), 'e2e-no-folder.txt');
+  const noFolder: Json = await (
+    await fetch(`${base}/api/upload`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${apiToken.data.accessKey}` },
+      body: noFolderForm,
+    })
+  ).json();
+  const noFolderFile: Json = Array.isArray(noFolder) ? noFolder[0] : undefined;
+  // The Content API leaves folderPath out of its response; the admin API has it.
+  const stored: Json =
+    noFolderFile === undefined
+      ? undefined
+      : await (await fetch(`${base}/upload/files/${noFolderFile.id}`, { headers: auth })).json();
+  check(
+    apiFolder !== undefined && stored?.folderPath === apiFolder.path,
+    `a Content API upload without a folder lands in /api-uploads (${stored?.folderPath}, want ${apiFolder?.path})`,
+  );
+  if (noFolderFile !== undefined)
+    await fetch(`${base}/upload/files/${noFolderFile.id}`, { method: 'DELETE', headers: auth });
+} finally {
+  await fetch(`${base}/admin/api-tokens/${apiToken.data.id}`, { method: 'DELETE', headers: auth });
+}
+
 console.log(failures.length === 0 ? '\ne2e passed' : `\ne2e failed: ${failures.length}`);
 process.exit(failures.length === 0 ? 0 : 1);

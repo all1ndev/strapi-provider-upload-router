@@ -176,12 +176,16 @@ export type CheckFolderPattern<P> = P extends FolderPattern
         : `inFolder("${P}"): ${FolderPatternProblem<P>}`
     : never;
 
-/** The problem `ensureFolder()` reports for a path, mirroring its runtime check, or `never`. */
-type FolderPathProblem<P extends string> = P extends '' | '/'
+/**
+ * The problem `ensureFolder()` (or `THelper`, which takes a path the same way) reports for a path,
+ * mirroring its runtime check, or `never`.
+ */
+type FolderPathProblem<P extends string, THelper extends string = 'ensureFolder'> = P extends
+  '' | '/'
   ? `name a folder, such as '/private'. The root of the Media Library always exists.`
   : P extends `/${infer TRest}`
     ? P extends `${string}/`
-      ? `remove the trailing "/": ensureFolder(strapi, '${TrimSlashes<P>}').`
+      ? `remove the trailing "/": ${THelper}(strapi, '${TrimSlashes<P>}').`
       : [FirstWith<Split<TRest>, 'empty'>] extends [never]
         ? HasWildcard<TRest> extends true
           ? `name the folder itself, without "*" or "**": those are inFolder() wildcards, and inFolder() can't target a folder whose name contains "*".`
@@ -189,20 +193,21 @@ type FolderPathProblem<P extends string> = P extends '' | '/'
             ? never
             : `folder "${FirstWith<Split<TRest>, 'space'>}" starts or ends with a space, which Strapi doesn't allow in folder names.`
         : `empty folder name between slashes ("//").`
-    : `start the path with "/" (the top of the Media Library): ensureFolder(strapi, '/${P}').`;
+    : `start the path with "/" (the top of the Media Library): ${THelper}(strapi, '/${P}').`;
 
 /**
  * `P` if `ensureFolder()` accepts it, otherwise the error `ensureFolder()` would throw. A plain
- * `string` has to be checked with `FolderPath()` first.
+ * `string` has to be checked with `FolderPath()` first. `THelper` names the helper in the error,
+ * for another helper that takes a folder path the same way (`setApiUploadFolder()`).
  */
-export type CheckFolderPath<P> = P extends FolderPath
+export type CheckFolderPath<P, THelper extends string = 'ensureFolder'> = P extends FolderPath
   ? P
   : P extends string
     ? string extends P
-      ? NeedsGuard<'ensureFolder()', 'FolderPath'>
-      : [FolderPathProblem<P>] extends [never]
+      ? NeedsGuard<`${THelper}()`, 'FolderPath'>
+      : [FolderPathProblem<P, THelper>] extends [never]
         ? P
-        : `ensureFolder("${P}"): ${FolderPathProblem<P>}`
+        : `${THelper}("${P}"): ${FolderPathProblem<P, THelper>}`
     : never;
 
 /** Makes the error for a problem a check found in a value. */
@@ -271,19 +276,24 @@ export function parseFolderPattern(pattern: string, fail: ProblemError): ParsedF
 
 /**
  * The folder names in `path`, checked the way `inFolder()` checks a pattern without a wildcard,
- * so any path that `ensureFolder()` accepts can be given to `inFolder()` as well.
+ * so any path that `ensureFolder()` accepts can be given to `inFolder()` as well. `helper` is the
+ * function the corrected call in an error names.
  */
-export function parseFolderPath(path: string, fail: ProblemError): readonly string[] {
+export function parseFolderPath(
+  path: string,
+  fail: ProblemError,
+  helper = 'ensureFolder',
+): readonly string[] {
   if (path === '' || path === '/') {
     throw fail(`name a folder, such as '/private'. The root of the Media Library always exists.`);
   }
   if (!path.startsWith('/')) {
     throw fail(
-      `start the path with "/" (the top of the Media Library): ensureFolder(strapi, '/${path}').`,
+      `start the path with "/" (the top of the Media Library): ${helper}(strapi, '/${path}').`,
     );
   }
   if (path.endsWith('/')) {
-    throw fail(`remove the trailing "/": ensureFolder(strapi, '${path.replace(/\/+$/, '')}').`);
+    throw fail(`remove the trailing "/": ${helper}(strapi, '${path.replace(/\/+$/, '')}').`);
   }
   const names = path.slice(1).split('/');
   if (names.includes('')) throw fail(`empty folder name between slashes ("//").`);
