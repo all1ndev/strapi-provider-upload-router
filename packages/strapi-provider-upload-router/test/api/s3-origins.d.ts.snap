@@ -10,5 +10,7 @@ export type S3ClientOriginOptions = {
 export type S3AssetOriginsOptions = S3ClientOriginOptions & {
     readonly baseUrl?: unknown;
     readonly s3Options?: unknown;
+        readonly rootPath?: unknown;
+        readonly providerConfig?: unknown;
 };
 export declare function s3AssetOrigins(options: S3AssetOriginsOptions): string[];

@@ -117,6 +117,16 @@ describe('s3AssetOrigins', () => {
       ['https://cdn.example.com'],
     ],
     [
+      'a half-migrated config: both layouts merged, as the provider merges them',
+      { region: 'eu-central-1', s3Options: { params: { Bucket: 'files' } } },
+      ['https://files.s3.eu-central-1.amazonaws.com', 'https://files.s3.amazonaws.com'],
+    ],
+    [
+      'a top-level option wins over s3Options, as in the provider',
+      { forcePathStyle: true, ...s3({ region: 'eu-central-1', forcePathStyle: false }) },
+      ['https://s3.eu-central-1.amazonaws.com'],
+    ],
+    [
       "the provider's deprecated top-level layout",
       { region: 'eu-central-1', params: { Bucket: 'files' } },
       ['https://files.s3.eu-central-1.amazonaws.com', 'https://files.s3.amazonaws.com'],

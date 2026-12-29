@@ -33,9 +33,9 @@ const NOT_HELPERS = new Set([
   'migrateLegacyFiles',
   'readRouterMetadata',
   'renameRoute',
-  's3AssetOrigins', // not a route test; the playground has no S3 route, the unit tests check it
   'reportStoredRoutes',
   'setApiUploadFolder', // not a route test; scripts/e2e.mts checks where Content API uploads land
+  's3AssetOrigins', // not a route test; the playground has no S3 route, the unit tests check it
   'uploadedFile',
 ]);
 const probeSource = readFileSync(path.join(process.cwd(), 'src/e2e/matcher-probe.ts'), 'utf8');

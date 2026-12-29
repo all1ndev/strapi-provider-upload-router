@@ -16,12 +16,16 @@ export type S3ClientOriginOptions = {
 
 /**
  * A route's `providerOptions` for `@strapi/provider-upload-aws-s3`, as far as `s3AssetOrigins()`
- * reads them: `baseUrl`, and the S3 client options in `s3Options` (or at the top level, the
- * provider's deprecated layout).
+ * reads them: `baseUrl`, and the S3 client options in `s3Options` and at the top level (the
+ * provider's deprecated layout), merged like the provider merges them, the top level winning.
  */
 export type S3AssetOriginsOptions = S3ClientOriginOptions & {
   readonly baseUrl?: unknown;
   readonly s3Options?: unknown;
+  /** Not read; listed so it isn't taken for an S3 client option. */
+  readonly rootPath?: unknown;
+  /** Not read; listed so it isn't taken for an S3 client option. */
+  readonly providerConfig?: unknown;
 };
 
 /** `value` as an `http(s)` URL; a bare host counts as `https://`, as the provider reads it. */
@@ -115,7 +119,14 @@ export function s3AssetOrigins(options: S3AssetOriginsOptions): string[] {
     return [parseUrl(baseUrl, '"baseUrl"').origin];
   }
 
-  const client: Record<string, unknown> = isRecord(options.s3Options) ? options.s3Options : options;
+  const {
+    s3Options,
+    baseUrl: _baseUrl,
+    rootPath: _rootPath,
+    providerConfig: _config,
+    ...legacy
+  } = options;
+  const client: Record<string, unknown> = { ...(isRecord(s3Options) ? s3Options : {}), ...legacy };
   const params = client['params'];
   const bucket = isRecord(params) ? params['Bucket'] : undefined;
   if (typeof bucket !== 'string' || bucket === '') {
