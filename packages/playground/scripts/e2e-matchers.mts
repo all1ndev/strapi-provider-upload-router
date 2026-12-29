@@ -34,8 +34,8 @@ const NOT_HELPERS = new Set([
   'readRouterMetadata',
   'renameRoute',
   'reportStoredRoutes',
-  'setApiUploadFolder', // not a route test; scripts/e2e.mts checks where Content API uploads land
   's3AssetOrigins', // not a route test; the playground has no S3 route, the unit tests check it
+  'setApiUploadFolder', // not a route test; scripts/e2e.mts checks where Content API uploads land
   'uploadedFile',
 ]);
 const probeSource = readFileSync(path.join(process.cwd(), 'src/e2e/matcher-probe.ts'), 'utf8');

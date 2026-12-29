@@ -85,8 +85,8 @@ describe('public API', () => {
         "readRouterMetadata",
         "renameRoute",
         "reportStoredRoutes",
-        "setApiUploadFolder",
         "s3AssetOrigins",
+        "setApiUploadFolder",
         "smallerThan",
         "uploadedFile",
       ]
