@@ -268,9 +268,9 @@ folder, and a **private** bucket for everything else, every Content API upload i
 point below was found the hard way in a production app.
 
 ```ts
-// config/upload-router.ts
-import { createRequire } from 'node:module';
-
+// src/upload-router.ts: call it from config/plugins.ts (see "Keeping the router in its own module")
+import type { Core } from '@strapi/strapi';
+import awsS3 from '@strapi/provider-upload-aws-s3';
 import {
   and,
   defineRoute,
@@ -282,12 +282,7 @@ import {
   or,
 } from '@all1ndev/strapi-provider-upload-router';
 
-// The provider ships CommonJS (module.exports) with an `export default` in its types: in an ES
-// module config, TypeScript's default import doesn't match what Node loads, so require it.
-const require = createRequire(import.meta.url);
-const awsS3: typeof import('@strapi/provider-upload-aws-s3').default = require('@strapi/provider-upload-aws-s3');
-
-export const createUploadRouter = ({ env }) => {
+export const createUploadRouter = ({ env }: Core.Config.Shared.ConfigParams) => {
   const client = {
     credentials: { accessKeyId: env('S3_KEY'), secretAccessKey: env('S3_SECRET') },
     region: env('S3_REGION'),
@@ -325,10 +320,16 @@ export const createUploadRouter = ({ env }) => {
 };
 ```
 
+- **Module**: call `createUploadRouter` from `config/plugins.ts` as in
+  [Keeping the router in its own module](#keeping-the-router-in-its-own-module).
 - **`ACL: undefined` on the public route, written out.** When `params` has no `ACL` key at all,
-  `@strapi/provider-upload-aws-s3` sets `public-read`, which buckets with ACLs disabled (the AWS
-  default since April 2023) reject. With the key present but `undefined`, no ACL header is sent,
-  and public reads are left to the bucket policy or the CDN.
+  `@strapi/provider-upload-aws-s3` sets `public-read`
+  ([source, v5.68.0](https://github.com/strapi/strapi/blob/v5.68.0/packages/providers/upload-aws-s3/src/index.ts#L323)),
+  which buckets with ACLs disabled (the AWS default since April 2023) reject. With the key present
+  but `undefined`, no ACL header is sent
+  ([source](https://github.com/strapi/strapi/blob/v5.68.0/packages/providers/upload-aws-s3/src/index.ts#L367)),
+  and public reads are left to the bucket policy or the CDN. The provider behaves this way in
+  5.65.0 through 5.68.0.
 - **`ACL: 'private'` on the private route.** The provider's `isPrivate()` is true only for that
   value, and without it Strapi never asks for signed URLs. AWS documents that buckets with ACLs
   disabled accept only `bucket-owner-full-control` or no ACL header on uploads; if yours rejects
@@ -345,10 +346,15 @@ export const createUploadRouter = ({ env }) => {
 
   ```ts
   // src/index.ts
-  async bootstrap({ strapi }) {
-    await ensureFolder(strapi, '/Public');
-    await setApiUploadFolder(strapi, '/Private');
-  },
+  import type { Core } from '@strapi/strapi';
+  import { ensureFolder, setApiUploadFolder } from '@all1ndev/strapi-provider-upload-router';
+
+  export default {
+    async bootstrap({ strapi }: { strapi: Core.Strapi }) {
+      await ensureFolder(strapi, '/Public');
+      await setApiUploadFolder(strapi, '/Private');
+    },
+  };
   ```
 
 - **CSP**: allow both buckets' origins, signed URLs included, with
