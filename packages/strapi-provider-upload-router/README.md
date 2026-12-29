@@ -1132,15 +1132,34 @@ export default ({ env }) => ({
 It covers HTML and XHTML, XML and XSLT (every `application/…+xml` and `text/…+xml` type, which
 browsers render as XML), JavaScript, legacy browser code (Flash, HTML Applications, HTML
 components, VBScript), and shell and server-side scripts (shell, PHP, Perl, Python). Each type is
-also listed as a pattern that catches it with parameters (`text/html; charset=utf-8`): Strapi
-compares exact strings, and would otherwise accept and store such a declared type. SVG runs script too, but apps often need SVG logos, so `svg` is required:
-`{ svg: true }` refuses SVG uploads, `{ svg: false }` accepts them. If you accept them, keep them
-off a domain that shares cookies with your app, or serve them as downloads. `{ svg: false }` also
-leaves out generic XML (`application/xml`, `text/xml`): Strapi detects an SVG that starts with an
-XML declaration (`<?xml …?>`, as most editors export them) as `application/xml`, so denying it
-would refuse those SVGs. Plain `.xml` files, which can run script just as SVG can, are then
-accepted too; keep them out with `allowedTypes`. It returns a new
-array, so add your own: `[...scriptableMimeTypes({ svg: true }), 'application/x-msdownload']`.
+also listed as a pattern that catches it with whitespace or parameters (`text/html; charset=utf-8`,
+`text/html,`): Strapi compares exact strings, and would otherwise accept and store such a declared
+type. The patterns run in linear time, so a long declared type can't slow uploads down.
+
+SVG runs script too, but apps often need SVG logos, so `svg` is required: `{ svg: true }` refuses
+SVG uploads, `{ svg: false }` accepts them. If you accept them, keep them off a domain that shares
+cookies with your app, or serve them as downloads. `{ svg: false }` also leaves out generic XML
+(`application/xml`, `text/xml`): Strapi detects an SVG that starts with an XML declaration
+(`<?xml …?>`, as most editors export them) as `application/xml`, so denying it would refuse those
+SVGs. Plain `.xml` files, which can run script just as SVG can, are then accepted too; keep them
+out with `allowedTypes`.
+
+The `+xml` patterns also refuse data formats that happen to be XML, whatever `svg` is: GPX
+(`application/gpx+xml`), KML, DASH manifests (`.mpd`), XLIFF. Strapi checks the type of the file's
+extension too, so declaring `application/octet-stream` doesn't get them through. It returns a new
+array each call, so add your own types, or filter out the two catch-all patterns (the only
+entries with `[^`) to accept those formats:
+
+```ts
+const denied = [
+  ...scriptableMimeTypes({ svg: true }).filter((type) => !type.includes('[^')),
+  'application/x-msdownload',
+];
+```
+
+The `+xml` types it lists (XHTML, XSLT, …) stay refused, with or without parameters. A `.gpx`
+file is then accepted, and so is any other `+xml` type a client declares: let `allowedTypes`
+decide those.
 
 > 🔐 **A deny list only catches the types it names.** Strapi checks the client's declared type, the
 > type it gives the file's extension, and the type it detects from the content. For a file whose

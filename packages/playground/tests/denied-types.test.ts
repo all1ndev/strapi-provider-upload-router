@@ -103,7 +103,12 @@ describe("scriptableMimeTypes() in Strapi's upload checks", () => {
       expect(await accepts(svg, 'app.foo', 'text/javascript; charset=utf-8', '1')).toBe(false);
       expect(await accepts(svg, 'page.foo', 'application/x-foo+xml', xhtml)).toBe(false);
       expect(await accepts(svg, 'page.foo', 'application/xhtml+xml; q=1', xhtml)).toBe(false);
+      // A browser reads these as text/html too: whitespace before parameters, or a list.
+      expect(await accepts(svg, 'page.foo', 'text/html\t;charset=utf-8', '<p>')).toBe(false);
+      expect(await accepts(svg, 'page.foo', 'text/html,', '<p>')).toBe(false);
     }
+    // The +xml catch-all refuses XML data formats as well, through the extension's type too.
+    expect(await accepts(false, 'track.gpx', 'application/octet-stream', '<gpx/>')).toBe(false);
     expect(await accepts(false, 'logo.svg', 'image/svg+xml; charset=utf-8', SVG)).toBe(true);
     expect(await accepts(false, 'notes.foo', 'text/plain; charset=utf-8', 'hello')).toBe(true);
   });

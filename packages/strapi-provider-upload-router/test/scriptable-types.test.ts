@@ -45,6 +45,9 @@ describe('scriptableMimeTypes', () => {
         expect(strapiDenies(`${type}; charset=utf-8`, denied), `${type}; …`).toBe(true);
         expect(strapiDenies(`${type};charset=utf-8`, denied), `${type};…`).toBe(true);
         expect(strapiDenies(` ${type}`, denied), ` ${type}`).toBe(true);
+        expect(strapiDenies(`${type}\t;charset=utf-8`, denied), `${type}\t;…`).toBe(true);
+        expect(strapiDenies(`${type},`, denied), `${type},`).toBe(true);
+        expect(strapiDenies(`\t${type} `, denied), `\t${type} `).toBe(true);
         expect(strapiDenies(type.toUpperCase(), denied), type.toUpperCase()).toBe(true);
       }
       for (const type of [
@@ -57,6 +60,8 @@ describe('scriptableMimeTypes', () => {
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         'application/x-shapefile',
         'text/htmlx',
+        'x-text/html',
+        'application/gpx+xmlfoo',
       ]) {
         expect(strapiDenies(type, denied), type).toBe(false);
       }
@@ -73,6 +78,30 @@ describe('scriptableMimeTypes', () => {
       expect(strapiDenies('image/svg+xml; charset=utf-8', denied)).toBe(svg);
       expect(strapiDenies('application/xml', denied)).toBe(svg);
       expect(strapiDenies('text/xml', denied)).toBe(svg);
+    }
+  });
+
+  test("the README's filter drops only the +xml catch-alls", () => {
+    for (const svg of [true, false]) {
+      const denied = scriptableMimeTypes({ svg }).filter((type) => !type.includes('[^'));
+      expect(scriptableMimeTypes({ svg }).length - denied.length).toBe(2);
+      expect(strapiDenies('application/gpx+xml', denied)).toBe(false);
+      expect(strapiDenies('application/xhtml+xml; charset=utf-8', denied)).toBe(true);
+      expect(strapiDenies('text/html; charset=utf-8', denied)).toBe(true);
+    }
+  });
+
+  test('matches a long client-chosen type in linear time', () => {
+    const denied = scriptableMimeTypes({ svg: true });
+    for (const type of [
+      'application/'.repeat(20_000),
+      `text/${'a'.repeat(200_000)}`,
+      ` ${'+xml'.repeat(50_000)}`,
+      `text/html${';'.repeat(100_000)}x`,
+    ]) {
+      const started = performance.now();
+      strapiDenies(type, denied);
+      expect(performance.now() - started, type.slice(0, 20)).toBeLessThan(500);
     }
   });
 

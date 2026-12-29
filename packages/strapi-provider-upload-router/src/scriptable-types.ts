@@ -84,24 +84,33 @@ const SCRIPTABLE: readonly string[] = [...HTML, ...XML, ...JAVASCRIPT, ...LEGACY
 const SVG_AND_XML: readonly string[] = ['image/svg+xml', ...GENERIC_XML];
 
 /**
- * A `deniedTypes` pattern that also catches `type` with parameters or anything before it
- * (`text/html; charset=utf-8`, ` text/html`), which Strapi's exact comparison lets through.
- * Strapi turns a pattern with `*` into a regular expression, `^` + pattern with each `*` made
- * `.*` + `$`, and escapes nothing else, so the type's own `.` and `+` are escaped here:
+ * What may follow a type that a browser still reads as that type: HTTP whitespace, then
+ * parameters (`;`) or another type (`,`, which the Fetch standard splits on), or nothing.
+ */
+const AFTER_TYPE = String.raw`(|[\t ;,]*)`;
+
+/**
+ * A `deniedTypes` pattern that also catches `type` with whitespace around it or parameters after it
+ * (`text/html; charset=utf-8`, `text/html\t;charset=utf-8`, `text/html,`), which Strapi's exact
+ * comparison lets through. Strapi turns a pattern with `*` into a regular expression, `^` + pattern
+ * with each `*` made `.*` + `$`, and escapes nothing else, so the type's own `.` and `+` are escaped
+ * here. Only the last part has a `*`, after a fixed start, so matching takes linear time on the
+ * client's string:
  * https://github.com/strapi/strapi/blob/v5.68.0/packages/core/upload/server/src/utils/mime-validation.ts
  */
 function withParameters(type: string): string {
-  return `*${type.replace(/[.+]/g, '\\$&')}(|[ ;]*)`;
+  return String.raw`[\t ]{0,}` + type.replace(/[.+]/g, '\\$&') + AFTER_TYPE;
 }
 
 /**
  * Patterns for every `+xml` type (browsers render them as XML, which runs XHTML scripts) under
- * `application/` and `text/`, with or without parameters. `image/svg+xml` isn't among them.
+ * `application/` and `text/`, with or without parameters. `image/svg+xml` isn't among them. The
+ * subtype is a run of characters other than whitespace, `;` and `,`, not a `*`, so a long string
+ * can't make the match backtrack quadratically.
  */
-const ANY_XML_SUFFIX: readonly string[] = [
-  String.raw`*application/*\+xml(|[ ;]*)`,
-  String.raw`*text/*\+xml(|[ ;]*)`,
-];
+const ANY_XML_SUFFIX: readonly string[] = ['application', 'text'].map(
+  (top) => String.raw`[\t ]{0,}${top}/[^\t ;,]{0,}\+xml` + AFTER_TYPE,
+);
 
 /**
  * MIME types whose files run script in the reader's browser when served inline, as a public
@@ -112,6 +121,10 @@ const ANY_XML_SUFFIX: readonly string[] = [
  *
  * Each type is listed as itself and as a pattern that also catches it with parameters
  * (`text/html; charset=utf-8`), which a client can declare and Strapi would otherwise store.
+ *
+ * The `+xml` patterns also refuse data formats that are XML, such as GPX
+ * (`application/gpx+xml`), KML and DASH manifests, even with `{ svg: false }`: filter them out of
+ * the returned array to accept those.
  *
  * Strapi checks the client's declared type, the type of the file's extension and the type it
  * detects from the content, so a deny list only catches types it names. A client can declare a
