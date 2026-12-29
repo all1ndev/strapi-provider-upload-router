@@ -1092,10 +1092,12 @@ It reads only the options, never S3 or the environment:
   `https://acc.r2.cloudflarestorage.com` and `https://private.acc.r2.cloudflarestorage.com`.
 - **AWS** gives the bucket's regional host and its global one
   (`https://private.s3.eu-central-1.amazonaws.com`, `https://private.s3.amazonaws.com`), the
-  regional `https://s3.eu-central-1.amazonaws.com` with `forcePathStyle`, or the accelerate or
-  dual-stack host when `useAccelerateEndpoint` or `useDualstackEndpoint` is on.
-- A bucket name that can't be a subdomain (one with dots) is addressed by path, as the S3 client
-  does.
+  regional `https://s3.eu-central-1.amazonaws.com` with `forcePathStyle`, and the FIPS,
+  dual-stack or accelerate host when `useFipsEndpoint`, `useDualstackEndpoint` or
+  `useAccelerateEndpoint` is on. China regions get `.amazonaws.com.cn`; regions of the isolated
+  and sovereign partitions throw, so list those origins yourself.
+- A bucket name that can't be a subdomain (one with dots) adds the regional host: the S3 client
+  signs its URLs by path, while uploads still store the subdomain URL.
 
 Give `region` and `endpoint` as values: one from a function or an environment variable the S3
 client reads itself (`AWS_REGION`) can't be read here, and it throws, naming the option. Other

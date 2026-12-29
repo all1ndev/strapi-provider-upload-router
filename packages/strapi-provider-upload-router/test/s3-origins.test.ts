@@ -11,8 +11,10 @@ const s3 = (options: Record<string, unknown>, bucket = 'files'): S3AssetOriginsO
   },
 });
 
-// The hosts of signed URLs below are what @aws-sdk/s3-request-presigner 3.x returns for each
-// client config (checked against the SDK @strapi/provider-upload-aws-s3 5.66.0 installs).
+// The hosts below are those of the signed URLs @aws-sdk/s3-request-presigner 3.x returns for each
+// client config, and of the Location @aws-sdk/lib-storage 3.1023.0 builds for an upload (the
+// bucket's subdomain unless forcePathStyle, also for names with dots), as installed by
+// @strapi/provider-upload-aws-s3 5.66.0.
 describe('s3AssetOrigins', () => {
   test.each<[string, S3AssetOriginsOptions, string[]]>([
     [
@@ -26,9 +28,43 @@ describe('s3AssetOrigins', () => {
       ['https://s3.eu-central-1.amazonaws.com'],
     ],
     [
-      'AWS with a bucket name that has dots: by path, as the SDK falls back to',
+      'AWS with a bucket name that has dots: by path for signed URLs, the subdomain for uploads',
       s3({ region: 'eu-central-1' }, 'my.bucket'),
-      ['https://s3.eu-central-1.amazonaws.com'],
+      [
+        'https://s3.eu-central-1.amazonaws.com',
+        'https://my.bucket.s3.eu-central-1.amazonaws.com',
+        'https://my.bucket.s3.amazonaws.com',
+      ],
+    ],
+    [
+      'AWS in China',
+      s3({ region: 'cn-north-1' }),
+      ['https://files.s3.cn-north-1.amazonaws.com.cn'],
+    ],
+    [
+      'AWS in China with forcePathStyle',
+      s3({ region: 'cn-north-1', forcePathStyle: true }),
+      ['https://s3.cn-north-1.amazonaws.com.cn'],
+    ],
+    [
+      'AWS GovCloud',
+      s3({ region: 'us-gov-west-1' }),
+      ['https://files.s3.us-gov-west-1.amazonaws.com', 'https://files.s3.amazonaws.com'],
+    ],
+    [
+      'AWS with FIPS',
+      s3({ region: 'us-east-1', useFipsEndpoint: true }),
+      ['https://files.s3-fips.us-east-1.amazonaws.com', 'https://files.s3.amazonaws.com'],
+    ],
+    [
+      'AWS with FIPS and dual-stack',
+      s3({ region: 'us-east-1', useFipsEndpoint: true, useDualstackEndpoint: true }),
+      ['https://files.s3-fips.dualstack.us-east-1.amazonaws.com', 'https://files.s3.amazonaws.com'],
+    ],
+    [
+      'AWS with S3 Accelerate and dual-stack',
+      s3({ region: 'eu-central-1', useAccelerateEndpoint: true, useDualstackEndpoint: true }),
+      ['https://files.s3-accelerate.dualstack.amazonaws.com'],
     ],
     [
       'AWS with S3 Accelerate',
@@ -56,9 +92,9 @@ describe('s3AssetOrigins', () => {
       ['http://localhost:9000'],
     ],
     [
-      'a custom endpoint with a bucket name that has dots',
+      'a custom endpoint with a bucket name that has dots: uploads still store the subdomain',
       s3({ endpoint: 'https://s3.example.com' }, 'my.bucket'),
-      ['https://s3.example.com'],
+      ['https://s3.example.com', 'https://my.bucket.s3.example.com'],
     ],
     [
       'an endpoint without a scheme is https, as the provider builds URLs',
@@ -131,5 +167,21 @@ describe('s3AssetOrigins', () => {
     expect(() =>
       s3AssetOrigins(s3({ region: 'eu-central-1', useAccelerateEndpoint: true }, 'my.bucket')),
     ).toThrow(/S3 Accelerate needs a bucket name without dots/);
+    expect(() =>
+      s3AssetOrigins(
+        s3({ region: 'eu-central-1', useAccelerateEndpoint: true, useFipsEndpoint: true }),
+      ),
+    ).toThrow(/S3 Accelerate needs/);
+    expect(() => s3AssetOrigins(s3({ region: 'cn-north-1', useAccelerateEndpoint: true }))).toThrow(
+      /a region outside China/,
+    );
+    for (const region of ['us-iso-east-1', 'us-isob-east-1', 'eusc-de-east-1']) {
+      expect(() => s3AssetOrigins(s3({ region }))).toThrow(
+        `s3AssetOrigins(): region "${region}" is in an AWS partition whose hostnames it doesn't know; list the bucket's origins yourself.`,
+      );
+    }
+    expect(() => s3AssetOrigins(s3({ region: 'aws-global' }))).toThrow(
+      "set the bucket's own region instead of 'aws-global'.",
+    );
   });
 });

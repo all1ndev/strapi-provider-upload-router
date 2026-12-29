@@ -4,6 +4,7 @@ export type S3ClientOriginOptions = {
     readonly forcePathStyle?: unknown;
     readonly useAccelerateEndpoint?: unknown;
     readonly useDualstackEndpoint?: unknown;
+    readonly useFipsEndpoint?: unknown;
     readonly params?: unknown;
 };
 export type S3AssetOriginsOptions = S3ClientOriginOptions & {

@@ -10,6 +10,7 @@ export type S3ClientOriginOptions = {
   readonly forcePathStyle?: unknown;
   readonly useAccelerateEndpoint?: unknown;
   readonly useDualstackEndpoint?: unknown;
+  readonly useFipsEndpoint?: unknown;
   readonly params?: unknown;
 };
 
@@ -66,20 +67,39 @@ function isHostableBucket(bucket: string): boolean {
 }
 
 /**
+ * The DNS suffix of the AWS partition `region` is in, as the S3 client picks it: `amazonaws.com`,
+ * or `amazonaws.com.cn` for China. Regions of the isolated and sovereign partitions have their own
+ * suffixes (`c2s.ic.gov`, `amazonaws.eu`, …), which this doesn't know, so it refuses them.
+ */
+function partitionSuffix(region: string): string {
+  if (region.startsWith('cn-')) return 'amazonaws.com.cn';
+  if (region === 'aws-global') {
+    throw routerError(`${CALLER}: set the bucket's own region instead of 'aws-global'.`);
+  }
+  if (/^(us-iso[a-z]?-|eu-iso[a-z]?-|eusc-)/.test(region)) {
+    throw routerError(
+      `${CALLER}: region ${JSON.stringify(region)} is in an AWS partition whose hostnames it doesn't know; list the bucket's origins yourself.`,
+    );
+  }
+  return 'amazonaws.com';
+}
+
+/**
  * The origins (`https://host[:port]`) the browser loads a route's files from, for the `img-src`
  * and `media-src` directives of Strapi's `strapi::security` middleware, worked out from the
  * route's `@strapi/provider-upload-aws-s3` `providerOptions`:
  *
  * - with `baseUrl`, its origin alone: the provider builds every URL from it and signs none;
  * - with a custom `endpoint` (MinIO, R2, Spaces, …), the endpoint, plus the bucket's subdomain of
- *   it, where signed URLs point, unless `forcePathStyle` is set;
- * - on AWS, the bucket's regional host (`<bucket>.s3.<region>.amazonaws.com`, or the
- *   accelerate or dual-stack one when those are on) and its global one, or the regional
- *   `s3.<region>.amazonaws.com` with `forcePathStyle`.
+ *   it unless `forcePathStyle` is set;
+ * - on AWS, the bucket's subdomain of the regional host (`<bucket>.s3.<region>.amazonaws.com`,
+ *   `.amazonaws.com.cn` in China, or the FIPS, dual-stack or accelerate host when those are on)
+ *   and its global one, or the regional host alone with `forcePathStyle`.
  *
- * Buckets whose name can't be a subdomain (with dots, say) are addressed by path, as the SDK
- * does. It only reads options; it doesn't call S3 or read environment variables, so give
- * `region` and `endpoint` as values, not functions.
+ * A bucket name that can't be a subdomain (with dots, say) gets the regional host too: the S3
+ * client signs those URLs by path, while uploads still store a subdomain URL. It only reads
+ * options; it doesn't call S3 or read environment variables, so give `region` and `endpoint` as
+ * values, not functions.
  *
  * @example
  * const origins = [...new Set([publicS3, privateS3].flatMap(s3AssetOrigins))];
@@ -101,12 +121,13 @@ export function s3AssetOrigins(options: S3AssetOriginsOptions): string[] {
   if (typeof bucket !== 'string' || bucket === '') {
     throw routerError(`${CALLER}: set s3Options.params.Bucket, the bucket the route stores in.`);
   }
-  const pathStyle = client['forcePathStyle'] === true || !isHostableBucket(bucket);
+  const forcePathStyle = client['forcePathStyle'] === true;
+  const signsByPath = forcePathStyle || !isHostableBucket(bucket);
 
   const endpoint = endpointUrl(client['endpoint']);
   if (endpoint !== undefined) {
     const origins: string[] = [endpoint.origin];
-    if (!pathStyle) origins.push(`${endpoint.protocol}//${bucket}.${endpoint.host}`);
+    if (!forcePathStyle) origins.push(`${endpoint.protocol}//${bucket}.${endpoint.host}`);
     return origins;
   }
 
@@ -116,18 +137,23 @@ export function s3AssetOrigins(options: S3AssetOriginsOptions): string[] {
       `${CALLER}: set s3Options.region (such as 'eu-central-1') or s3Options.endpoint; a region from a function or the environment can't be read here.`,
     );
   }
+  const suffix = partitionSuffix(region);
+  const dualStack = client['useDualstackEndpoint'] === true ? '.dualstack' : '';
+  const fips = client['useFipsEndpoint'] === true;
   if (client['useAccelerateEndpoint'] === true) {
-    if (pathStyle) {
+    if (signsByPath || fips || suffix !== 'amazonaws.com') {
       throw routerError(
-        `${CALLER}: S3 Accelerate needs a bucket name without dots and no forcePathStyle; the S3 client refuses this config too.`,
+        `${CALLER}: S3 Accelerate needs a bucket name without dots, no forcePathStyle or useFipsEndpoint, and a region outside China; the S3 client refuses this config too.`,
       );
     }
-    return [`https://${bucket}.s3-accelerate.amazonaws.com`];
+    return [`https://${bucket}.s3-accelerate${dualStack}.amazonaws.com`];
   }
-  const host =
-    client['useDualstackEndpoint'] === true
-      ? `s3.dualstack.${region}.amazonaws.com`
-      : `s3.${region}.amazonaws.com`;
-  if (pathStyle) return [`https://${host}`];
-  return [`https://${bucket}.${host}`, `https://${bucket}.s3.amazonaws.com`];
+  const host = `${fips ? 's3-fips' : 's3'}${dualStack}.${region}.${suffix}`;
+  const origins: string[] = [];
+  if (signsByPath) origins.push(`https://${host}`);
+  if (!forcePathStyle) {
+    origins.push(`https://${bucket}.${host}`);
+    if (suffix === 'amazonaws.com') origins.push(`https://${bucket}.s3.amazonaws.com`);
+  }
+  return origins;
 }
