@@ -71,6 +71,15 @@ function isHostableBucket(bucket: string): boolean {
 }
 
 /**
+ * `region` without a FIPS marker, and whether it had one: like the SDK (`@smithy/config-resolver`),
+ * `fips-us-east-1` and `us-east-1-fips` mean `us-east-1` with `useFipsEndpoint`.
+ */
+function stripFips(region: string): { readonly region: string; readonly fips: boolean } {
+  const match = /^fips-(.+)$/.exec(region) ?? /^(.+)-fips$/.exec(region);
+  return match?.[1] === undefined ? { region, fips: false } : { region: match[1], fips: true };
+}
+
+/**
  * The DNS suffix of the AWS partition `region` is in, as the S3 client picks it: `amazonaws.com`,
  * or `amazonaws.com.cn` for China. Regions of the isolated and sovereign partitions have their own
  * suffixes (`c2s.ic.gov`, `amazonaws.eu`, …), which this doesn't know, so it refuses them.
@@ -135,22 +144,35 @@ export function s3AssetOrigins(options: S3AssetOriginsOptions): string[] {
   const forcePathStyle = client['forcePathStyle'] === true;
   const signsByPath = forcePathStyle || !isHostableBucket(bucket);
 
+  const configured = client['region'];
+  const fipsRegion = typeof configured === 'string' ? stripFips(configured) : undefined;
+  const fips = client['useFipsEndpoint'] === true || fipsRegion?.fips === true;
+
   const endpoint = endpointUrl(client['endpoint']);
   if (endpoint !== undefined) {
+    if (fips) {
+      throw routerError(
+        `${CALLER}: a custom "endpoint" can't be combined with FIPS (useFipsEndpoint, or a "fips-" region); the S3 client refuses this config too.`,
+      );
+    }
     const origins: string[] = [endpoint.origin];
     if (!forcePathStyle) origins.push(`${endpoint.protocol}//${bucket}.${endpoint.host}`);
     return origins;
   }
 
-  const region = client['region'];
-  if (typeof region !== 'string' || region === '') {
+  const region = fipsRegion?.region;
+  if (region === undefined || region === '') {
     throw routerError(
       `${CALLER}: set s3Options.region (such as 'eu-central-1') or s3Options.endpoint; a region from a function or the environment can't be read here.`,
     );
   }
   const suffix = partitionSuffix(region);
   const dualStack = client['useDualstackEndpoint'] === true ? '.dualstack' : '';
-  const fips = client['useFipsEndpoint'] === true;
+  if (fips && suffix !== 'amazonaws.com') {
+    throw routerError(
+      `${CALLER}: region ${JSON.stringify(region)} has no FIPS endpoint; the S3 client refuses this config too.`,
+    );
+  }
   if (client['useAccelerateEndpoint'] === true) {
     if (signsByPath || fips || suffix !== 'amazonaws.com') {
       throw routerError(

@@ -62,6 +62,26 @@ describe('s3AssetOrigins', () => {
       ['https://files.s3-fips.dualstack.us-east-1.amazonaws.com', 'https://files.s3.amazonaws.com'],
     ],
     [
+      'a FIPS pseudo-region, fips- first, as the SDK reads it',
+      s3({ region: 'fips-us-gov-west-1' }),
+      ['https://files.s3-fips.us-gov-west-1.amazonaws.com', 'https://files.s3.amazonaws.com'],
+    ],
+    [
+      'a FIPS pseudo-region, -fips last',
+      s3({ region: 'us-east-1-fips' }),
+      ['https://files.s3-fips.us-east-1.amazonaws.com', 'https://files.s3.amazonaws.com'],
+    ],
+    [
+      'a FIPS pseudo-region with dual-stack',
+      s3({ region: 'fips-us-east-1', useDualstackEndpoint: true }),
+      ['https://files.s3-fips.dualstack.us-east-1.amazonaws.com', 'https://files.s3.amazonaws.com'],
+    ],
+    [
+      'a FIPS pseudo-region with forcePathStyle',
+      s3({ region: 'fips-us-east-1', forcePathStyle: true }),
+      ['https://s3-fips.us-east-1.amazonaws.com'],
+    ],
+    [
       'AWS with S3 Accelerate and dual-stack',
       s3({ region: 'eu-central-1', useAccelerateEndpoint: true, useDualstackEndpoint: true }),
       ['https://files.s3-accelerate.dualstack.amazonaws.com'],
@@ -185,6 +205,18 @@ describe('s3AssetOrigins', () => {
     expect(() => s3AssetOrigins(s3({ region: 'cn-north-1', useAccelerateEndpoint: true }))).toThrow(
       /a region outside China/,
     );
+    expect(() =>
+      s3AssetOrigins(s3({ region: 'fips-us-east-1', endpoint: 'https://s3.example.com' })),
+    ).toThrow(/a custom "endpoint" can't be combined with FIPS/);
+    expect(() =>
+      s3AssetOrigins(s3({ useFipsEndpoint: true, endpoint: 'https://s3.example.com' })),
+    ).toThrow(/a custom "endpoint" can't be combined with FIPS/);
+    expect(() => s3AssetOrigins(s3({ region: 'cn-north-1-fips' }))).toThrow(
+      's3AssetOrigins(): region "cn-north-1" has no FIPS endpoint; the S3 client refuses this config too.',
+    );
+    expect(() =>
+      s3AssetOrigins(s3({ region: 'fips-us-east-1', useAccelerateEndpoint: true })),
+    ).toThrow(/S3 Accelerate needs/);
     for (const region of ['us-iso-east-1', 'us-isob-east-1', 'eusc-de-east-1']) {
       expect(() => s3AssetOrigins(s3({ region }))).toThrow(
         `s3AssetOrigins(): region "${region}" is in an AWS partition whose hostnames it doesn't know; list the bucket's origins yourself.`,

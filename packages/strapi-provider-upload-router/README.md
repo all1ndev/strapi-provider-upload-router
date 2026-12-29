@@ -1094,7 +1094,8 @@ It reads only the options, never S3 or the environment:
   (`https://private.s3.eu-central-1.amazonaws.com`, `https://private.s3.amazonaws.com`), the
   regional `https://s3.eu-central-1.amazonaws.com` with `forcePathStyle`, and the FIPS,
   dual-stack or accelerate host when `useFipsEndpoint`, `useDualstackEndpoint` or
-  `useAccelerateEndpoint` is on. China regions get `.amazonaws.com.cn`; regions of the isolated
+  `useAccelerateEndpoint` is on; a `fips-us-east-1` or `us-east-1-fips` region counts as
+  `us-east-1` with `useFipsEndpoint`, as in the S3 client. China regions get `.amazonaws.com.cn`; regions of the isolated
   and sovereign partitions throw, so list those origins yourself.
 - A bucket name that can't be a subdomain (one with dots) adds the regional host: the S3 client
   signs its URLs by path, while uploads still store the subdomain URL.
