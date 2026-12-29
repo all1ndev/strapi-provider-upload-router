@@ -1,0 +1,16 @@
+export type S3ClientOriginOptions = {
+    readonly endpoint?: unknown;
+    readonly region?: unknown;
+    readonly forcePathStyle?: unknown;
+    readonly useAccelerateEndpoint?: unknown;
+    readonly useDualstackEndpoint?: unknown;
+    readonly useFipsEndpoint?: unknown;
+    readonly params?: unknown;
+};
+export type S3AssetOriginsOptions = S3ClientOriginOptions & {
+    readonly baseUrl?: unknown;
+    readonly s3Options?: unknown;
+        readonly rootPath?: unknown;
+        readonly providerConfig?: unknown;
+};
+export declare function s3AssetOrigins(options: S3AssetOriginsOptions): string[];

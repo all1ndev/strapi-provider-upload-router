@@ -67,6 +67,11 @@ export { ensureFolder, type EnsureFolderReport } from './ensure-folder.ts';
 export { setApiUploadFolder, type SetApiUploadFolderReport } from './api-upload-folder.ts';
 export { readRouterMetadata } from './metadata.ts';
 export {
+  type S3AssetOriginsOptions,
+  type S3ClientOriginOptions,
+  s3AssetOrigins,
+} from './s3-origins.ts';
+export {
   findMisroutedFiles,
   type FindMisroutedFilesOptions,
   type MisroutedFilesReport,

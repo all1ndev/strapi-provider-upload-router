@@ -1056,22 +1056,54 @@ partway can be run again. Back up the database first.
 ## Security headers (CSP)
 
 Strapi's `strapi::security` middleware only allows images and media from listed origins. Add
-**every** route's asset domain to `img-src` and `media-src`:
+**every** route's asset origin to `img-src` and `media-src`, including where private files' signed
+URLs point. For `@strapi/provider-upload-aws-s3` routes, `s3AssetOrigins(providerOptions)` works
+them out from the same options the route uses:
 
 ```ts
 // config/middlewares.ts
-{
-  name: 'strapi::security',
-  config: {
-    contentSecurityPolicy: {
-      directives: {
-        'img-src': ["'self'", 'data:', 'blob:', 'public-bucket.s3.amazonaws.com', 'private-bucket.s3.amazonaws.com'],
-        'media-src': ["'self'", 'data:', 'blob:', 'public-bucket.s3.amazonaws.com', 'private-bucket.s3.amazonaws.com'],
+import { s3AssetOrigins } from '@all1ndev/strapi-provider-upload-router';
+import { privateS3, publicS3 } from './upload-router'; // each route's providerOptions
+
+const assets = [...new Set([publicS3, privateS3].flatMap(s3AssetOrigins))];
+
+export default [
+  // …
+  {
+    name: 'strapi::security',
+    config: {
+      contentSecurityPolicy: {
+        directives: {
+          'img-src': ["'self'", 'data:', 'blob:', ...assets],
+          'media-src': ["'self'", 'data:', 'blob:', ...assets],
+        },
       },
     },
   },
-},
+];
 ```
+
+It reads only the options, never S3 or the environment:
+
+- **`baseUrl`** (a CDN or custom domain) gives its origin alone: the provider builds every URL
+  from it and never signs one.
+- **A custom `endpoint`** (MinIO, Cloudflare R2, DigitalOcean Spaces, …) gives the endpoint and,
+  unless `forcePathStyle` is set, the bucket's subdomain of it, where signed URLs point:
+  `https://acc.r2.cloudflarestorage.com` and `https://private.acc.r2.cloudflarestorage.com`.
+- **AWS** gives the bucket's regional host and its global one
+  (`https://private.s3.eu-central-1.amazonaws.com`, `https://private.s3.amazonaws.com`), the
+  regional `https://s3.eu-central-1.amazonaws.com` with `forcePathStyle`, and the FIPS,
+  dual-stack or accelerate host when `useFipsEndpoint`, `useDualstackEndpoint` or
+  `useAccelerateEndpoint` is on. A `fips-us-east-1` or `us-east-1-fips` region counts as
+  `us-east-1` with `useFipsEndpoint`, as in the S3 client. China regions get `.amazonaws.com.cn`,
+  and neither they nor GovCloud get the global host, which there could be another account's bucket.
+  Regions of the isolated and sovereign partitions throw, so list those origins yourself.
+- A bucket name that can't be a subdomain (one with dots) adds the regional host: the S3 client
+  signs its URLs by path, while uploads still store the subdomain URL.
+
+Give `region` and `endpoint` as values: one from a function or an environment variable the S3
+client reads itself (`AWS_REGION`) can't be read here, and it throws, naming the option. Other
+providers: list their asset hosts yourself, such as `'res.cloudinary.com'`.
 
 ## CORS on private buckets
 

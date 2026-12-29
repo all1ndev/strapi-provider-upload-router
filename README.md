@@ -171,6 +171,7 @@ const bigVideo = and(byMime('video/*'), largerThan(100 * 1024 * 1024));
 | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
 | [`explainRoute()`](packages/strapi-provider-upload-router/README.md#checking-a-config-explainroute)                            | Where a file would go, and why. For unit tests, with `fakeStrapi()`.   |
 | [`ensureFolder()`](packages/strapi-provider-upload-router/README.md#infolder)                                                  | Creates the private folder at startup on a fresh install.              |
+| [`s3AssetOrigins()`](packages/strapi-provider-upload-router/README.md#security-headers-csp)                                    | Works out the CSP origins of S3 routes, signed URLs included.          |
 | [`setApiUploadFolder()`](packages/strapi-provider-upload-router/README.md#infolder)                                            | Sends Content API uploads without a folder to a folder you choose.     |
 | [`checkRouterSetup()`](packages/strapi-provider-upload-router/README.md#checking-the-setup-at-startup-checkroutersetup)        | Finds missing folders and orphaned routes before an upload fails.      |
 | [`reportStoredRoutes()`](packages/strapi-provider-upload-router/README.md#whats-stored-where-reportstoredroutes)               | Counts the files each route holds.                                     |
