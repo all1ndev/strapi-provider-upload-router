@@ -36,7 +36,6 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       PR: ${{ github.event.pull_request.number }}
-      REVIEW_DIR: ${{ runner.temp }}/review
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,6 +48,9 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PROMPT_PATH: .github/claude/review-system-prompt.md
         run: |
+          # The runner context isn't available in the job's env, so later steps get it from here.
+          REVIEW_DIR="$RUNNER_TEMP/review"
+          echo "REVIEW_DIR=$REVIEW_DIR" >> "$GITHUB_ENV"
           mkdir -p "$REVIEW_DIR"
           if ! gh api -H 'Accept: application/vnd.github.raw' \
             "repos/$REPO/contents/$PROMPT_PATH?ref=$BASE_SHA" > "$REVIEW_DIR/system-prompt.md"; then
