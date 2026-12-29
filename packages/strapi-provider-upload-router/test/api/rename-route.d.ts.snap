@@ -1,4 +1,5 @@
 import type { Core, Data } from '@strapi/types';
+import type { RouteName } from './types.ts';
 export type RenameRouteOptions = {
         readonly dryRun?: boolean;
         readonly batchSize?: number;
@@ -11,4 +12,4 @@ export type RenameRouteReport = {
         readonly formats: number;
         readonly conflicts: readonly Data.ID[];
 };
-export declare function renameRoute(strapi: Core.Strapi, from: string, to: string, options?: RenameRouteOptions): Promise<RenameRouteReport>;
+export declare function renameRoute(strapi: Core.Strapi, from: string, to: RouteName, options?: RenameRouteOptions): Promise<RenameRouteReport>;

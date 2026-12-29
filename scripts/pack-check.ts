@@ -230,13 +230,21 @@ try {
     // 6. Type-check a consumer with both TypeScript versions.
     writeFileSync(
       path.join(app, 'consumer.ts'),
-      `import { defineRoute, init, type RouterProviderOptions, type ProviderFile } from '${packageName}';
+      `import { defineRoute, defineRouter, init, renameRoute, type RouterProviderOptions, type ProviderFile } from '${packageName}';
   const local = { init: (_options: { dir: string }) => ({ upload(file: ProviderFile) { file.url = '/x'; }, delete() {} }) };
-  const options = {
+  const options = defineRouter({
     routes: [defineRoute({ name: 'a', test: (file) => file.mime === 'application/pdf', provider: local, providerOptions: { dir: 'x' } })],
     fallback: 'a',
-  } satisfies RouterProviderOptions;
+  }) satisfies RouterProviderOptions;
   export const provider = init(options);
+  declare module '${packageName}' {
+    interface Register { router: typeof options }
+  }
+  export const rename = (strapi: Parameters<typeof renameRoute>[0]) => [
+    renameRoute(strapi, 'old', 'a'),
+    // @ts-expect-error the registered router has no route "b"
+    renameRoute(strapi, 'old', 'b'),
+  ];
   `,
     );
     // TypeScript 7 (`@typescript/native`); `typescript` is the TypeScript 6 API for typescript-eslint.

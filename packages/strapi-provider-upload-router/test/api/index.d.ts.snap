@@ -16,18 +16,16 @@ export { renameRoute, type RenameRouteOptions, type RenameRouteReport } from './
 export { fakeStrapi, type FakeStrapiOptions, uploadedFile, type UploadedFileFields, type UploadedFileRelation, } from './test-doubles.ts';
 export { reportStoredRoutes, type ReportStoredRoutesOptions, type StoredRouteCount, type StoredRoutesReport, } from './report-routes.ts';
 export { migrateLegacyFiles, type MigrateLegacyFilesOptions, type MigrateLegacyFilesReport, } from './migrate.ts';
-export type { ActionOptions, AnyRoute, Awaitable, CheckFileSizeOptions, ProviderFile, ProviderOptionsOf, Route, RelatedEntry, RouteActionOptions, RouteDecision, RouteEvent, RouterErrorEvent, RouterHooks, RouteBase, RouterMetadata, RouterProvider, RouterFile, RouterProviderOptions, RouteTest, RouteTestContext, SignableProviderFile, StoredProviderFile, UploadProviderInstance, UploadTimeFields, UploadProviderModule, } from './types.ts';
+export type { ActionOptions, AnyRoute, Awaitable, CheckFileSizeOptions, ProviderFile, ProviderOptionsOf, Route, Register, RelatedEntry, RouteActionOptions, RouteDecision, RouteEvent, RouteName, RouteNameOf, RouterErrorEvent, RouterHooks, RouteBase, RouterMetadata, RouterProvider, RouterFile, RouterProviderOptions, RouteTest, RouteTestContext, SignableProviderFile, StoredProviderFile, StoredRouteName, UploadProviderInstance, UploadTimeFields, UploadProviderModule, } from './types.ts';
 export declare function init(options: RouterProviderOptions): RouterProvider;
 export declare function defineRoute<const TModule extends UploadProviderModule, const TName extends string = string>(route: Route<TModule> & {
     readonly name: TName;
 }): Route<TModule> & {
     readonly name: TName;
 };
-export declare function defineRouter<const TRoutes extends readonly AnyRoute[]>(options: RouterProviderOptions & {
+export declare function defineRouter<const TRoutes extends readonly AnyRoute[]>(options: RouterProviderOptions<TRoutes[number]['name']> & {
     readonly routes: TRoutes;
-    readonly fallback?: TRoutes[number]['name'];
-    readonly legacyRoute?: TRoutes[number]['name'];
-}): RouterProviderOptions;
+}): RouterProviderOptions<TRoutes[number]['name']>;
 declare const routerModule: {
     readonly init: typeof init;
 };

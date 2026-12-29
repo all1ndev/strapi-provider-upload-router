@@ -47,7 +47,7 @@ forking any provider.
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Get started**   | [Requirements](#requirements) · [Versioning](#versioning-while-0x) · [Install](#install) · [Configure](#configure) · [Route options](#route-options)                                                                                                                                                                                                        |
 | **Routing**       | [Exactly one match](#the-exactly-one-match-rule) · [Writing tests](#writing-tests) · [Test helpers](#test-helpers) · [Checked patterns](#patterns-checked-by-the-type-checker) · [`inFolder()`](#infolder) · [`inUserFolder()`](#inuserfolder) · [`forRelation()`](#forrelation) · [Who uploaded](#who-uploaded-fromadmin-fromcontentapi-byrole-byuploader) |
-| **Testing**       | [`explainRoute()`, `fakeStrapi()`, `uploadedFile()`](#checking-a-config-explainroute) · [Keeping the router in its own module](#keeping-the-router-in-its-own-module)                                                                                                                                                                                       |
+| **Testing**       | [`explainRoute()`, `fakeStrapi()`, `uploadedFile()`](#checking-a-config-explainroute) · [Keeping the router in its own module](#keeping-the-router-in-its-own-module) · [Route names in the other helpers](#route-names-in-the-other-helpers)                                                                                                               |
 | **In production** | [Hooks and logging](#hooks-and-logging) · [Delete, signed URLs, replace](#after-upload-delete-signed-urls-replace) · [CSP](#security-headers-csp) · [CORS](#cors-on-private-buckets) · [pnpm](#using-pnpm) · [TypeScript](#typescript)                                                                                                                      |
 | **Stored files**  | [Migrating an existing app](#fallback-legacy-files-and-migrating-an-existing-app) · [`checkRouterSetup()`](#checking-the-setup-at-startup-checkroutersetup) · [`reportStoredRoutes()`](#whats-stored-where-reportstoredroutes) · [`findMisroutedFiles()`](#files-on-the-wrong-route-findmisroutedfiles) · [`renameRoute()`](#renaming-a-route-renameroute)  |
 | **More**          | [Possible future features](#possible-future-features) · [License](#license)                                                                                                                                                                                                                                                                                 |
@@ -151,8 +151,10 @@ export default ({ env }) => ({
 > 💡 **Why `defineRoute()` and `defineRouter()`?** They return what you pass them unchanged.
 > They're there for TypeScript: `defineRoute()` checks each route's `providerOptions` against that
 > provider's `init()` parameter, and `defineRouter()` checks that `fallback` and `legacyRoute` name
-> a configured route, so a typo in either fails at compile time instead of at startup. Plain
-> objects work too.
+> a configured route, so a typo in either fails at compile time instead of at startup. The options
+> it returns keep the route names in their type, so `onRoute`/`onError` and `explainRoute()` get
+> them too, and [registering the router](#route-names-in-the-other-helpers) types the other
+> helpers. Plain objects work too.
 
 ### Keeping the router in its own module
 
@@ -164,9 +166,9 @@ Put the module in `src/`, not `config/`: Strapi loads every file in `config/` as
 ```ts
 // src/upload-router.ts
 import type { Core } from '@strapi/strapi';
-import { defineRoute, defineRouter, type RouterProviderOptions } from '@all1ndev/strapi-provider-upload-router';
+import { defineRoute, defineRouter } from '@all1ndev/strapi-provider-upload-router';
 
-export const createUploadRouter = ({ env }: Core.Config.Shared.ConfigParams): RouterProviderOptions =>
+export const createUploadRouter = ({ env }: Core.Config.Shared.ConfigParams) =>
   defineRouter({
     routes: [
       defineRoute({ name: 'private', …, providerOptions: { s3Options: { params: { Bucket: env('PRIVATE_BUCKET') } } } }),
@@ -195,6 +197,36 @@ The function keeps `env()` working as in any config file, and lets a test build 
 for different settings (`vi.stubEnv()` first, then call it again). Your tests don't need real
 credentials: `explainRoute()` never initialises a provider and never reads `providerOptions`.
 If the router reads nothing from its context, a plain exported object works too.
+
+### Route names in the other helpers
+
+`renameRoute()`, `migrateLegacyFiles()`, `reportStoredRoutes()`, `findMisroutedFiles()` and
+`readRouterMetadata()` get only `strapi` or a file, not your options, so they type route names as
+any string until you register the router, once, in any file your app compiles:
+
+```ts
+// src/upload-router.ts, after createUploadRouter
+declare module '@all1ndev/strapi-provider-upload-router' {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- only an interface merges
+  interface Register {
+    router: ReturnType<typeof createUploadRouter>; // or `typeof uploadRouter` for a plain object
+  }
+}
+```
+
+Then `RouteName` is your route names (`'public' | 'private'`), and a typo or a plain `string`
+fails to compile where a configured route is expected: `renameRoute()`'s new name and the routes
+`migrateLegacyFiles()` maps to. Results that read stored rows (`reportStoredRoutes()`'s keys,
+`findMisroutedFiles()`'s `stored`, `readRouterMetadata()`) are typed `StoredRouteName`: a
+configured name, or any other string, since rows can name a route you since renamed or removed.
+
+Names built at runtime type as `string`, so register a type that says what you know, or cast. A
+name with a prefix from `env()` can keep its fixed part:
+
+```ts
+const routeName = <const N extends string>(name: N): `${string}${N}` =>
+  `${env('ROUTE_PREFIX', '')}${name}`;
+```
 
 ### `routes[].provider` is the imported module
 
@@ -759,7 +791,8 @@ providerOptions: {
   level (`Upload router: "a.png" -> route "public" (test matched)`); a function receives each
   message instead.
 
-`file` is a frozen copy. Hooks aren't awaited and can't affect the upload: if one throws or
+Inside `defineRouter()`, `route` (and `decision`'s `matched` and `tests`) are typed with your route
+names. `file` is a frozen copy. Hooks aren't awaited and can't affect the upload: if one throws or
 rejects, the router logs the error and carries on.
 
 What they expose:
@@ -1043,7 +1076,11 @@ Types are included. The router's file and provider types build on Strapi's own
 `Providers.Upload.*` types from `@strapi/types` (an optional peer dependency, types only), so
 providers typed with `Providers.Upload.Factory` fit routes directly. Exports include
 `RouterProviderOptions`, `Route`, `AnyRoute`, `RouteTest`, `RouteTestContext`, `InFolderOptions`, `UploadProviderModule`, `ProviderOptionsOf`,
-`ProviderFile`, `RouterFile` and `RouterMetadata`. The checked strings of
+`ProviderFile`, `RouterFile` and `RouterMetadata`. `RouterProviderOptions`, `RouteDecision`,
+`RouteEvent`, `RouterErrorEvent` and `RouterMetadata` take the route names as a type parameter
+(`string` by default); `RouteNameOf<typeof options>` reads them from options, and `Register`,
+`RouteName` and `StoredRouteName` are described in
+[Route names in the other helpers](#route-names-in-the-other-helpers). The checked strings of
 [Patterns checked by the type checker](#patterns-checked-by-the-type-checker) are `FolderPattern`,
 `FolderPath` (plus `MimeRange`, `MimeEssence`, `DotlessExtension` and `DottedExtension` from `@branded-types/guards`), and `CheckFolderPattern<P>` and its siblings give the
 type error for a value `P`, or `P` if it is valid.

@@ -111,12 +111,19 @@ export async function evaluateRoutes(
  * const decision = await explainRoute(uploadRouter, { name: 'a.pdf', ext: '.pdf', mime: 'application/pdf', folderPath: '/' });
  * // { route: 'public', reason: 'match', matched: ['public'], tests: { … }, error: undefined }
  */
-export async function explainRoute(
-  options: RouterProviderOptions,
+export async function explainRoute<const TName extends string>(
+  options: RouterProviderOptions<TName>,
   file: Partial<RouterFile>,
   context: { readonly strapi?: Core.Strapi } = {},
-): Promise<RouteDecision> {
+): Promise<RouteDecision<TName>> {
   const { routes, fallback } = readRouterOptions(options);
   const sample: RouterFile = { ...file, hash: file.hash ?? 'explain' };
-  return evaluateRoutes(routes, fallback, Object.freeze(sample), testContext(context.strapi));
+  const decision = evaluateRoutes(
+    routes,
+    fallback,
+    Object.freeze(sample),
+    testContext(context.strapi),
+  );
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- every name in the decision is a name from options.routes, checked by readRouterOptions()
+  return decision as Promise<RouteDecision<TName>>;
 }

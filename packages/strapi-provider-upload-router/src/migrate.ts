@@ -5,6 +5,7 @@ import { isRecord } from './guards.ts';
 import { routerError } from './errors.ts';
 import { readRouterMetadata, routerProviderMetadata } from './metadata.ts';
 import { readUploadConfig } from './strapi/upload-config.ts';
+import type { RouteName } from './types.ts';
 
 const CALLER = 'migrateLegacyFiles()';
 
@@ -21,7 +22,9 @@ export type MigrateLegacyFilesOptions = {
 export type MigrateLegacyFilesReport = {
   readonly dryRun: boolean;
   /** Per old provider: the route its files go to and how many files (rows) were (or would be) migrated. */
-  readonly migrated: Readonly<Record<string, { readonly route: string; readonly files: number }>>;
+  readonly migrated: Readonly<
+    Record<string, { readonly route: RouteName; readonly files: number }>
+  >;
   /**
    * Files of providers that are neither mapped nor the router, per provider. Strapi doesn't hand
    * them to the router: map them too, or they stay with a provider that isn't configured. Rows with
@@ -67,7 +70,7 @@ function wrapFormats(route: string, formats: unknown): unknown {
  */
 export async function migrateLegacyFiles(
   strapi: Core.Strapi,
-  providers: Readonly<Record<string, string>>,
+  providers: Readonly<Record<string, RouteName>>,
   options: MigrateLegacyFilesOptions = {},
 ): Promise<MigrateLegacyFilesReport> {
   const dryRun = readDryRun(CALLER, options.dryRun);

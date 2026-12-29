@@ -7,7 +7,7 @@ import { type FileRow, readBatchSize, scanFiles } from './file-scan.ts';
 import { storedRoute } from './metadata.ts';
 import { isUnanswerable, replayContext } from './replay.ts';
 import { readUploadConfig } from './strapi/upload-config.ts';
-import type { RouteDecision, RouterFile, RouteTest } from './types.ts';
+import type { RouteDecision, RouteName, RouterFile, RouteTest, StoredRouteName } from './types.ts';
 
 const CALLER = 'findMisroutedFiles()';
 
@@ -37,14 +37,14 @@ export type StoredFileRef = {
   /** Strapi's `folderPath` now (path ids, `'/'` for the root). */
   readonly folderPath: string | undefined;
   /** The route that stored it. */
-  readonly stored: string;
+  readonly stored: StoredRouteName;
 };
 
 export type MisroutedFilesReport = {
   /** Router files with router metadata that were checked. */
   readonly checked: number;
   /** Files the current routes would send to another route than the one that stored them. */
-  readonly misrouted: readonly (StoredFileRef & { readonly current: string })[];
+  readonly misrouted: readonly (StoredFileRef & { readonly current: RouteName })[];
   /**
    * Files whose route depends on a test that reads the upload request (`fromAdmin()`,
    * `fromContentApi()`, `byRole()`, `byUploader()`, `forRelation()`), which a stored file no
