@@ -522,9 +522,11 @@ merge commits whose titles aren't Conventional Commits.
 Claude Code, written as [Conventional Comments](https://conventionalcomments.org/), and fails when
 the review returns a blocking finding. It authenticates with the maintainer's Claude subscription
 (`CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`). Drafts wait until they're marked ready for
-review. Fork PRs and Dependabot PRs get no review: GitHub gives those runs no secrets. Editing the
-title, description or base branch re-runs the review; another kind of edit starts a run that's
-skipped, and a skipped run counts as passing, so keep that in mind before making the check required.
+review. Fork PRs and Dependabot PRs get no review: GitHub gives those runs no secrets. The
+release-please PR (branch `release-please--…`) is skipped: it holds only the changelog and version.
+Editing the title, description or base branch re-runs the review; another kind of edit starts a run
+that's skipped, and a skipped run counts as passing, so keep that in mind before making the check
+required.
 
 - **Instructions.** [.github/claude/review-system-prompt.md](.github/claude/review-system-prompt.md)
   is appended to the system prompt and read from the PR's base commit, so a PR can't change it. A

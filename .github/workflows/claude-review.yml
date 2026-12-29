@@ -21,11 +21,13 @@ jobs:
   review:
     name: Adversarial review
     # Drafts wait for ready_for_review. Fork and Dependabot PRs get no secrets, so they're skipped.
-    # An edit re-runs the review only when the title, description or base branch changed.
+    # The release PR is release-please's changelog and version, with nothing to review. An edit
+    # re-runs the review only when the title, description or base branch changed.
     if: >-
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.actor != 'dependabot[bot]' &&
+      !startsWith(github.head_ref, 'release-please--') &&
       (github.event.action != 'edited' || github.event.changes.title != null ||
        github.event.changes.body != null || github.event.changes.base != null)
     # On the job, not the workflow: a job's concurrency applies only once its `if:` passes, so a run
