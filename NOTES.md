@@ -527,10 +527,15 @@ title, description or base branch re-runs the review; another kind of edit start
 skipped, and a skipped run counts as passing, so keep that in mind before making the check required.
 
 - **Instructions.** [.github/claude/review-system-prompt.md](.github/claude/review-system-prompt.md)
-  is appended to the system prompt, read from the PR's base commit, so a PR can't change how it is
-  reviewed. A change to the file takes effect on PRs opened after it merges. The workflow file
-  itself still comes from the PR (`pull_request` runs the PR's copy), so the check isn't an
-  independent gate against someone with write access.
+  is appended to the system prompt and read from the PR's base commit, so a PR can't change it. A
+  change to the file takes effect on PRs opened after it merges. Claude Code's project config comes
+  from the base branch too: on every PR event the action puts `.claude/` (settings and hooks),
+  `.mcp.json`, `CLAUDE.md`, `AGENTS.md` and `.husky` back to the base branch's versions before
+  Claude starts
+  ([restore-config.ts](https://github.com/anthropics/claude-code-action/blob/bbf0250c9672175517039bce8e01e0ec1dfc7b23/src/github/operations/restore-config.ts#L31-L41)).
+  Two things still come from the PR: `NOTES.md`, which the reviewer reads as project rules (a PR
+  may change them on purpose), and this workflow file (`pull_request` runs the PR's copy). So the
+  check isn't an independent gate against someone with write access.
 - **Tools.** `--permission-mode dontAsk` makes `--allowedTools` a real allowlist; without it the
   action runs Claude in auto mode, where unlisted tools go to a classifier instead of being refused.
   The reviewer gets no shell (`--disallowedTools Bash`: `dontAsk` alone still runs read-only
