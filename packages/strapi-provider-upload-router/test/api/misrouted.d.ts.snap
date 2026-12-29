@@ -1,4 +1,5 @@
 import type { Core, Data } from '@strapi/types';
+import type { RouteName, StoredRouteName } from './types.ts';
 export type FindMisroutedFilesOptions = {
         readonly batchSize?: number;
 };
@@ -6,12 +7,12 @@ export type StoredFileRef = {
     readonly id: Data.ID;
     readonly name: string;
         readonly folderPath: string | undefined;
-        readonly stored: string;
+        readonly stored: StoredRouteName;
 };
 export type MisroutedFilesReport = {
         readonly checked: number;
         readonly misrouted: readonly (StoredFileRef & {
-        readonly current: string;
+        readonly current: RouteName;
     })[];
         readonly unknown: readonly (StoredFileRef & {
         readonly reason: string;

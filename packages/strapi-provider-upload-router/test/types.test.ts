@@ -5,10 +5,13 @@ import {
   byUploader,
   defineRoute,
   defineRouter,
+  explainRoute,
   forRelation,
   init,
   isAdminUploader,
   isUsersPermissionsUploader,
+  migrateLegacyFiles,
+  renameRoute,
   type AdminUser,
   type AnyRoute,
   type MediaFieldOf,
@@ -20,6 +23,7 @@ import {
   type Route,
   type RouteDecision,
   type RouteEvent,
+  type RouteName,
   type RouterProvider,
   type RouterProviderOptions,
   type UploadProviderInstance,
@@ -161,7 +165,53 @@ describe('exported config types (checked by tsc -b)', () => {
     type Options = Parameters<typeof defineRouter<typeof routes>>[0];
     expectTypeOf<{ routes: typeof routes; fallback: 'publik' }>().not.toExtend<Options>();
     expectTypeOf<{ routes: typeof routes; legacyRoute: 'archive' }>().not.toExtend<Options>();
-    expectTypeOf(defineRouter({ routes })).toEqualTypeOf<RouterProviderOptions>();
+    expectTypeOf(defineRouter({ routes })).toEqualTypeOf<
+      RouterProviderOptions<'public' | 'private'>
+    >();
+  });
+});
+
+// With no router registered: test/registered-router covers the same helpers with one.
+describe('route names, with no router registered (checked by tsc -b)', () => {
+  const routes = [
+    defineRoute({ name: 'public', test: () => true, provider: noOptions }),
+    defineRoute({ name: 'private', test: () => false, provider: noOptions }),
+  ] as const;
+  type Name = 'public' | 'private';
+
+  test('options typed with their route names still fit where any options do', () => {
+    const options = defineRouter({ routes, onRoute: () => {}, onError: () => {} });
+    expectTypeOf(options).toExtend<RouterProviderOptions>();
+    expectTypeOf(init).toBeCallableWith(options);
+  });
+
+  test('onRoute and onError receive the route names', () => {
+    defineRouter({
+      routes,
+      onRoute(event) {
+        expectTypeOf(event.route).toEqualTypeOf<Name>();
+        if (event.decision !== undefined) {
+          expectTypeOf(event.decision.matched).toEqualTypeOf<readonly Name[]>();
+        }
+      },
+      onError(event) {
+        expectTypeOf(event.route).toEqualTypeOf<Name | undefined>();
+      },
+    });
+  });
+
+  test('explainRoute() infers the route names from its options', () => {
+    const decision = explainRoute(defineRouter({ routes }), { name: 'a.pdf' });
+    expectTypeOf(decision).resolves.toEqualTypeOf<RouteDecision<Name>>();
+    expectTypeOf<RouteDecision<Name>['tests']>().toEqualTypeOf<
+      Readonly<Record<Name, { readonly result: boolean } | { readonly threw: string }>>
+    >();
+  });
+
+  test('the helpers that only get strapi take any route name', () => {
+    expectTypeOf<RouteName>().toEqualTypeOf<string>();
+    expectTypeOf(renameRoute).parameter(2).toEqualTypeOf<string>();
+    expectTypeOf(migrateLegacyFiles).parameter(1).toEqualTypeOf<Readonly<Record<string, string>>>();
   });
 });
 

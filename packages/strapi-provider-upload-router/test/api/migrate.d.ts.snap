@@ -1,4 +1,5 @@
 import type { Core } from '@strapi/types';
+import type { RouteName } from './types.ts';
 export type MigrateLegacyFilesOptions = {
         readonly dryRun?: boolean;
         readonly batchSize?: number;
@@ -6,9 +7,9 @@ export type MigrateLegacyFilesOptions = {
 export type MigrateLegacyFilesReport = {
     readonly dryRun: boolean;
         readonly migrated: Readonly<Record<string, {
-        readonly route: string;
+        readonly route: RouteName;
         readonly files: number;
     }>>;
         readonly unmapped: Readonly<Record<string, number>>;
 };
-export declare function migrateLegacyFiles(strapi: Core.Strapi, providers: Readonly<Record<string, string>>, options?: MigrateLegacyFilesOptions): Promise<MigrateLegacyFilesReport>;
+export declare function migrateLegacyFiles(strapi: Core.Strapi, providers: Readonly<Record<string, RouteName>>, options?: MigrateLegacyFilesOptions): Promise<MigrateLegacyFilesReport>;

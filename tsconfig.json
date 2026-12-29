@@ -23,6 +23,9 @@
       "path": "./packages/strapi-provider-upload-router/test/generated-types"
     },
     {
+      "path": "./packages/strapi-provider-upload-router/test/registered-router"
+    },
+    {
       "path": "./packages/playground/tsconfig.check.json"
     },
     {

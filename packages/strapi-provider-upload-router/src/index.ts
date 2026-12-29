@@ -97,10 +97,13 @@ export type {
   ProviderFile,
   ProviderOptionsOf,
   Route,
+  Register,
   RelatedEntry,
   RouteActionOptions,
   RouteDecision,
   RouteEvent,
+  RouteName,
+  RouteNameOf,
   RouterErrorEvent,
   RouterHooks,
   RouteBase,
@@ -112,6 +115,7 @@ export type {
   RouteTestContext,
   SignableProviderFile,
   StoredProviderFile,
+  StoredRouteName,
   UploadProviderInstance,
   UploadTimeFields,
   UploadProviderModule,
@@ -142,18 +146,16 @@ export function defineRoute<
 
 /**
  * Declares the router's `providerOptions` with `fallback` and `legacyRoute` checked against the
- * route names, so a typo fails type-checking instead of startup. Returns the options unchanged.
+ * route names, so a typo fails type-checking instead of startup. Returns the options unchanged,
+ * typed with their route names: `onRoute` and `onError` receive them, `explainRoute()` returns
+ * them, and registering the result (see `Register`) types the other helpers.
  *
  * @example
  * defineRouter({ routes: [defineRoute({ name: 'public', … }), defineRoute({ name: 'private', … })], fallback: 'public' });
  */
 export function defineRouter<const TRoutes extends readonly AnyRoute[]>(
-  options: RouterProviderOptions & {
-    readonly routes: TRoutes;
-    readonly fallback?: TRoutes[number]['name'];
-    readonly legacyRoute?: TRoutes[number]['name'];
-  },
-): RouterProviderOptions {
+  options: RouterProviderOptions<TRoutes[number]['name']> & { readonly routes: TRoutes },
+): RouterProviderOptions<TRoutes[number]['name']> {
   return options;
 }
 

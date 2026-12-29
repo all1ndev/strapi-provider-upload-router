@@ -4,6 +4,8 @@ import { routerError } from './errors.ts';
 import type {
   AnyRoute,
   RouteActionOptions,
+  RouteEvent,
+  RouterErrorEvent,
   RouterHooks,
   RouterProviderOptions,
   RouteTest,
@@ -26,7 +28,7 @@ export type RouterOptions = {
   readonly fallback: string | undefined;
   readonly legacyRoute: string | undefined;
   readonly formatRouteTtlMs: number;
-  readonly hooks: RouterHooks;
+  readonly hooks: CheckedHooks;
 };
 
 export type RouterConfig = Omit<RouterOptions, 'routes'> & {
@@ -119,8 +121,15 @@ function readRouteRef(
   return value;
 }
 
-function readHooks(options: Record<string, unknown>): RouterHooks {
-  const hooks: { -readonly [K in keyof RouterHooks]: RouterHooks[K] } = {};
+/** The hooks as the router calls them: functions checked by `readHooks()`, not the options' methods. */
+export type CheckedHooks = {
+  readonly onRoute?: (event: RouteEvent) => void | Promise<void>;
+  readonly onError?: (event: RouterErrorEvent) => void | Promise<void>;
+  readonly debug?: RouterHooks['debug'];
+};
+
+function readHooks(options: Record<string, unknown>): CheckedHooks {
+  const hooks: { -readonly [K in keyof CheckedHooks]: CheckedHooks[K] } = {};
   for (const key of ['onRoute', 'onError'] as const) {
     const hook = options[key];
     if (hook === undefined) continue;

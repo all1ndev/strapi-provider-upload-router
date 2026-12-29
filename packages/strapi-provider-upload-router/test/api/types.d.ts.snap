@@ -64,57 +64,70 @@ export type Route<TModule extends UploadProviderModule> = RouteBase<TModule> & (
 export type AnyRoute = RouteBase<UploadProviderModule> & {
         readonly providerOptions?: unknown;
 };
-export type RouterProviderOptions = {
-    readonly routes: readonly AnyRoute[];
-        readonly fallback?: string;
-        readonly legacyRoute?: string;
+export type RouterProviderOptions<TName extends string = string> = {
+    readonly routes: readonly (AnyRoute & {
+        readonly name: TName;
+    })[];
+        readonly fallback?: NoInfer<TName>;
+        readonly legacyRoute?: NoInfer<TName>;
         readonly formatRouteTtlMs?: number;
-} & RouterHooks;
-export type RouteDecision = {
-        readonly matched: readonly string[];
-        readonly tests: Readonly<Record<string, {
+} & RouterHooks<NoInfer<TName>>;
+export interface Register {
+}
+export type RouteNameOf<TOptions> = TOptions extends {
+    readonly routes: readonly (infer TRoute)[];
+} ? TRoute extends {
+    readonly name: infer TName extends string;
+} ? TName : never : never;
+export type RouteName = Register extends {
+    readonly router: infer TOptions;
+} ? RouteNameOf<TOptions> : string;
+export type StoredRouteName = RouteName | (string & {});
+export type RouteDecision<TName extends string = string> = {
+        readonly matched: readonly TName[];
+        readonly tests: Readonly<Record<TName, {
         readonly result: boolean;
     } | {
         readonly threw: string;
     }>>;
 } & ({
         readonly reason: 'match' | 'fallback';
-        readonly route: string;
+        readonly route: TName;
     readonly error: undefined;
 } | {
         readonly reason: 'no-match' | 'several-matches' | 'test-threw';
     readonly route: undefined;
         readonly error: string;
 });
-export type RouteEvent = {
+export type RouteEvent<TName extends string = string> = {
         readonly file: Readonly<RouterFile>;
-    readonly route: string;
+    readonly route: TName;
 } & ({
         readonly reason: 'match' | 'fallback';
-        readonly decision: Extract<RouteDecision, {
-        readonly route: string;
+        readonly decision: Extract<RouteDecision<TName>, {
+        readonly route: TName;
     }>;
 } | {
         readonly reason: 'format' | 'restore';
     readonly decision?: never;
 });
-export type RouterErrorEvent = {
+export type RouterErrorEvent<TName extends string = string> = {
     readonly action: 'upload' | 'replace' | 'delete' | 'getSignedUrl' | 'checkFileSize';
         readonly file: Readonly<RouterFile>;
-        readonly route: string | undefined;
+        readonly route: TName | undefined;
     readonly error: unknown;
 };
-export type RouterHooks = {
-        readonly onRoute?: (event: RouteEvent) => void | Promise<void>;
-        readonly onError?: (event: RouterErrorEvent) => void | Promise<void>;
+export type RouterHooks<TName extends string = string> = {
+        onRoute?(event: RouteEvent<TName>): void | Promise<void>;
+        onError?(event: RouterErrorEvent<TName>): void | Promise<void>;
         readonly debug?: boolean | ((message: string) => void);
 };
-export type RouterMetadata = {
+export type RouterMetadata<TName extends string = string> = {
     readonly v: 1;
-    readonly primary: string;
-    readonly targets: Readonly<Record<string, {
+    readonly primary: TName;
+        readonly targets: Readonly<Partial<Record<TName, {
         readonly provider_metadata: unknown;
-    }>>;
+    }>>>;
 };
 export type RouterProvider = {
     upload(file: RouterFile): Promise<void>;

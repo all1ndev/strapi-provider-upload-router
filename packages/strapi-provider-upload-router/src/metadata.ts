@@ -1,8 +1,8 @@
 import { isRecord } from './guards.ts';
-import type { RouterFile, RouterMetadata } from './types.ts';
+import type { RouterFile, RouterMetadata, StoredRouteName } from './types.ts';
 
 /** Reads the router's metadata from a stored file (or format), if it has any. */
-export function readRouterMetadata(file: RouterFile): RouterMetadata | undefined {
+export function readRouterMetadata(file: RouterFile): RouterMetadata<StoredRouteName> | undefined {
   const metadata = file.provider_metadata;
   if (!isRecord(metadata)) return undefined;
   const router = metadata['router'];

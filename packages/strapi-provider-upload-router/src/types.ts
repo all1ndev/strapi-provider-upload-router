@@ -173,43 +173,86 @@ export type AnyRoute = RouteBase<UploadProviderModule> & {
   readonly providerOptions?: unknown;
 };
 
-/** The `providerOptions` of the router in `config/plugins`. */
-export type RouterProviderOptions = {
-  readonly routes: readonly AnyRoute[];
+/**
+ * The `providerOptions` of the router in `config/plugins`.
+ *
+ * @template TName - The route names. `defineRouter()` infers them; they default to `string`.
+ */
+export type RouterProviderOptions<TName extends string = string> = {
+  readonly routes: readonly (AnyRoute & { readonly name: TName })[];
   /** Route used when no route's test matches. Without it, such uploads fail. */
-  readonly fallback?: string;
+  readonly fallback?: NoInfer<TName>;
   /**
    * Route that deletes and signs files with no router metadata (stored before the router was
    * installed). Defaults to `fallback`.
    */
-  readonly legacyRoute?: string;
+  readonly legacyRoute?: NoInfer<TName>;
   /**
    * How long (ms) the router remembers which route an original went to, so its image formats can
    * follow it. Default 10 minutes.
    */
   readonly formatRouteTtlMs?: number;
-} & RouterHooks;
+} & RouterHooks<NoInfer<TName>>;
+
+/**
+ * Where an app registers its router (an interface, since only an interface merges with an app's
+ * `declare module`), so the helpers that only get `strapi` (`renameRoute()`,
+ * `migrateLegacyFiles()`, `reportStoredRoutes()`, `findMisroutedFiles()`) and
+ * `readRouterMetadata()` know its route names. Register it once, in any file the app compiles:
+ *
+ * @example
+ * declare module '@all1ndev/strapi-provider-upload-router' {
+ *   interface Register {
+ *     router: ReturnType<typeof createUploadRouter>;
+ *   }
+ * }
+ */
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions, @typescript-eslint/no-empty-object-type
+export interface Register {}
+
+/** The route names of a router's options, such as `'public' | 'private'`. */
+export type RouteNameOf<TOptions> = TOptions extends {
+  readonly routes: readonly (infer TRoute)[];
+}
+  ? TRoute extends { readonly name: infer TName extends string }
+    ? TName
+    : never
+  : never;
+
+/**
+ * The registered router's route names (see {@link Register}), or `string` when no router is
+ * registered.
+ */
+export type RouteName = Register extends { readonly router: infer TOptions }
+  ? RouteNameOf<TOptions>
+  : string;
+
+/**
+ * A route name read from stored files: a configured route's name, or any other string, since
+ * stored rows can name routes that were renamed or removed.
+ */
+export type StoredRouteName = RouteName | (string & {});
 
 /**
  * How the router decided where a file goes: each route's test result, the matches, and either the
  * route or the error. `explainRoute()` returns it; `onRoute` receives it for originals.
  */
-export type RouteDecision = {
+export type RouteDecision<TName extends string = string> = {
   /** Names of the routes whose test returned `true`, in config order. */
-  readonly matched: readonly string[];
+  readonly matched: readonly TName[];
   /**
    * Each route's test outcome: what it returned, or what it threw. A test that returns anything
    * but `true` or `false` counts as having thrown.
    */
   readonly tests: Readonly<
-    Record<string, { readonly result: boolean } | { readonly threw: string }>
+    Record<TName, { readonly result: boolean } | { readonly threw: string }>
   >;
 } & (
   | {
       /** `'match'`: exactly one test matched. `'fallback'`: none matched and `fallback` took it. */
       readonly reason: 'match' | 'fallback';
       /** The route the file goes to. */
-      readonly route: string;
+      readonly route: TName;
       readonly error: undefined;
     }
   | {
@@ -222,16 +265,16 @@ export type RouteDecision = {
 );
 
 /** What `onRoute` receives each time the router decides where an uploaded file goes. */
-export type RouteEvent = {
+export type RouteEvent<TName extends string = string> = {
   /** A frozen copy of the file, without its content (`buffer`, `stream` and `getStream`). */
   readonly file: Readonly<RouterFile>;
-  readonly route: string;
+  readonly route: TName;
 } & (
   | {
       /** An original, routed by the tests. */
       readonly reason: 'match' | 'fallback';
       /** Every test's outcome. */
-      readonly decision: Extract<RouteDecision, { readonly route: string }>;
+      readonly decision: Extract<RouteDecision<TName>, { readonly route: TName }>;
     }
   | {
       /**
@@ -244,21 +287,26 @@ export type RouteEvent = {
 );
 
 /** What `onError` receives when a router action fails (the error is still thrown to Strapi). */
-export type RouterErrorEvent = {
+export type RouterErrorEvent<TName extends string = string> = {
   readonly action: 'upload' | 'replace' | 'delete' | 'getSignedUrl' | 'checkFileSize';
   /** A frozen copy of the file, without its content (`buffer`, `stream` and `getStream`). */
   readonly file: Readonly<RouterFile>;
   /** The route involved, when the router got that far. */
-  readonly route: string | undefined;
+  readonly route: TName | undefined;
   readonly error: unknown;
 };
 
-/** Optional callbacks and logging. Hooks run without being awaited and never fail an upload. */
-export type RouterHooks = {
+/**
+ * Optional callbacks and logging. Hooks run without being awaited and never fail an upload.
+ *
+ * The hooks are declared as methods, so options typed with their route names (from
+ * `defineRouter()`) still fit where `RouterProviderOptions` with any name is expected.
+ */
+export type RouterHooks<TName extends string = string> = {
   /** Called once per uploaded file (original or format) with the route it goes to. */
-  readonly onRoute?: (event: RouteEvent) => void | Promise<void>;
+  onRoute?(event: RouteEvent<TName>): void | Promise<void>;
   /** Called when an upload, replace, delete, signing or size check fails, before it's rethrown. */
-  readonly onError?: (event: RouterErrorEvent) => void | Promise<void>;
+  onError?(event: RouterErrorEvent<TName>): void | Promise<void>;
   /**
    * Log every routing decision and error: `true` uses Strapi's logger (`info` level), a function
    * receives each message instead. Messages name the file, so this is meant for development.
@@ -267,10 +315,11 @@ export type RouterHooks = {
 };
 
 /** What the router stores in `file.provider_metadata` (originals and each format). */
-export type RouterMetadata = {
+export type RouterMetadata<TName extends string = string> = {
   readonly v: 1;
-  readonly primary: string;
-  readonly targets: Readonly<Record<string, { readonly provider_metadata: unknown }>>;
+  readonly primary: TName;
+  /** The routes that hold the file, by name: always `primary`, not every configured route. */
+  readonly targets: Readonly<Partial<Record<TName, { readonly provider_metadata: unknown }>>>;
 };
 
 /**

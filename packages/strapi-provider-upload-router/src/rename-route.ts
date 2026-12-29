@@ -5,6 +5,7 @@ import { readBatchSize, readDryRun, scanFiles, updateFile } from './file-scan.ts
 import { isRecord } from './guards.ts';
 import { storedRoute } from './metadata.ts';
 import { readUploadConfig } from './strapi/upload-config.ts';
+import type { RouteName } from './types.ts';
 
 const CALLER = 'renameRoute()';
 
@@ -84,7 +85,7 @@ function checkName(key: 'from' | 'to', value: unknown): string {
 export async function renameRoute(
   strapi: Core.Strapi,
   from: string,
-  to: string,
+  to: RouteName,
   options: RenameRouteOptions = {},
 ): Promise<RenameRouteReport> {
   const oldName = checkName('from', from);

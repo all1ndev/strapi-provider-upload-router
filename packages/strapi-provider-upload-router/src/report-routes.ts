@@ -4,6 +4,7 @@ import { providerNotIn, readBatchSize, scanFiles } from './file-scan.ts';
 import { isRecord } from './guards.ts';
 import { storedRoute } from './metadata.ts';
 import { readUploadConfig } from './strapi/upload-config.ts';
+import type { RouteName, StoredRouteName } from './types.ts';
 
 const CALLER = 'reportStoredRoutes()';
 
@@ -27,7 +28,7 @@ export type StoredRoutesReport = {
    * Per route name, every configured route (even with no files) and every route that stored
    * metadata names. A route with `configured: false` and files in it was renamed or removed.
    */
-  readonly routes: Readonly<Record<string, StoredRouteCount>>;
+  readonly routes: Readonly<Record<StoredRouteName, StoredRouteCount>>;
   /**
    * Router files (and formats) with no router metadata, such as rows handed over by hand. They go
    * to `route`: `legacyRoute`, else `fallback`, or nowhere when neither is set.
@@ -35,7 +36,7 @@ export type StoredRoutesReport = {
   readonly withoutMetadata: {
     readonly files: number;
     readonly formats: number;
-    readonly route: string | undefined;
+    readonly route: RouteName | undefined;
   };
   /**
    * Files of other providers, per provider, which Strapi doesn't hand to the router. Rows with no

@@ -1,4 +1,5 @@
 import type { Core } from '@strapi/types';
+import type { RouteName, StoredRouteName } from './types.ts';
 export type ReportStoredRoutesOptions = {
         readonly batchSize?: number;
 };
@@ -8,11 +9,11 @@ export type StoredRouteCount = {
         readonly formats: number;
 };
 export type StoredRoutesReport = {
-        readonly routes: Readonly<Record<string, StoredRouteCount>>;
+        readonly routes: Readonly<Record<StoredRouteName, StoredRouteCount>>;
         readonly withoutMetadata: {
         readonly files: number;
         readonly formats: number;
-        readonly route: string | undefined;
+        readonly route: RouteName | undefined;
     };
         readonly otherProviders: Readonly<Record<string, number>>;
 };

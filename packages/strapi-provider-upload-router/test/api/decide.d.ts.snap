@@ -7,6 +7,6 @@ export declare function evaluateRoutes(routes: readonly {
     readonly name: string;
     readonly test: RouteTest;
 }[], fallback: string | undefined, file: Readonly<RouterFile>, context: RouteTestContext): Promise<RouteDecision>;
-export declare function explainRoute(options: RouterProviderOptions, file: Partial<RouterFile>, context?: {
+export declare function explainRoute<const TName extends string>(options: RouterProviderOptions<TName>, file: Partial<RouterFile>, context?: {
     readonly strapi?: Core.Strapi;
-}): Promise<RouteDecision>;
+}): Promise<RouteDecision<TName>>;

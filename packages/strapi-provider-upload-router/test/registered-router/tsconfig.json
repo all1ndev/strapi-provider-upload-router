@@ -1,0 +1,11 @@
+{
+  "//": "Type tests with a registered router (route-names.test.ts augments the package's Register). A project of its own: the augmentation applies to every file it type-checks.",
+  "extends": "../../tsconfig.test.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "tsBuildInfoFile": "../../../../.cache/tsc/strapi-provider-upload-router.registered-router.tsbuildinfo"
+  },
+  "include": ["."],
+  "exclude": [],
+  "references": [{ "path": "../../tsconfig.json" }]
+}
