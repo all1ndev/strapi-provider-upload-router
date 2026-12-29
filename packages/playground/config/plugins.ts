@@ -1,3 +1,4 @@
+import { scriptableMimeTypes } from '@all1ndev/strapi-provider-upload-router';
 import type { Core } from '@strapi/strapi';
 import { createUploadRouter } from '../src/upload-router';
 
@@ -13,14 +14,12 @@ const allowedMediaTypes = [
 ];
 
 const deniedTypes = [
-  'image/svg+xml',
+  ...scriptableMimeTypes({ svg: true }),
   'application/vnd.microsoft.portable-executable',
   'application/x-msdownload',
   'application/x-msdos-program',
   'application/x-executable',
   'application/x-dosexec',
-  'application/x-sh',
-  'text/x-shellscript',
   'application/x-mach-binary',
 ];
 

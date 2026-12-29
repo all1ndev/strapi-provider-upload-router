@@ -1,0 +1,4 @@
+export type ScriptableMimeTypesOptions = {
+        readonly svg: boolean;
+};
+export declare function scriptableMimeTypes(options: ScriptableMimeTypesOptions): string[];

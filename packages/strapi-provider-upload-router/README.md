@@ -51,6 +51,14 @@ forking any provider.
 | **In production** | [Hooks and logging](#hooks-and-logging) · [Delete, signed URLs, replace](#after-upload-delete-signed-urls-replace) · [CSP](#security-headers-csp) · [CORS](#cors-on-private-buckets) · [pnpm](#using-pnpm) · [TypeScript](#typescript)                                                                                                                                 |
 | **Stored files**  | [Migrating an existing app](#fallback-legacy-files-and-migrating-an-existing-app) · [`checkRouterSetup()`](#checking-the-setup-at-startup-checkroutersetup) · [`reportStoredRoutes()`](#whats-stored-where-reportstoredroutes) · [`findMisroutedFiles()`](#files-on-the-wrong-route-findmisroutedfiles) · [`renameRoute()`](#renaming-a-route-renameroute)             |
 | **More**          | [Possible future features](#possible-future-features) · [License](#license)                                                                                                                                                                                                                                                                                            |
+|                   |                                                                                                                                                                                                                                                                                                                                                             |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Get started**   | [Requirements](#requirements) · [Versioning](#versioning-while-0x) · [Install](#install) · [Configure](#configure) · [Route options](#route-options)                                                                                                                                                                                                        |
+| **Routing**       | [Exactly one match](#the-exactly-one-match-rule) · [Writing tests](#writing-tests) · [Test helpers](#test-helpers) · [Checked patterns](#patterns-checked-by-the-type-checker) · [`inFolder()`](#infolder) · [`inUserFolder()`](#inuserfolder) · [`forRelation()`](#forrelation) · [Who uploaded](#who-uploaded-fromadmin-fromcontentapi-byrole-byuploader) |
+| **Testing**       | [`explainRoute()`, `fakeStrapi()`, `uploadedFile()`](#checking-a-config-explainroute) · [Keeping the router in its own module](#keeping-the-router-in-its-own-module) · [Route names in the other helpers](#route-names-in-the-other-helpers)                                                                                                               |
+| **In production** | [Hooks and logging](#hooks-and-logging) · [Delete, signed URLs, replace](#after-upload-delete-signed-urls-replace) · [CSP](#security-headers-csp) · [Files that run script](#refusing-files-that-run-script-scriptablemimetypes) · [CORS](#cors-on-private-buckets) · [pnpm](#using-pnpm) · [TypeScript](#typescript)                                       |
+| **Stored files**  | [Migrating an existing app](#fallback-legacy-files-and-migrating-an-existing-app) · [`checkRouterSetup()`](#checking-the-setup-at-startup-checkroutersetup) · [`reportStoredRoutes()`](#whats-stored-where-reportstoredroutes) · [`findMisroutedFiles()`](#files-on-the-wrong-route-findmisroutedfiles) · [`renameRoute()`](#renaming-a-route-renameroute)  |
+| **More**          | [Possible future features](#possible-future-features) · [License](#license)                                                                                                                                                                                                                                                                                 |
 
 ## Requirements
 
@@ -1104,6 +1112,43 @@ It reads only the options, never S3 or the environment:
 Give `region` and `endpoint` as values: one from a function or an environment variable the S3
 client reads itself (`AWS_REGION`) can't be read here, and it throws, naming the option. Other
 providers: list their asset hosts yourself, such as `'res.cloudinary.com'`.
+## Refusing files that run script: `scriptableMimeTypes()`
+
+A public bucket serves files inline, from its own origin. An uploaded HTML page, XML document or
+script then runs in the reader's browser when they open its URL. `scriptableMimeTypes()` lists
+those types, for the upload plugin's `security.deniedTypes`, so Strapi refuses them before any
+route sees them:
+
+```ts
+// config/plugins.ts
+import { scriptableMimeTypes } from '@all1ndev/strapi-provider-upload-router';
+
+export default ({ env }) => ({
+  upload: {
+    config: {
+      provider: '@all1ndev/strapi-provider-upload-router',
+      providerOptions: /* … */,
+      security: {
+        deniedTypes: scriptableMimeTypes({ svg: true }),
+      },
+    },
+  },
+});
+```
+
+It covers HTML and XHTML, XML and XSLT, JavaScript, legacy browser code (Flash, HTML
+Applications, HTML components, VBScript), and shell and server-side scripts (shell, PHP, Perl,
+Python). SVG runs script too, but apps often need SVG logos, so `svg` is required:
+`{ svg: true }` refuses SVG uploads, `{ svg: false }` accepts them. If you accept them, keep them
+off a domain that shares cookies with your app, or serve them as downloads. It returns a new
+array, so add your own: `[...scriptableMimeTypes({ svg: true }), 'application/x-msdownload']`.
+
+Strapi checks the client's declared type, the type it gives the file's extension, and the type it
+detects from the content. A file whose extension has no known type (`.phtml`) and is declared as
+`application/octet-stream` isn't caught, but it is then stored and served as
+`application/octet-stream`, which browsers download. An `allowedTypes` list (`['image/*',
+'application/pdf']`) is the stronger guard; `scriptableMimeTypes()` covers what a broad one
+(`text/*`, `application/*`) lets through.
 
 ## CORS on private buckets
 
