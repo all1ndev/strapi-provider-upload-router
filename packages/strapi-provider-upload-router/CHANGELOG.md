@@ -5,6 +5,28 @@ release may break things and a patch release must not. [release-please](https://
 writes each section from the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
 since the previous release.
 
+## [0.4.0](https://github.com/all1ndev/strapi-provider-upload-router/compare/v0.3.0...v0.4.0) (2026-12-29)
+
+### ⚠ BREAKING CHANGES
+
+- with a registered router, renameRoute()'s new name and migrateLegacyFiles()' routes must be configured route names (cast a plain string). RouterMetadata.targets is Partial, so its entries may be undefined.
+- these four helpers no longer take a plain string, byMime() refuses uppercase and parameters, and byExt() refuses surrounding whitespace.
+- infer forRelation() and uploadedFile() types from the app's content types ([#70](https://github.com/all1ndev/strapi-provider-upload-router/issues/70))
+
+### Features
+
+- add fromServer() and never() route tests ([#77](https://github.com/all1ndev/strapi-provider-upload-router/issues/77)) ([14cf8c2](https://github.com/all1ndev/strapi-provider-upload-router/commit/14cf8c2116e00b37d9f1696b8aa4870ea3c2ffe6))
+- add s3AssetOrigins() to work out an S3 route's CSP origins ([#79](https://github.com/all1ndev/strapi-provider-upload-router/issues/79)) ([7c1f504](https://github.com/all1ndev/strapi-provider-upload-router/commit/7c1f5045d11db6644dc6d21ff2e1e5227eb3eb19))
+- add scriptableMimeTypes() for the upload plugin's deniedTypes ([#80](https://github.com/all1ndev/strapi-provider-upload-router/issues/80)) ([e223bcc](https://github.com/all1ndev/strapi-provider-upload-router/commit/e223bcca38d514c264667c80052ee0bcb6f7496c))
+- add setApiUploadFolder() to choose the folder of Content API uploads ([#78](https://github.com/all1ndev/strapi-provider-upload-router/issues/78)) ([dd8018c](https://github.com/all1ndev/strapi-provider-upload-router/commit/dd8018cb32a11fc57318ae76d292cd5b221b44af))
+- check folder, MIME and extension patterns at compile time ([#72](https://github.com/all1ndev/strapi-provider-upload-router/issues/72)) ([be9f4f7](https://github.com/all1ndev/strapi-provider-upload-router/commit/be9f4f7f0ea345c449bcab360264e72c9134ec6e))
+- infer forRelation() and uploadedFile() types from the app's content types ([#70](https://github.com/all1ndev/strapi-provider-upload-router/issues/70)) ([a121fcb](https://github.com/all1ndev/strapi-provider-upload-router/commit/a121fcb0944610e535ea63ae98b7bbf4259e3f57))
+- type route names through defineRouter() and a router registry ([#74](https://github.com/all1ndev/strapi-provider-upload-router/issues/74)) ([e2a7eeb](https://github.com/all1ndev/strapi-provider-upload-router/commit/e2a7eebeac8236bd79114860ddfd924b3234c6a1))
+
+### Documentation
+
+- add a public + private S3 buckets recipe ([#81](https://github.com/all1ndev/strapi-provider-upload-router/issues/81)) ([3673b2d](https://github.com/all1ndev/strapi-provider-upload-router/commit/3673b2db2f4c8b9b8590688954e4a0e9519538b1))
+
 ## [0.3.0](https://github.com/all1ndev/strapi-provider-upload-router/compare/v0.2.0...v0.3.0) (2026-12-27)
 
 ### ⚠ BREAKING CHANGES
