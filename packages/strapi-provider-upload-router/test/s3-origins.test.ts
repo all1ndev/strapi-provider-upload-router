@@ -49,7 +49,7 @@ describe('s3AssetOrigins', () => {
     [
       'AWS GovCloud',
       s3({ region: 'us-gov-west-1' }),
-      ['https://files.s3.us-gov-west-1.amazonaws.com', 'https://files.s3.amazonaws.com'],
+      ['https://files.s3.us-gov-west-1.amazonaws.com'],
     ],
     [
       'AWS with FIPS',
@@ -64,7 +64,7 @@ describe('s3AssetOrigins', () => {
     [
       'a FIPS pseudo-region, fips- first, as the SDK reads it',
       s3({ region: 'fips-us-gov-west-1' }),
-      ['https://files.s3-fips.us-gov-west-1.amazonaws.com', 'https://files.s3.amazonaws.com'],
+      ['https://files.s3-fips.us-gov-west-1.amazonaws.com'],
     ],
     [
       'a FIPS pseudo-region, -fips last',

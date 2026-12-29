@@ -189,11 +189,12 @@ export function s3AssetOrigins(options: S3AssetOriginsOptions): string[] {
     /**
      * The client never uses the global host, but URLs stored on it still turn up: S3 answers a
      * multipart upload with a `Location` on the host the request went to, and older clients (SDK v2,
-     * older provider releases) sent `us-east-1` requests there. Accelerate and China have no such
-     * history, so they get none.
+     * older provider releases) sent `us-east-1` requests there. It belongs to the commercial
+     * partition: bucket names are unique only within a partition, so for China or GovCloud the
+     * same host can be someone else's bucket, and Accelerate has no such history. They get none.
      */
     const globalHost = `https://${bucket}.s3.amazonaws.com`;
-    if (suffix === 'amazonaws.com') origins.push(globalHost);
+    if (suffix === 'amazonaws.com' && !region.startsWith('us-gov-')) origins.push(globalHost);
   }
   return origins;
 }
