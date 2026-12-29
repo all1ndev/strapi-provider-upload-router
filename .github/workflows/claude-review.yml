@@ -6,8 +6,10 @@ name: Claude review
 # fails when the review returns any blocking comment. See NOTES.md, "Claude review".
 #
 # Authenticates with a Claude subscription: CLAUDE_CODE_OAUTH_TOKEN comes from `claude setup-token`
-# and is stored with `gh secret set CLAUDE_CODE_OAUTH_TOKEN`. Comments are posted as claude[bot],
-# which needs the Claude GitHub App (https://github.com/apps/claude) installed on the repository.
+# and is stored with `gh secret set CLAUDE_CODE_OAUTH_TOKEN`. Inline comments are posted as
+# claude[bot], which needs the Claude GitHub App (https://github.com/apps/claude) installed on the
+# repository. The summary is posted as github-actions[bot]: the action revokes the app's token when
+# its step ends.
 
 on:
   pull_request:
@@ -41,7 +43,7 @@ jobs:
       contents: read
       pull-requests: write
       # claude-code-action trades the job's OIDC token for the Claude GitHub App's token, so its
-      # comments come from claude[bot] rather than github-actions[bot].
+      # inline comments come from claude[bot] rather than github-actions[bot].
       id-token: write
     # No GH_TOKEN here: each step that runs gh sets it, so it's in fewer environments.
     env:
@@ -76,9 +78,10 @@ jobs:
           fi
 
       # What the reviewer reads instead of running gh: the PR, its diff, and earlier comments by
-      # people with write access and by the reviewer (claude[bot]; github-actions[bot] posted the
-      # reviews before it). On a public repo anyone can comment, and their comments could carry
-      # instructions to the reviewer, so they're left out.
+      # people with write access and by the review (claude[bot] posts the inline comments,
+      # github-actions[bot] the summary and the reviews before claude[bot]). On a public repo
+      # anyone can comment, and their comments could carry instructions to the reviewer, so they're
+      # left out.
       - name: Collect the PR, its diff and earlier comments
         env:
           GH_TOKEN: ${{ github.token }}
@@ -151,20 +154,21 @@ jobs:
             exit 1
           fi
 
-      # Posted with the Claude GitHub App's token, which the action outputs, so the summary comes
-      # from claude[bot] like the inline comments. Finds the summary by its marker, so it never
-      # edits another comment by claude[bot].
+      # Posted with the workflow's token, so the summary comes from github-actions[bot]: the action
+      # revokes the Claude GitHub App's token when its step ends. Finds the earlier summary by its
+      # author and marker, so it never edits anyone else's comment or another github-actions[bot]
+      # comment.
       - name: Post the summary comment
         if: steps.result.outputs.reviewed == 'true'
         env:
-          GH_TOKEN: ${{ steps.review.outputs.github_token }}
+          GH_TOKEN: ${{ github.token }}
           RESULT: ${{ steps.review.outputs.structured_output }}
           MARKER: '<!-- claude-adversarial-review -->'
         run: |
           payload=$(jq '{body: (env.MARKER + "\n" + .body)}' <<<"$RESULT")
           id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
-            --jq '.[] | select(.user.login == "claude[bot]") | {id, body}' \
-            | jq -r 'select(.body | startswith(env.MARKER)) | .id' | tail -n1)
+            --jq '.[] | select(.user.login == "github-actions[bot]") | {id, body}' \
+            | jq -r 'select((.body | type) == "string" and (.body | startswith(env.MARKER))) | .id' | tail -n1)
           if [ -n "$id" ]; then
             gh api -X PATCH "repos/$REPO/issues/comments/$id" --input - <<<"$payload" > /dev/null
           else
@@ -175,8 +179,9 @@ jobs:
       # blocking comment becomes an annotation, on its line when it has one. The review's text
       # reaches the shell only through RESULT, never the script, and `%`, CR and LF are escaped as
       # workflow commands require, so a subject can't end the annotation and start another command.
+      # Runs even when the summary isn't posted, so the check always reflects the verdict.
       - name: Fail on blocking comments
-        if: steps.result.outputs.reviewed == 'true'
+        if: ${{ !cancelled() && steps.result.outputs.reviewed == 'true' }}
         env:
           RESULT: ${{ steps.review.outputs.structured_output }}
         run: |

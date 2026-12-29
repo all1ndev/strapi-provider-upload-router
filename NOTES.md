@@ -546,10 +546,10 @@ required.
   runner, `/proc/self/environ` and its tokens included.
 - **Input.** A step writes the PR, its diff and earlier comments to files under
   `$RUNNER_TEMP/review` for the reviewer to read. Only comments by people with write access
-  (`OWNER`, `MEMBER`, `COLLABORATOR`), by `claude[bot]` and by `github-actions[bot]` (which posted
-  the reviews before) go in: anyone can comment on a public repo, and a comment could carry
-  instructions to the reviewer.
-- **Identity.** Comments come from `claude[bot]`: the action trades the job's OIDC token
+  (`OWNER`, `MEMBER`, `COLLABORATOR`), by `claude[bot]` and by `github-actions[bot]` (which posts
+  the summary, and posted the reviews before `claude[bot]`) go in: anyone can comment on a public
+  repo, and a comment could carry instructions to the reviewer.
+- **Identity.** Inline comments come from `claude[bot]`: the action trades the job's OIDC token
   (`id-token: write`) for the [Claude GitHub App](https://github.com/apps/claude)'s token, which
   has to be installed on the repo. That token has `contents`, `pull-requests` and `issues` write
   (the action can't ask for less), but the reviewer's only tool that uses it is the inline comment
@@ -559,6 +559,8 @@ required.
 - **Result.** The reviewer returns a verdict, the summary comment and every comment that still
   applies, each with its label, `blocking` and path and line. The workflow counts the blocking ones
   itself, adds an annotation for each, and fails when there's one. A missing result fails too.
-- **Summary comment.** A workflow step posts it with the app's token, or updates the earlier one,
-  found by its `<!-- claude-adversarial-review -->` marker. Other comments by `claude[bot]` are
-  never touched. Summaries posted by `github-actions[bot]` before the switch stay as they were.
+- **Summary comment.** A workflow step posts it with `github.token`, as `github-actions[bot]` (the
+  action revokes the app's token when its step ends), or updates the earlier one, found by its
+  author and its `<!-- claude-adversarial-review -->` marker. No other comment is touched; a summary
+  that `claude[bot]` posted stays as it was. The blocking check runs even when posting fails, so the
+  check follows the verdict.
