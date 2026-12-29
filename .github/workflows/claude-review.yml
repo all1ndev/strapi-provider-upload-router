@@ -75,21 +75,20 @@ jobs:
       - name: Collect the PR, its diff and earlier comments
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           trusted='select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR" or .user.login == "github-actions[bot]")'
           gh pr view "$PR" -R "$REPO" --json number,title,body,author,baseRefName,headRefName,headRefOid,files > "$REVIEW_DIR/pr.json"
           # GitHub refuses diffs past its limits (HTTP 406: about 20k lines, 1 MB or 300 files). Then
-          # the diff comes from git: the checkout is the merge commit, so against the base commit
-          # it's the PR's diff.
+          # the diff comes from git: the checkout is the merge commit, and its first parent is the
+          # base it was merged onto (which can be newer than the event's base.sha).
           if ! gh pr diff "$PR" -R "$REPO" > "$REVIEW_DIR/diff.patch" 2> "$REVIEW_DIR/error.txt"; then
             if ! grep -q 'HTTP 406' "$REVIEW_DIR/error.txt"; then
               cat "$REVIEW_DIR/error.txt" >&2
               exit 1
             fi
-            echo "::warning::The diff is too large for GitHub's API; using git diff against the base commit"
-            git fetch --quiet --depth=1 origin "$BASE_SHA"
-            git diff "$BASE_SHA" HEAD > "$REVIEW_DIR/diff.patch"
+            echo "::warning::The diff is too large for GitHub's API; using git diff against the merge's first parent"
+            git fetch --quiet --deepen=1 origin "$GITHUB_SHA"
+            git diff HEAD^1 HEAD > "$REVIEW_DIR/diff.patch"
           fi
           gh api --paginate "repos/$REPO/issues/$PR/comments" \
             --jq ".[] | $trusted | {author: .user.login, body}" > "$REVIEW_DIR/issue-comments.jsonl"
