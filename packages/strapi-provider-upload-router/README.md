@@ -45,7 +45,7 @@ forking any provider.
 
 |                   |                                                                                                                                                                                                                                                                                                                                                                        |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Get started**   | [Requirements](#requirements) · [Versioning](#versioning-while-0x) · [Install](#install) · [Configure](#configure) · [Route options](#route-options)                                                                                                                                                                                                                   |
+| **Get started**   | [Requirements](#requirements) · [Versioning](#versioning-while-0x) · [Install](#install) · [Configure](#configure) · [Route options](#route-options) · [Public + private S3 recipe](#recipe-public-and-private-s3-buckets)                                                                                                                                             |
 | **Routing**       | [Exactly one match](#the-exactly-one-match-rule) · [Writing tests](#writing-tests) · [Test helpers](#test-helpers) · [Checked patterns](#patterns-checked-by-the-type-checker) · [`inFolder()`](#infolder) · [`inUserFolder()`](#inuserfolder) · [`forRelation()`](#forrelation) · [Who uploaded](#who-uploaded-fromadmin-fromcontentapi-fromserver-byrole-byuploader) |
 | **Testing**       | [`explainRoute()`, `fakeStrapi()`, `uploadedFile()`](#checking-a-config-explainroute) · [Keeping the router in its own module](#keeping-the-router-in-its-own-module) · [Route names in the other helpers](#route-names-in-the-other-helpers)                                                                                                                          |
 | **In production** | [Hooks and logging](#hooks-and-logging) · [Delete, signed URLs, replace](#after-upload-delete-signed-urls-replace) · [CSP](#security-headers-csp) · [Files that run script](#refusing-files-that-run-script-scriptablemimetypes) · [CORS](#cors-on-private-buckets) · [pnpm](#using-pnpm) · [TypeScript](#typescript)                                                  |
@@ -260,6 +260,103 @@ how long the router remembers an original's route so its formats can follow), an
 Config mistakes fail at startup with a message that names the route: an unknown option, a missing
 or duplicate name, a `test` that isn't a function, a provider without `init()`, an async `init()`
 (Strapi initialises providers synchronously), or a `fallback`/`legacyRoute` that isn't a route.
+
+## Recipe: public and private S3 buckets
+
+A common setup: a **public** bucket for what editors and the server publish into a `/Public`
+folder, and a **private** bucket for everything else, every Content API upload included. Each
+point below was found the hard way in a production app.
+
+```ts
+// config/upload-router.ts
+import { createRequire } from 'node:module';
+
+import {
+  and,
+  defineRoute,
+  defineRouter,
+  fromAdmin,
+  fromServer,
+  inFolder,
+  never,
+  or,
+} from '@all1ndev/strapi-provider-upload-router';
+
+// The provider ships CommonJS (module.exports) with an `export default` in its types: in an ES
+// module config, TypeScript's default import doesn't match what Node loads, so require it.
+const require = createRequire(import.meta.url);
+const awsS3: typeof import('@strapi/provider-upload-aws-s3').default = require('@strapi/provider-upload-aws-s3');
+
+export const createUploadRouter = ({ env }) => {
+  const client = {
+    credentials: { accessKeyId: env('S3_KEY'), secretAccessKey: env('S3_SECRET') },
+    region: env('S3_REGION'),
+    endpoint: env('S3_ENDPOINT'), // for an S3-compatible service; leave out on AWS
+  };
+  const rootPath = env('S3_ROOT_PATH', 'cms'); // a shared prefix, when other services use the buckets
+  return defineRouter({
+    routes: [
+      defineRoute({
+        name: 'public',
+        // Admin and server-side uploads into /Public. Content API uploads never land here.
+        test: and(or(fromAdmin(), fromServer()), inFolder('/Public/**')),
+        provider: awsS3,
+        providerOptions: {
+          baseUrl: env('PUBLIC_BASE_URL'), // the CDN or public domain
+          rootPath,
+          s3Options: { ...client, params: { Bucket: env('PUBLIC_BUCKET'), ACL: undefined } },
+        },
+      }),
+      defineRoute({
+        name: 'private',
+        test: never(), // only takes what fallback sends it
+        provider: awsS3,
+        providerOptions: {
+          rootPath,
+          s3Options: {
+            ...client,
+            params: { Bucket: env('PRIVATE_BUCKET'), ACL: 'private', signedUrlExpires: 15 * 60 },
+          },
+        },
+      }),
+    ],
+    fallback: 'private',
+  });
+};
+```
+
+- **`ACL: undefined` on the public route, written out.** When `params` has no `ACL` key at all,
+  `@strapi/provider-upload-aws-s3` sets `public-read`, which buckets with ACLs disabled (the AWS
+  default since April 2023) reject. With the key present but `undefined`, no ACL header is sent,
+  and public reads are left to the bucket policy or the CDN.
+- **`ACL: 'private'` on the private route.** The provider's `isPrivate()` is true only for that
+  value, and without it Strapi never asks for signed URLs. AWS documents that buckets with ACLs
+  disabled accept only `bucket-owner-full-control` or no ACL header on uploads; if yours rejects
+  `private` with `AccessControlListNotSupported`, check the bucket's Object Ownership setting.
+- **No `baseUrl` on the private route.** With one, the provider treats every stored URL as foreign
+  and never signs it, so private files get plain URLs that don't open.
+- **`signedUrlExpires`** (seconds, inside `params`) sets how long signed URLs last; the default is
+  15 minutes.
+- **`rootPath`** prefixes every key, so a bucket shared with other services keeps the app's files
+  under one prefix. Use the same one on both routes.
+- **Start-up**: create `/Public` and send Content API uploads that name no folder to a private one,
+  so a fresh install routes correctly and [`checkRouterSetup()`](#checking-the-setup-at-startup-checkroutersetup)
+  finds nothing missing:
+
+  ```ts
+  // src/index.ts
+  async bootstrap({ strapi }) {
+    await ensureFolder(strapi, '/Public');
+    await setApiUploadFolder(strapi, '/Private');
+  },
+  ```
+
+- **CSP**: allow both buckets' origins, signed URLs included, with
+  [`s3AssetOrigins()`](#security-headers-csp).
+- **Uploads that run script**: the public bucket serves files inline, so refuse HTML, scripts and
+  the like with [`scriptableMimeTypes()`](#refusing-files-that-run-script-scriptablemimetypes).
+- **CORS**: allow the admin origin on the private bucket, or its thumbnails stay blank (see
+  [CORS on private buckets](#cors-on-private-buckets)).
 
 ## The exactly-one-match rule
 
