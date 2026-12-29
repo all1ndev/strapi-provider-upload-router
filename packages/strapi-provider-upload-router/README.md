@@ -45,7 +45,7 @@ forking any provider.
 
 |                   |                                                                                                                                                                                                                                                                                                                                                                        |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Get started**   | [Requirements](#requirements) · [Versioning](#versioning-while-0x) · [Install](#install) · [Configure](#configure) · [Route options](#route-options)                                                                                                                                                                                                                   |
+| **Get started**   | [Requirements](#requirements) · [Versioning](#versioning-while-0x) · [Install](#install) · [Configure](#configure) · [Route options](#route-options) · [Public + private S3 recipe](#recipe-public-and-private-s3-buckets)                                                                                                                                             |
 | **Routing**       | [Exactly one match](#the-exactly-one-match-rule) · [Writing tests](#writing-tests) · [Test helpers](#test-helpers) · [Checked patterns](#patterns-checked-by-the-type-checker) · [`inFolder()`](#infolder) · [`inUserFolder()`](#inuserfolder) · [`forRelation()`](#forrelation) · [Who uploaded](#who-uploaded-fromadmin-fromcontentapi-fromserver-byrole-byuploader) |
 | **Testing**       | [`explainRoute()`, `fakeStrapi()`, `uploadedFile()`](#checking-a-config-explainroute) · [Keeping the router in its own module](#keeping-the-router-in-its-own-module) · [Route names in the other helpers](#route-names-in-the-other-helpers)                                                                                                                          |
 | **In production** | [Hooks and logging](#hooks-and-logging) · [Delete, signed URLs, replace](#after-upload-delete-signed-urls-replace) · [CSP](#security-headers-csp) · [Files that run script](#refusing-files-that-run-script-scriptablemimetypes) · [CORS](#cors-on-private-buckets) · [pnpm](#using-pnpm) · [TypeScript](#typescript)                                                  |
@@ -260,6 +260,156 @@ how long the router remembers an original's route so its formats can follow), an
 Config mistakes fail at startup with a message that names the route: an unknown option, a missing
 or duplicate name, a `test` that isn't a function, a provider without `init()`, an async `init()`
 (Strapi initialises providers synchronously), or a `fallback`/`legacyRoute` that isn't a route.
+
+## Recipe: public and private S3 buckets
+
+A common setup: a **public** bucket for what editors and the server publish into a `/Public`
+folder, and a **private** bucket for everything else, every Content API upload included. Each
+point below was found the hard way in a production app.
+
+```ts
+// src/upload-router.ts: call it from config/plugins.ts (see "Keeping the router in its own module")
+import type { Core } from '@strapi/strapi';
+import awsS3 from '@strapi/provider-upload-aws-s3';
+import {
+  and,
+  defineRoute,
+  defineRouter,
+  fromAdmin,
+  fromServer,
+  inFolder,
+  never,
+  or,
+} from '@all1ndev/strapi-provider-upload-router';
+
+/** Each route's providerOptions, exported for s3AssetOrigins() in config/middlewares.ts. */
+export const s3Routes = ({ env }: Core.Config.Shared.ConfigParams) => {
+  const client = {
+    credentials: { accessKeyId: env('S3_KEY'), secretAccessKey: env('S3_SECRET') },
+    region: env('S3_REGION'),
+    endpoint: env('S3_ENDPOINT'), // for an S3-compatible service; leave out on AWS
+  };
+  const rootPath = env('S3_ROOT_PATH', 'cms'); // a shared prefix, when other services use the buckets
+  return {
+    publicS3: {
+      baseUrl: env('PUBLIC_BASE_URL'), // the CDN or public domain
+      rootPath,
+      s3Options: { ...client, params: { Bucket: env('PUBLIC_BUCKET'), ACL: undefined } },
+    },
+    privateS3: {
+      rootPath,
+      s3Options: {
+        ...client,
+        params: {
+          Bucket: env('PRIVATE_BUCKET'),
+          ACL: 'private' as const,
+          signedUrlExpires: 15 * 60,
+        },
+      },
+    },
+  };
+};
+
+export const createUploadRouter = (params: Core.Config.Shared.ConfigParams) => {
+  const { publicS3, privateS3 } = s3Routes(params);
+  return defineRouter({
+    routes: [
+      defineRoute({
+        name: 'public',
+        // Admin and server-side uploads into /Public. Content API uploads never land here.
+        test: and(or(fromAdmin(), fromServer()), inFolder('/Public/**')),
+        provider: awsS3,
+        providerOptions: publicS3,
+      }),
+      defineRoute({
+        name: 'private',
+        test: never(), // only takes what fallback sends it
+        provider: awsS3,
+        providerOptions: privateS3,
+      }),
+    ],
+    fallback: 'private',
+  });
+};
+```
+
+- **Module**: call `createUploadRouter` from `config/plugins.ts` as in
+  [Keeping the router in its own module](#keeping-the-router-in-its-own-module).
+- **`ACL: undefined` on the public route, written out.** When `params` has no `ACL` key at all,
+  `@strapi/provider-upload-aws-s3` sets `public-read`
+  ([source, v5.68.0](https://github.com/strapi/strapi/blob/v5.68.0/packages/providers/upload-aws-s3/src/index.ts#L323)),
+  which buckets with ACLs disabled (the AWS default since April 2023) reject. With the key present
+  but `undefined`, no ACL header is sent
+  ([source](https://github.com/strapi/strapi/blob/v5.68.0/packages/providers/upload-aws-s3/src/index.ts#L367)),
+  and public reads are left to the bucket policy or the CDN. The provider behaves this way in
+  5.65.0 through 5.68.0.
+- **`ACL: 'private'` on the private route, and ACLs enabled on its bucket.** The provider's
+  `isPrivate()` is true only for that value, and without it Strapi never asks for signed URLs. The
+  provider also sends it as an `x-amz-acl: private` header, and a bucket with ACLs disabled
+  (Object Ownership **Bucket owner enforced**, the AWS default since April 2023) rejects every
+  upload that names an ACL other than `bucket-owner-full-control`
+  ([AWS docs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html)).
+  The upload then fails with `AccessControlListNotSupported`, and on this route that means every
+  Content API upload fails. On AWS, set the private bucket's Object Ownership to **Bucket owner
+  preferred**, which enables ACLs and still makes you the owner of what the app uploads. The
+  public bucket can stay on Bucket owner enforced, since it gets no ACL header.
+- **No `baseUrl` on the private route.** With one, the provider treats every stored URL as foreign
+  and never signs it, so private files get plain URLs that don't open.
+- **`signedUrlExpires`** (seconds, inside `params`) sets how long signed URLs last; the default is
+  15 minutes.
+- **`rootPath`** prefixes every key, so a bucket shared with other services keeps the app's files
+  under one prefix. Use the same one on both routes.
+- **Start-up**: create `/Public`, or admin uploads into folders fail and
+  [`checkRouterSetup()`](#checking-the-setup-at-startup-checkroutersetup) reports it missing.
+  `setApiUploadFolder()` is optional: Content API uploads go to the private bucket either way (they
+  fail `or(fromAdmin(), fromServer())`, so `inFolder()` never runs), and it only files them under
+  `/Private` in the Media Library instead of `API Uploads`:
+
+  ```ts
+  // src/index.ts
+  import type { Core } from '@strapi/strapi';
+  import { ensureFolder, setApiUploadFolder } from '@all1ndev/strapi-provider-upload-router';
+
+  export default {
+    async bootstrap({ strapi }: { strapi: Core.Strapi }) {
+      await ensureFolder(strapi, '/Public');
+      await setApiUploadFolder(strapi, '/Private');
+    },
+  };
+  ```
+
+- **Moving a file doesn't change its bucket.** The route is chosen once, at upload. A file uploaded
+  to the root and later moved into `/Public` stays private, with signed URLs that expire, so
+  content that embeds it as a public asset breaks. A file moved out of `/Public` stays readable
+  from the public bucket. To move one, upload it again into the right folder and delete the old
+  one. [`findMisroutedFiles()`](#files-on-the-wrong-route-findmisroutedfiles) can't find these
+  files here: the public route's test reads the upload request (`fromAdmin()`, `fromServer()`), so
+  it lists every file as `unknown`. Check them in a script of your own instead. `folderPath` holds
+  path ids (`'/1/4'`), not names (see [Writing tests](#writing-tests)), so take `/Public`'s from
+  `(await ensureFolder(strapi, '/Public')).path`. A file is in `/Public` when its `folderPath`
+  equals that path or starts with it plus `/`. Compare that with the route
+  `readRouterMetadata(file)?.primary` names.
+- **CSP**: allow both buckets' origins, signed URLs included, with
+  [`s3AssetOrigins()`](#security-headers-csp), from the same options the routes use:
+
+  ```ts
+  // config/middlewares.ts
+  import type { Core } from '@strapi/strapi';
+  import { s3AssetOrigins } from '@all1ndev/strapi-provider-upload-router';
+  import { s3Routes } from '../src/upload-router';
+
+  export default (params: Core.Config.Shared.ConfigParams) => {
+    const assets = [...new Set(Object.values(s3Routes(params)).flatMap(s3AssetOrigins))];
+    return [
+      // … 'strapi::security' with assets in 'img-src' and 'media-src', as in that section
+    ];
+  };
+  ```
+
+- **Uploads that run script**: the public bucket serves files inline, so refuse HTML, scripts and
+  the like with [`scriptableMimeTypes()`](#refusing-files-that-run-script-scriptablemimetypes).
+- **CORS**: allow the admin origin on the private bucket, or its thumbnails stay blank (see
+  [CORS on private buckets](#cors-on-private-buckets)).
 
 ## The exactly-one-match rule
 
