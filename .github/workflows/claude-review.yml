@@ -1,0 +1,70 @@
+name: Claude review
+
+# An adversarial review of each pull request by Claude Code, written as Conventional Comments
+# (https://conventionalcomments.org/). The reviewer's instructions live in
+# .github/claude/review-system-prompt.md and are appended to Claude Code's system prompt. The job
+# fails when the review returns any blocking finding.
+#
+# Authenticates with a Claude subscription: CLAUDE_CODE_OAUTH_TOKEN comes from `claude setup-token`
+# and is stored with `gh secret set CLAUDE_CODE_OAUTH_TOKEN`.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Adversarial review
+    # Drafts wait for ready_for_review. Fork and Dependabot PRs get no secrets, so they're skipped.
+    if: >-
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Review
+        id: review
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The workflow's own token, so the Claude GitHub App doesn't have to be installed.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Review this pull request as your system prompt describes.
+          claude_args: |
+            --model opus
+            --append-system-prompt-file .github/claude/review-system-prompt.md
+            --allowedTools "Read,Grep,Glob,mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh api:*)"
+            --json-schema '{"type":"object","properties":{"blocking":{"type":"integer","minimum":0,"description":"Blocking findings still to address"},"summary":{"type":"string","description":"One-line verdict"}},"required":["blocking","summary"],"additionalProperties":false}'
+
+      # A missing or malformed result fails too: a review that didn't finish passed nothing.
+      - name: Fail on blocking findings
+        env:
+          RESULT: ${{ steps.review.outputs.structured_output }}
+        run: |
+          blocking=$(jq -er '.blocking' <<<"$RESULT") || { echo "::error::The review returned no result"; exit 1; }
+          summary=$(jq -r '.summary // ""' <<<"$RESULT")
+          echo "### Claude review: $blocking blocking finding(s)" >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "$summary" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$blocking" -gt 0 ]; then
+            echo "::error::$blocking blocking finding(s): $summary"
+            exit 1
+          fi
